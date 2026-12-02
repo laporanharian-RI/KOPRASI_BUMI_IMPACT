@@ -331,6 +331,8 @@ td b{font-size:10.5px}
  <div class="nav-label" data-group="ops">OPERASIONAL</div>
  <button class="nav" data-page="approvals"><span class="ico">✓</span><span class="nav-text">Approval Center</span></button>
  <button class="nav" data-page="notifications"><span class="ico">♧</span><span class="nav-text">Notifikasi</span></button>
+ <div class="nav-label" data-group="admin">ADMINISTRASI SISTEM</div>
+ <button class="nav" data-page="accounts"><span class="ico">♙</span><span class="nav-text">Manajemen Akun</span></button>
  <button class="nav" data-page="settings"><span class="ico">⚙</span><span class="nav-text">Pengaturan</span></button>
  <button class="nav" onclick="logoutUser()" style="color:#ffb4b8;margin-top:6px"><span class="ico">⎋</span><span class="nav-text">Keluar (Logout)</span></button>
  <div class="sidebar-foot">● Supabase Auth<br>Modul data dalam tahap integrasi</div>
@@ -400,6 +402,7 @@ const SUPABASE_URL = 'https://alwdfaubachvinjrksaq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2e_gbZeeRALsD0nMuewHpQ_x5NhRsOO';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let authUser = null, authProfile = null, authReady = false;
+let adminAccounts = [], adminAccountsLoading = false;
 
 function save(){}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
@@ -422,7 +425,7 @@ function canApprove(){const u=getCurrentUser();return u&&u.role==='Ketua';}
 function getAllowedPages(){
   if(!authProfile)return [];
   const role=authProfile.role;
-  if(role==='Super Admin')return ['dashboard','settings'];
+  if(role==='Super Admin')return ['dashboard','accounts','settings'];
   const access={
     'Ketua':['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','notifications','settings'],
     'Bendahara':['dashboard','savings','loans','installments','cash','shu','reports','notifications','settings'],
@@ -1080,6 +1083,60 @@ function addUserAccountModal(){toast('Pembuatan akun memerlukan Edge Function Ad
 function saveNewUserAccount(e){if(e)e.preventDefault();toast('Pembuatan akun belum diaktifkan.');return false;}
 function deleteUserAccount(){toast('Penghapusan akun harus melalui fungsi admin di server.');}
 
+function adminFunctionError(error){
+  const msg=error?.message||'Permintaan ke server gagal.';
+  if(/function.*not found|404/i.test(msg)) return 'Edge Function admin-users belum di-deploy. Ikuti panduan Tahap 2.';
+  return msg;
+}
+async function callAdminUsers(action,payload={}){
+  if(authProfile?.role!=='Super Admin') throw new Error('Akses ditolak. Hanya Super Admin yang dapat mengelola akun.');
+  const {data,error}=await supabaseClient.functions.invoke('admin-users',{body:{action,...payload}});
+  if(error) throw new Error(adminFunctionError(error));
+  if(data?.error) throw new Error(data.error);
+  return data;
+}
+async function loadAdminAccounts(){
+  if(authProfile?.role!=='Super Admin') return;
+  adminAccountsLoading=true;
+  try{const result=await callAdminUsers('list');adminAccounts=result.users||[];}
+  catch(err){adminAccounts=[];toast('Gagal memuat akun: '+err.message);}
+  finally{adminAccountsLoading=false;}
+}
+function accountsPage(){
+  title('Manajemen Akun Pengguna');
+  const rows=adminAccounts.map(a=>`<tr><td><b>${escapeHtml(a.full_name||'Tanpa nama')}</b><span class="sub">${escapeHtml(a.username||'')}</span></td><td>${escapeHtml(a.email||'—')}</td><td><span class="status ${a.role==='Super Admin'?'info':''}">${escapeHtml(a.role)}</span></td><td><div class="actions"><button class="tiny" onclick="editManagedAccount('${a.id}')">Ubah</button>${a.id!==authUser.id && a.role!=='Super Admin'?`<button class="tiny" onclick="removeManagedAccount('${a.id}')">Hapus</button>`:'<span class="sub">Akun terlindungi</span>'}</div></td></tr>`);
+  return moduleHeader('Manajemen Akun','Buat dan atur akun login pengguna koperasi. Super Admin hanya mengelola identitas dan jabatan akun, bukan membuka data operasional.',`<button class="btn primary" onclick="newManagedAccount()">＋ Buat Akun</button>`)+
+  `<section class="panel"><div class="panel-head"><div><h3>Daftar akun terdaftar</h3><p>Informasi terbatas: nama, username, email, dan jabatan.</p></div><button class="btn" onclick="loadAdminAccounts().then(render)">↻ Muat ulang</button></div>${adminAccountsLoading?emptyState('Memuat daftar akun…'):dataTable(['NAMA / USERNAME','EMAIL LOGIN','JABATAN','TINDAKAN'],rows)}</section>`+
+  `<div class="notice-box" style="margin-top:12px">Keamanan: Super Admin tidak dapat melihat password. Password hanya dibuat saat pembuatan akun dan selanjutnya dikelola oleh pemilik akun melalui fitur ubah password.</div>`;
+}
+function newManagedAccount(){
+ if(authProfile?.role!=='Super Admin')return toast('Akses ditolak');
+ openModal('Buat Akun Pengguna',`<form onsubmit="createManagedAccount(event)"><div class="form-grid"><div class="field full"><label>Nama lengkap *</label><input name="full_name" required maxlength="120"></div><div class="field"><label>Username *</label><input name="username" required maxlength="40" pattern="[A-Za-z0-9._-]+" placeholder="contoh: budi.koperasi"></div><div class="field"><label>Jabatan *</label><select name="role" required><option value="Ketua">Ketua</option><option value="Bendahara">Bendahara</option><option value="Sekretaris">Sekretaris</option><option value="Anggota">Anggota</option></select></div><div class="field full"><label>Email login *</label><input name="email" type="email" required autocomplete="off"></div><div class="field full"><label>Password awal * (minimal 8 karakter)</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div></div><div class="notice-box" style="margin-top:12px">Akun akan dibuat di Supabase Auth dan profilnya disimpan di database. Berikan password awal kepada pemilik akun melalui jalur yang aman.</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary" type="submit">Buat Akun</button></div></form>`);
+}
+async function createManagedAccount(e){
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ if(d.password.length<8)return toast('Password minimal 8 karakter');
+ const submit=e.target.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent='Membuat akun…';}
+ try{await callAdminUsers('create',d);closeModal();toast('Akun berhasil dibuat');await loadAdminAccounts();await render();}
+ catch(err){toast('Gagal membuat akun: '+err.message);if(submit){submit.disabled=false;submit.textContent='Buat Akun';}}
+}
+function editManagedAccount(id){
+ const a=adminAccounts.find(x=>x.id===id);if(!a)return;
+ openModal('Ubah Data Akun',`<form onsubmit="updateManagedAccount(event,'${a.id}')"><div class="form-grid"><div class="field full"><label>Nama lengkap *</label><input name="full_name" required maxlength="120" value="${escapeHtml(a.full_name||'')}"></div><div class="field"><label>Username *</label><input name="username" required maxlength="40" pattern="[A-Za-z0-9._-]+" value="${escapeHtml(a.username||'')}"></div><div class="field"><label>Jabatan *</label><select name="role"><option ${a.role==='Ketua'?'selected':''}>Ketua</option><option ${a.role==='Bendahara'?'selected':''}>Bendahara</option><option ${a.role==='Sekretaris'?'selected':''}>Sekretaris</option><option ${a.role==='Anggota'?'selected':''}>Anggota</option></select></div><div class="field full"><label>Email login (tidak diubah pada formulir ini)</label><input value="${escapeHtml(a.email||'')}" readonly></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary">Simpan Perubahan</button></div></form>`);
+}
+async function updateManagedAccount(e,id){
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ try{await callAdminUsers('update',{user_id:id,...d});closeModal();toast('Data akun berhasil diperbarui');await loadAdminAccounts();await render();}
+ catch(err){toast('Gagal memperbarui akun: '+err.message);}
+}
+function removeManagedAccount(id){
+ const a=adminAccounts.find(x=>x.id===id);if(!a)return;
+ customConfirm(`Akun <b>${escapeHtml(a.email||a.full_name)}</b> akan dihapus dari Supabase Auth. Pengguna tersebut tidak dapat login lagi. Tindakan ini tidak dapat dibatalkan.`,async()=>{
+  try{await callAdminUsers('delete',{user_id:id});closeModal();toast('Akun berhasil dihapus');await loadAdminAccounts();await render();}
+  catch(err){toast('Gagal menghapus akun: '+err.message);}
+ });
+}
+
 function settings(){
   title('Pengaturan & Keamanan Akun');const u=getCurrentUser();
   return `<div class="section-head"><div><h2>Pengaturan Akun</h2><p>Identitas sesi dan keamanan akun yang sedang masuk.</p></div></div>
@@ -1157,7 +1214,7 @@ function memberOptions(){return ops.members.map(m=>`<option value="${m.id}">${es
 function dashboardStage(){
  const u=authProfile, r=u.role;
  title('Dashboard · '+r);
- if(r==='Super Admin') return `<section class="welcome"><div><div class="eyebrow">PANEL ADMINISTRASI SISTEM</div><h2>Selamat datang, ${esc(u.name)}</h2><p>Kelola keamanan akun dan pengaturan profil sendiri. Data operasional koperasi tetap terisolasi.</p></div><div class="welcome-date">${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</div></section><div class="stats"><div class="stat"><div class="stat-top"><span>Status autentikasi</span><span class="stat-icon">✓</span></div><div class="stat-value" style="font-size:17px">Aktif</div><div class="stat-foot">Supabase Auth</div></div><div class="stat"><div class="stat-top"><span>Profil</span><span class="stat-icon">♙</span></div><div class="stat-value" style="font-size:17px">Super Admin</div><div class="stat-foot">Profil akun sendiri</div></div><div class="stat"><div class="stat-top"><span>Data operasional</span><span class="stat-icon">▣</span></div><div class="stat-value" style="font-size:17px">Terisolasi</div><div class="stat-foot">Tidak dapat diakses</div></div></div><section class="panel"><h3>Administrasi Sistem</h3><p>Gunakan pengaturan untuk melihat profil sendiri dan mengubah password. Pengelolaan akun pengguna akan ditambahkan melalui backend aman.</p><button class="btn primary" onclick="go('settings')">Buka Pengaturan</button></section>`;
+ if(r==='Super Admin') return `<section class="welcome"><div><div class="eyebrow">PANEL ADMINISTRASI SISTEM</div><h2>Selamat datang, ${esc(u.name)}</h2><p>Kelola akun pengguna dan keamanan sistem. Data operasional koperasi tetap terisolasi.</p></div><div class="welcome-date">${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</div></section><div class="stats"><div class="stat"><div class="stat-top"><span>Status autentikasi</span><span class="stat-icon">✓</span></div><div class="stat-value" style="font-size:17px">Aktif</div><div class="stat-foot">Supabase Auth</div></div><div class="stat"><div class="stat-top"><span>Profil</span><span class="stat-icon">♙</span></div><div class="stat-value" style="font-size:17px">Super Admin</div><div class="stat-foot">Profil akun sendiri</div></div><div class="stat"><div class="stat-top"><span>Data operasional</span><span class="stat-icon">▣</span></div><div class="stat-value" style="font-size:17px">Terisolasi</div><div class="stat-foot">Tidak dapat diakses</div></div></div><section class="panel"><h3>Administrasi Sistem</h3><p>Buat akun Ketua, Bendahara, Sekretaris, dan Anggota. Anda juga dapat mengubah jabatan atau menghapus akun tanpa membuka data operasional koperasi.</p><div class="actions"><button class="btn primary" onclick="go('accounts')">Manajemen Akun</button><button class="btn" onclick="go('settings')">Pengaturan Saya</button></div></section>`;
  const totalMembers=ops.members.length, saving=ops.savings.reduce((a,x)=>a+Number(x.amount||0)*(x.transaction_type==='Penarikan'?-1:1),0), loanTotal=ops.loans.filter(x=>['Disetujui','Berjalan','Dicairkan'].includes(x.status)).reduce((a,x)=>a+Number(x.principal||0),0), cashIn=ops.cash.filter(x=>x.transaction_type==='Masuk').reduce((a,x)=>a+Number(x.amount||0),0), cashOut=ops.cash.filter(x=>x.transaction_type==='Keluar').reduce((a,x)=>a+Number(x.amount||0),0);
  let cards=[];
  if(r!=='Anggota') cards.push(stat('Total Anggota',totalMembers,'♙','Data Supabase'));
@@ -1207,10 +1264,11 @@ async function render(){
  loginEl.classList.remove('show');appEl.style.display='block';syncUserUI();
  const allowed=getAllowedPages();if(!allowed.includes(page))page='dashboard';
  document.querySelectorAll('.nav[data-page]').forEach(n=>{const ok=allowed.includes(n.dataset.page);n.style.display=ok?'flex':'none';n.classList.toggle('active',n.dataset.page===page);});
- document.querySelectorAll('.nav-label').forEach(n=>{const g=n.dataset.group;const pages=g==='workspace'?['dashboard','members','savings','loans','installments']:g==='finance'?['cash','shu','reports']:['approvals','notifications','settings'];n.style.display=pages.some(p=>allowed.includes(p))?'block':'none';});
+ document.querySelectorAll('.nav-label').forEach(n=>{const g=n.dataset.group;const pages=g==='workspace'?['dashboard','members','savings','loans','installments']:g==='finance'?['cash','shu','reports']:['approvals','notifications','settings'];n.style.display=(g==='admin'?allowed.includes('accounts'):pages.some(p=>allowed.includes(p)))?'block':'none';});
  const status=document.getElementById('backendStatus');if(status)status.innerHTML='<b>SUPABASE AUTH & DATA</b> — Data ditampilkan sesuai izin database dan jabatan akun.';
- if(page!=='settings') await loadOperationalData();
- let content=page==='settings'?settings():page==='dashboard'?dashboardStage():moduleStage(page);
+ if(page==='accounts') await loadAdminAccounts();
+ else if(page!=='settings') await loadOperationalData();
+ let content=page==='settings'?settings():page==='accounts'?accountsPage():page==='dashboard'?dashboardStage():moduleStage(page);
  document.getElementById('view').innerHTML=content;
 }
 function drawChart(){
