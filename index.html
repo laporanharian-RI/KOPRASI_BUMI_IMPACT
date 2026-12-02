@@ -797,7 +797,7 @@ async function submitCreateUser(e) {
     return false;
   }
   const d = Object.fromEntries(new FormData(e.target));
-  const { data, error } = await sb.functions.invoke('create-user', {
+  const { data, error } = await sb.functions.invoke('Create-user', {
     body: d,
     headers: { Authorization: `Bearer ${authSession.access_token}` }
   });
