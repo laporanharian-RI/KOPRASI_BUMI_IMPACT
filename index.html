@@ -394,7 +394,7 @@ const ROLE_ACCESS = {
 };
 
 let db = JSON.parse(JSON.stringify(seed));
-let page = 'settings', searchTerm = '', statusFilter = 'Semua', previewDocKey = 'members';
+let page = 'dashboard', searchTerm = '', statusFilter = 'Semua', previewDocKey = 'members';
 
 const SUPABASE_URL = 'https://alwdfaubachvinjrksaq.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2e_gbZeeRALsD0nMuewHpQ_x5NhRsOO';
@@ -1094,9 +1094,9 @@ function settings(){
     <div class="modal-actions"><button type="button" class="btn" onclick="accountModal()">Ubah Password</button><button type="button" class="btn danger" onclick="logoutUser()">Keluar</button></div>
   </div>
   <div class="panel" style="margin-bottom:14px"><h3>Hak Akses Terisolasi</h3>
-    <p style="font-size:11px;color:var(--muted);line-height:1.6">${u.role==='Super Admin'?'Super Admin hanya dapat membuka pengaturan akun sendiri. Dashboard dan data pribadi anggota/pengurus tidak ditampilkan.':'Pada tahap integrasi awal, modul operasional masih dikunci sampai tabel dan kebijakan RLS selesai dihubungkan.'}</p>
+    <p style="font-size:11px;color:var(--muted);line-height:1.6">${u.role==='Super Admin'?'Super Admin hanya dapat membuka pengaturan akun sendiri. Dashboard dan data pribadi anggota/pengurus tidak ditampilkan.':'Menu operasional tersedia sesuai jabatan. Hak akses data tetap dibatasi oleh kebijakan RLS Supabase.'}</p>
   </div>
-  <div class="panel"><h3>Status Integrasi</h3><p style="font-size:11px;color:var(--muted);line-height:1.6">Supabase Auth aktif. Profil dibaca dari tabel <b>profiles</b>. Modul transaksi belum terhubung. Pembuatan akun perlu Edge Function server-side; kunci service_role tidak boleh dimasukkan ke file website.</p></div>`;
+  <div class="panel"><h3>Status Integrasi</h3><p style="font-size:11px;color:var(--muted);line-height:1.6">Supabase Auth dan modul operasional menggunakan tabel Supabase. Hak akses data tetap ditentukan oleh RLS. Pembuatan akun pengguna lain perlu Edge Function server-side; kunci service_role tidak boleh dimasukkan ke file website.</p></div>`;
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function saveSettings(e){if(e)e.preventDefault();toast('Pengaturan koperasi belum dihubungkan ke database.');return false;}
@@ -1109,46 +1109,109 @@ function openModal(t, b){
 }
 function closeModal(){ document.getElementById('modalBackdrop').classList.remove('show'); }
 
-function dashboardStage(){
-  const u=getCurrentUser();
-  const labels={'Super Admin':'Panel Administrasi Sistem',Ketua:'Panel Ketua Koperasi',Bendahara:'Panel Bendahara',Sekretaris:'Panel Sekretaris',Anggota:'Portal Anggota'};
-  title('Dashboard · '+u.role);
-  if(u.role==='Super Admin'){
-    return `<section class="welcome"><div><div class="eyebrow">PANEL ADMINISTRASI SISTEM</div><h2>Selamat datang, ${escapeHtml(u.name)}</h2><p>Kelola keamanan akun dan konfigurasi akses. Panel ini tidak menampilkan dashboard, saldo, transaksi, maupun data pribadi anggota/pengurus.</p></div><div class="welcome-date">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></section><div class="stats"><div class="stat"><div class="stat-top"><span>Status autentikasi</span><span class="stat-icon">✓</span></div><div class="stat-value" style="font-size:17px">Aktif</div><div class="stat-foot">Supabase Auth terhubung</div></div><div class="stat"><div class="stat-top"><span>Profil aktif</span><span class="stat-icon">♙</span></div><div class="stat-value" style="font-size:17px">${escapeHtml(u.role)}</div><div class="stat-foot">Hanya profil akun sendiri</div></div><div class="stat"><div class="stat-top"><span>Data operasional</span><span class="stat-icon">▣</span></div><div class="stat-value" style="font-size:17px">Terisolasi</div><div class="stat-foot">Tidak dapat diakses Super Admin</div></div><div class="stat"><div class="stat-top"><span>Manajemen akun</span><span class="stat-icon">⚙</span></div><div class="stat-value" style="font-size:17px">Tahap berikutnya</div><div class="stat-foot">Memerlukan Edge Function aman</div></div></div><section class="panel"><div class="panel-head"><div><h3>Administrasi & Keamanan</h3><p>Pengaturan akun pribadi dan status integrasi</p></div><button class="btn primary" onclick="go('settings')">Buka Pengaturan →</button></div><p style="font-size:12px;color:var(--muted);line-height:1.7">Pembuatan dan penghapusan akun akan dibuat melalui fungsi backend yang aman. Kunci service_role tidak boleh dimasukkan ke file website.</p></section>`;
-  }
-  return `<section class="welcome"><div><div class="eyebrow">${labels[u.role]||'WORKSPACE KOPERASI'}</div><h2>Selamat datang, ${escapeHtml(u.name)}</h2><p>Ruang kerja sesuai jabatan Anda. Data operasional akan muncul setelah modul dihubungkan ke database Supabase.</p></div><div class="welcome-date">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></section>
-  <div class="stats">${[['Data anggota','Menunggu integrasi','♙'],['Simpanan','Menunggu integrasi','▤'],['Pinjaman','Menunggu integrasi','⇄'],['Laporan','Menunggu integrasi','▥']].map(x=>`<div class="stat"><div class="stat-top"><span>${x[0]}</span><span class="stat-icon">${x[2]}</span></div><div class="stat-value" style="font-size:17px">${x[1]}</div><div class="stat-foot">Belum membaca data database</div></div>`).join('')}</div>
-  <section class="panel"><div class="panel-head"><div><h3>Modul Koperasi</h3><p>Pilih menu di samping untuk melihat ruang kerja sesuai hak akses.</p></div></div><p style="font-size:12px;color:var(--muted);line-height:1.7">Tahap ini memulihkan navigasi dan dashboard berdasarkan peran. Form transaksi belum diaktifkan agar tidak menyimpan data palsu di browser. Tahap berikutnya adalah menghubungkan setiap modul ke tabel Supabase dengan kebijakan RLS.</p></section>`;
-}
-function moduleStage(p){
-  const names={members:'Manajemen Anggota',savings:'Simpanan',loans:'Pinjaman',installments:'Pembayaran Angsuran',cash:'Kas & Akuntansi',shu:'Manajemen SHU',reports:'Laporan',approvals:'Approval Center',notifications:'Notifikasi'};
-  title(names[p]||'Modul Koperasi');
-  return `<div class="section-head"><div><h2>${names[p]||'Modul Koperasi'}</h2><p>Ruang kerja ini sedang disiapkan untuk terhubung langsung ke Supabase.</p></div></div><section class="panel"><h3>Integrasi database belum selesai</h3><p style="font-size:12px;color:var(--muted);line-height:1.7">Menu dan hak akses sudah dipulihkan, tetapi data belum dimuat dari database. Tombol tambah, edit, hapus, dan transaksi belum diaktifkan supaya tidak ada pencatatan yang hanya tersimpan sementara di perangkat.</p></section>`;
-}
 
-function render(){
-  const loginEl=document.getElementById('loginScreen'),appEl=document.getElementById('appShell');
-  if(!authReady||!authUser||!authProfile){appEl.style.display='none';loginEl.classList.add('show');renderLoginScreen();return;}
-  loginEl.classList.remove('show');appEl.style.display='block';syncUserUI();
-  const allowed=getAllowedPages();
-  if(!allowed.includes(page))page='dashboard';
-  document.querySelectorAll('.nav[data-page]').forEach(n=>{
-    const permitted=allowed.includes(n.dataset.page);
-    n.style.display=permitted?'flex':'none';
-    n.classList.toggle('active',n.dataset.page===page);
-  });
-  document.querySelectorAll('.nav-label').forEach(n=>{
-    const group=n.dataset.group;
-    const pages=group==='workspace'?['dashboard','members','savings','loans','installments']:group==='finance'?['cash','shu','reports']:['approvals','notifications','settings'];
-    n.style.display=pages.some(p=>allowed.includes(p))?'block':'none';
-  });
-  const status=document.getElementById('backendStatus');
-  if(status)status.innerHTML='<b>SUPABASE AUTH AKTIF</b> — Login dan profil akun sudah terhubung. Modul operasional sedang disiapkan untuk integrasi database; data transaksi belum dapat dicatat.';
-  let content='';
-  if(page==='settings')content=settings();
-  else if(page==='dashboard')content=dashboardStage();
-  else content=moduleStage(page);
-  document.getElementById('view').innerHTML=content;
+
+// ===== INTEGRASI MODUL OPERASIONAL SUPABASE =====
+const ops = {members:[], savings:[], loans:[], payments:[], cash:[], approvals:[], shu:[], settings:null, loading:false, errors:[]};
+const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = v => v ? new Date(v+'T00:00:00').toLocaleDateString('id-ID') : '—';
+const isStaff = () => ['Ketua','Bendahara','Sekretaris'].includes(authProfile?.role);
+const canManageMembers = () => ['Ketua','Sekretaris'].includes(authProfile?.role);
+const canManageMoney = () => ['Ketua','Bendahara'].includes(authProfile?.role);
+const canSeeFinance = () => ['Ketua','Bendahara'].includes(authProfile?.role);
+
+async function loadOperationalData(){
+  if(!authUser || !authProfile || authProfile.role==='Super Admin') return;
+  ops.loading=true; ops.errors=[];
+  const jobs=[];
+  const add=(key,table,select='*')=>jobs.push((async()=>{
+    const {data,error}=await supabaseClient.from(table).select(select).order('created_at',{ascending:false});
+    if(error){ops.errors.push(table+': '+error.message);ops[key]=[];} else ops[key]=data||[];
+  })());
+  if(isStaff() || getAllowedPages().includes('members')) add('members','members');
+  if(getAllowedPages().includes('savings')) add('savings','savings_transactions');
+  if(getAllowedPages().includes('loans')) add('loans','loans');
+  if(getAllowedPages().includes('installments')) add('payments','installment_payments');
+  if(getAllowedPages().includes('cash')) add('cash','cash_transactions');
+  if(getAllowedPages().includes('approvals')) add('approvals','approvals');
+  if(getAllowedPages().includes('shu')) add('shu','shu_distributions');
+  await Promise.all(jobs); ops.loading=false;
+  if(ops.errors.length) console.warn('Integrasi tabel:',ops.errors);
+}
+async function refreshAndRender(){
+  await loadOperationalData(); render();
+  if(ops.errors.length) toast('Sebagian data belum dapat dibaca. Periksa izin tabel/RLS.');
+}
+function moduleHeader(name,desc,action=''){
+  return `<div class="section-head"><div><h2>${name}</h2><p>${desc}</p></div>${action}</div>`;
+}
+function emptyState(msg='Belum ada data. Tambahkan data pertama untuk memulai.'){
+  return `<div class="empty" style="padding:28px;text-align:center;color:var(--muted)">${msg}</div>`;
+}
+function dataTable(headers, rows){
+  if(!rows.length)return emptyState();
+  return `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+function memberName(id){return ops.members.find(m=>m.id===id)?.full_name || 'Anggota tidak ditemukan';}
+function memberOptions(){return ops.members.map(m=>`<option value="${m.id}">${esc(m.member_number)} — ${esc(m.full_name)}</option>`).join('');}
+function dashboardStage(){
+ const u=authProfile, r=u.role;
+ title('Dashboard · '+r);
+ if(r==='Super Admin') return `<section class="welcome"><div><div class="eyebrow">PANEL ADMINISTRASI SISTEM</div><h2>Selamat datang, ${esc(u.name)}</h2><p>Kelola keamanan akun dan pengaturan profil sendiri. Data operasional koperasi tetap terisolasi.</p></div><div class="welcome-date">${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</div></section><div class="stats"><div class="stat"><div class="stat-top"><span>Status autentikasi</span><span class="stat-icon">✓</span></div><div class="stat-value" style="font-size:17px">Aktif</div><div class="stat-foot">Supabase Auth</div></div><div class="stat"><div class="stat-top"><span>Profil</span><span class="stat-icon">♙</span></div><div class="stat-value" style="font-size:17px">Super Admin</div><div class="stat-foot">Profil akun sendiri</div></div><div class="stat"><div class="stat-top"><span>Data operasional</span><span class="stat-icon">▣</span></div><div class="stat-value" style="font-size:17px">Terisolasi</div><div class="stat-foot">Tidak dapat diakses</div></div></div><section class="panel"><h3>Administrasi Sistem</h3><p>Gunakan pengaturan untuk melihat profil sendiri dan mengubah password. Pengelolaan akun pengguna akan ditambahkan melalui backend aman.</p><button class="btn primary" onclick="go('settings')">Buka Pengaturan</button></section>`;
+ const totalMembers=ops.members.length, saving=ops.savings.reduce((a,x)=>a+Number(x.amount||0)*(x.transaction_type==='Penarikan'?-1:1),0), loanTotal=ops.loans.filter(x=>['Disetujui','Berjalan','Dicairkan'].includes(x.status)).reduce((a,x)=>a+Number(x.principal||0),0), cashIn=ops.cash.filter(x=>x.transaction_type==='Masuk').reduce((a,x)=>a+Number(x.amount||0),0), cashOut=ops.cash.filter(x=>x.transaction_type==='Keluar').reduce((a,x)=>a+Number(x.amount||0),0);
+ let cards=[];
+ if(r!=='Anggota') cards.push(stat('Total Anggota',totalMembers,'♙','Data Supabase'));
+ cards.push(stat(r==='Anggota'?'Total Simpanan Saya':'Total Simpanan Bersih',money(saving),'▤','Berdasarkan transaksi terbaca'));
+ cards.push(stat('Pinjaman Aktif',money(loanTotal),'⇄','Status disetujui / berjalan'));
+ if(canSeeFinance())cards.push(stat('Saldo Kas',money(cashIn-cashOut),'◫','Pemasukan dikurangi pengeluaran'));
+ return `<section class="welcome"><div><div class="eyebrow">${r==='Ketua'?'PANEL KETUA KOPERASI':r==='Bendahara'?'PANEL BENDAHARA':r==='Sekretaris'?'PANEL SEKRETARIS':'PORTAL ANGGOTA'}</div><h2>Selamat datang, ${esc(u.name)}</h2><p>Ringkasan data yang dapat diakses sesuai jabatan Anda.</p></div><div class="welcome-date">${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</div></section><div class="stats">${cards.join('')}</div><section class="panel"><div class="panel-head"><div><h3>Aktivitas terbaru</h3><p>Data transaksi dari database Supabase</p></div><button class="btn" onclick="refreshAndRender()">↻ Muat ulang</button></div>${ops.errors.length?`<div class="notice-box">Ada tabel yang belum dapat dibaca: ${esc(ops.errors.join(' | '))}</div>`:emptyState('Data aktivitas akan tampil setelah transaksi tercatat.')}</section>`;
+}
+function membersPage(){
+ title('Manajemen Anggota'); const action=canManageMembers()?`<button class="btn primary" onclick="memberForm()">＋ Tambah Anggota</button>`:'';
+ const rows=ops.members.map(m=>`<tr><td>${esc(m.member_number)}</td><td><b>${esc(m.full_name)}</b></td><td>${esc(m.phone||'—')}</td><td>${esc(m.address||'—')}</td><td>${esc(m.status)}</td><td>${fmtDate(m.joined_at)}</td><td>${canManageMembers()?`<button class="tiny" onclick="memberForm('${m.id}')">Edit</button>`:'—'}</td></tr>`);
+ return moduleHeader('Manajemen Anggota','Kelola identitas dan status anggota koperasi.',action)+`<section class="panel">${dataTable(['NO. ANGGOTA','NAMA','TELEPON','ALAMAT','STATUS','TANGGAL GABUNG','AKSI'],rows)}</section>`;
+}
+function memberForm(id=''){
+ const m=ops.members.find(x=>x.id===id)||{};
+ openModal(id?'Ubah Anggota':'Tambah Anggota',`<form onsubmit="saveMember(event,'${id}')"><div class="form-grid"><div class="field"><label>Nomor anggota *</label><input name="member_number" required value="${esc(m.member_number||'')}"></div><div class="field"><label>Nama lengkap *</label><input name="full_name" required value="${esc(m.full_name||'')}"></div><div class="field"><label>Nomor telepon</label><input name="phone" value="${esc(m.phone||'')}"></div><div class="field"><label>Status</label><select name="status"><option ${m.status==='Aktif'?'selected':''}>Aktif</option><option ${m.status==='Tidak Aktif'?'selected':''}>Tidak Aktif</option></select></div><div class="field full"><label>Alamat</label><textarea name="address">${esc(m.address||'')}</textarea></div><div class="field"><label>ID akun Auth (opsional)</label><input name="user_id" value="${esc(m.user_id||'')}" placeholder="UUID akun anggota"></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary">Simpan</button></div></form>`);
+}
+async function saveMember(e,id){e.preventDefault();if(!canManageMembers())return toast('Akses ditolak');const d=Object.fromEntries(new FormData(e.target));d.user_id=d.user_id||null;const q=id?supabaseClient.from('members').update(d).eq('id',id):supabaseClient.from('members').insert(d);const {error}=await q;if(error)return toast('Gagal menyimpan: '+error.message);closeModal();toast('Data anggota tersimpan');await refreshAndRender();}
+function savingsPage(){
+ title('Simpanan');const can=canManageMoney();const rows=ops.savings.map(x=>`<tr><td>${fmtDate(x.transaction_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(x.transaction_type)}</td><td>${money(x.amount)}</td><td>${esc(x.description||'—')}</td></tr>`);
+ return moduleHeader('Simpanan','Catat simpanan pokok, wajib, sukarela, atau penarikan.',can?`<button class="btn primary" onclick="savingsForm()">＋ Catat Transaksi</button>`:'')+`<section class="panel"><div class="subcards"><div class="mini-card"><small>Jumlah transaksi</small><b>${ops.savings.length}</b></div><div class="mini-card"><small>Saldo bersih tercatat</small><b>${money(ops.savings.reduce((a,x)=>a+Number(x.amount||0)*(x.transaction_type==='Penarikan'?-1:1),0))}</b></div></div>${dataTable(['TANGGAL','ANGGOTA','JENIS','NOMINAL','KETERANGAN'],rows)}</section>`;
+}
+function savingsForm(){if(!ops.members.length)return toast('Tambahkan anggota terlebih dahulu');openModal('Catat Simpanan',`<form onsubmit="saveSavings(event)"><div class="form-grid"><div class="field full"><label>Anggota *</label><select name="member_id" required>${memberOptions()}</select></div><div class="field"><label>Jenis transaksi</label><select name="transaction_type"><option>Pokok</option><option>Wajib</option><option>Sukarela</option><option>Penarikan</option></select></div><div class="field"><label>Nominal (Rp) *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>Tanggal</label><input name="transaction_date" type="date" value="${today()}" required></div><div class="field full"><label>Keterangan</label><textarea name="description"></textarea></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary">Simpan Transaksi</button></div></form>`);}
+async function saveSavings(e){e.preventDefault();if(!canManageMoney())return toast('Akses ditolak');const d=Object.fromEntries(new FormData(e.target));d.amount=Number(d.amount);d.created_by=authUser.id;const {error}=await supabaseClient.from('savings_transactions').insert(d);if(error)return toast('Gagal: '+error.message);closeModal();toast('Transaksi simpanan tersimpan');await refreshAndRender();}
+function loansPage(){title('Pinjaman');const can=canManageMoney(),rows=ops.loans.map(x=>`<tr><td>${esc(x.loan_number)}</td><td>${esc(memberName(x.member_id))}</td><td>${money(x.principal)}</td><td>${x.interest_rate}%</td><td>${x.term_months} bulan</td><td>${esc(x.status)}</td><td>${fmtDate(x.loan_date)}</td></tr>`);return moduleHeader('Pinjaman','Pengajuan dan pemantauan pinjaman anggota.',can?`<button class="btn primary" onclick="loanForm()">＋ Pengajuan Pinjaman</button>`:'')+`<section class="panel">${dataTable(['NO. PINJAMAN','ANGGOTA','POKOK','BUNGA','TENOR','STATUS','TANGGAL'],rows)}</section>`;}
+function loanForm(){if(!ops.members.length)return toast('Tambahkan anggota terlebih dahulu');openModal('Pengajuan Pinjaman',`<form onsubmit="saveLoan(event)"><div class="form-grid"><div class="field full"><label>Anggota *</label><select name="member_id" required>${memberOptions()}</select></div><div class="field"><label>Nomor pinjaman *</label><input name="loan_number" required></div><div class="field"><label>Jumlah pinjaman (Rp) *</label><input name="principal" type="number" min="1" required></div><div class="field"><label>Bunga (%)</label><input name="interest_rate" type="number" min="0" step="0.01" value="0"></div><div class="field"><label>Tenor (bulan) *</label><input name="term_months" type="number" min="1" required></div><div class="field"><label>Tanggal pengajuan</label><input name="loan_date" type="date" value="${today()}"></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary">Kirim untuk Persetujuan</button></div></form>`);}
+async function saveLoan(e){e.preventDefault();if(!canManageMoney())return toast('Akses ditolak');const d=Object.fromEntries(new FormData(e.target));d.principal=Number(d.principal);d.interest_rate=Number(d.interest_rate||0);d.term_months=Number(d.term_months);d.status='Menunggu Persetujuan';d.created_by=authUser.id;const {data,error}=await supabaseClient.from('loans').insert(d).select('id').single();if(error)return toast('Gagal: '+error.message);const a=await supabaseClient.from('approvals').insert({item_type:'loan',item_id:data.id,requested_by:authUser.id,status:'Menunggu'});if(a.error){toast('Pinjaman tersimpan, tetapi approval gagal: '+a.error.message);}else toast('Pengajuan pinjaman dikirim untuk persetujuan Ketua');closeModal();await refreshAndRender();}
+function installmentsPage(){title('Pembayaran Angsuran');const rows=ops.payments.map(x=>{const l=ops.loans.find(y=>y.id===x.loan_id);return `<tr><td>${fmtDate(x.payment_date)}</td><td>${esc(l?.loan_number||'—')}</td><td>${esc(l?memberName(l.member_id):'—')}</td><td>${x.installment_number??'—'}</td><td>${money(x.amount)}</td><td>${esc(x.description||'—')}</td></tr>`});return moduleHeader('Pembayaran Angsuran','Catat pembayaran angsuran pinjaman.',canManageMoney()?`<button class="btn primary" onclick="paymentForm()">＋ Catat Pembayaran</button>`:'')+`<section class="panel">${dataTable(['TANGGAL','NO. PINJAMAN','ANGGOTA','ANGSURAN KE','NOMINAL','KETERANGAN'],rows)}</section>`;}
+function paymentForm(){const loans=ops.loans.filter(x=>['Disetujui','Berjalan','Dicairkan'].includes(x.status));if(!loans.length)return toast('Belum ada pinjaman disetujui');openModal('Pembayaran Angsuran',`<form onsubmit="savePayment(event)"><div class="form-grid"><div class="field full"><label>Pinjaman *</label><select name="loan_id">${loans.map(l=>`<option value="${l.id}">${esc(l.loan_number)} — ${esc(memberName(l.member_id))}</option>`).join('')}</select></div><div class="field"><label>Angsuran ke</label><input name="installment_number" type="number" min="1"></div><div class="field"><label>Nominal (Rp) *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>Tanggal</label><input name="payment_date" type="date" value="${today()}" required></div><div class="field full"><label>Keterangan</label><textarea name="description"></textarea></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary">Simpan Pembayaran</button></div></form>`);}
+async function savePayment(e){e.preventDefault();if(!canManageMoney())return toast('Akses ditolak');const d=Object.fromEntries(new FormData(e.target));d.amount=Number(d.amount);d.installment_number=d.installment_number?Number(d.installment_number):null;d.created_by=authUser.id;const {error}=await supabaseClient.from('installment_payments').insert(d);if(error)return toast('Gagal: '+error.message);closeModal();toast('Pembayaran tersimpan');await refreshAndRender();}
+function cashPage(){title('Kas & Akuntansi');const incoming=ops.cash.filter(x=>x.transaction_type==='Masuk').reduce((a,x)=>a+Number(x.amount),0),outgoing=ops.cash.filter(x=>x.transaction_type==='Keluar').reduce((a,x)=>a+Number(x.amount),0);const rows=ops.cash.map(x=>`<tr><td>${fmtDate(x.transaction_date)}</td><td>${esc(x.transaction_type)}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(x.description||'—')}</td></tr>`);return moduleHeader('Kas & Akuntansi','Catatan arus kas koperasi.',canManageMoney()?`<button class="btn primary" onclick="cashForm()">＋ Catat Kas</button>`:'')+`<section class="panel"><div class="subcards"><div class="mini-card"><small>Kas masuk</small><b>${money(incoming)}</b></div><div class="mini-card"><small>Kas keluar</small><b>${money(outgoing)}</b></div><div class="mini-card"><small>Saldo kas</small><b>${money(incoming-outgoing)}</b></div></div>${dataTable(['TANGGAL','ARUS','KATEGORI','NOMINAL','KETERANGAN'],rows)}</section>`;}
+function cashForm(){openModal('Catat Kas',`<form onsubmit="saveCash(event)"><div class="form-grid"><div class="field"><label>Jenis</label><select name="transaction_type"><option>Masuk</option><option>Keluar</option></select></div><div class="field"><label>Kategori *</label><input name="category" required></div><div class="field"><label>Nominal (Rp) *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>Tanggal</label><input name="transaction_date" type="date" value="${today()}" required></div><div class="field full"><label>Keterangan</label><textarea name="description"></textarea></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary">Simpan</button></div></form>`);}
+async function saveCash(e){e.preventDefault();if(!canManageMoney())return toast('Akses ditolak');const d=Object.fromEntries(new FormData(e.target));d.amount=Number(d.amount);d.created_by=authUser.id;const {error}=await supabaseClient.from('cash_transactions').insert(d);if(error)return toast('Gagal: '+error.message);closeModal();toast('Kas tersimpan');await refreshAndRender();}
+function approvalsPage(){title('Approval Center');const rows=ops.approvals.map(a=>{const l=a.item_type==='loan'?ops.loans.find(x=>x.id===a.item_id):null;return `<tr><td>${esc(a.item_type)}</td><td>${esc(l?.loan_number||a.item_id)}</td><td>${l?esc(memberName(l.member_id)):'—'}</td><td>${l?money(l.principal):'—'}</td><td>${esc(a.status)}</td><td>${a.status==='Menunggu'&&canApprove()?`<button class="tiny" onclick="decideApproval('${a.id}','Disetujui')">Setujui</button> <button class="tiny" onclick="decideApproval('${a.id}','Ditolak')">Tolak</button>`:'—'}</td></tr>`});return moduleHeader('Approval Center','Pemeriksaan dan keputusan pengajuan koperasi.')+`<section class="panel">${dataTable(['JENIS','REFERENSI','ANGGOTA','NOMINAL','STATUS','KEPUTUSAN'],rows)}</section>`;}
+async function decideApproval(id,status){if(!canApprove())return toast('Hanya Ketua yang dapat memutuskan');const a=ops.approvals.find(x=>x.id===id);if(!a)return;const {error}=await supabaseClient.from('approvals').update({status,approved_by:authUser.id,decided_at:new Date().toISOString()}).eq('id',id);if(error)return toast('Gagal: '+error.message);if(a.item_type==='loan'){const l=await supabaseClient.from('loans').update({status:status==='Disetujui'?'Disetujui':'Ditolak'}).eq('id',a.item_id);if(l.error)toast('Approval berubah, tetapi status pinjaman gagal diperbarui: '+l.error.message);}toast('Keputusan tersimpan');await refreshAndRender();}
+function shuPage(){title('Manajemen SHU');const rows=ops.shu.map(x=>`<tr><td>${x.period_year}</td><td>${esc(memberName(x.member_id))}</td><td>${money(x.amount)}</td></tr>`);return moduleHeader('Manajemen SHU','Catat alokasi SHU per anggota dan tahun buku.',canManageMoney()?`<button class="btn primary" onclick="shuForm()">＋ Tambah Alokasi</button>`:'')+`<section class="panel">${dataTable(['TAHUN','ANGGOTA','ALOKASI SHU'],rows)}</section>`;}
+function shuForm(){if(!ops.members.length)return toast('Tambahkan anggota terlebih dahulu');openModal('Alokasi SHU',`<form onsubmit="saveShu(event)"><div class="form-grid"><div class="field full"><label>Anggota</label><select name="member_id">${memberOptions()}</select></div><div class="field"><label>Tahun</label><input name="period_year" type="number" value="${new Date().getFullYear()}" required></div><div class="field"><label>Nominal (Rp)</label><input name="amount" type="number" min="0" required></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary">Simpan Alokasi</button></div></form>`);}
+async function saveShu(e){e.preventDefault();if(!canManageMoney())return toast('Akses ditolak');const d=Object.fromEntries(new FormData(e.target));d.period_year=Number(d.period_year);d.amount=Number(d.amount);const {error}=await supabaseClient.from('shu_distributions').insert(d);if(error)return toast('Gagal: '+error.message);closeModal();toast('Alokasi SHU tersimpan');await refreshAndRender();}
+function reportsPage(){title('Laporan');const staff=isStaff();const sections=[['Anggota',ops.members.length],['Transaksi simpanan',ops.savings.length],['Pinjaman',ops.loans.length],['Pembayaran angsuran',ops.payments.length],['Transaksi kas',ops.cash.length],['Alokasi SHU',ops.shu.length]];return moduleHeader('Laporan Koperasi','Ringkasan jumlah catatan yang dapat diakses akun ini.')+`<section class="panel"><div class="subcards">${sections.filter(x=>staff||['Transaksi simpanan','Pinjaman','Pembayaran angsuran'].includes(x[0])).map(x=>`<div class="mini-card"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div><p style="color:var(--muted);font-size:12px">Laporan ini merangkum data yang berhasil dibaca dari Supabase. Ekspor rinci PDF/CSV dapat ditambahkan setelah format laporan disepakati.</p><button class="btn" onclick="exportOperationalCSV()">Unduh CSV data yang tersedia</button></section>`;}
+function exportOperationalCSV(){const rows=[...ops.members.map(x=>({jenis:'Anggota',tanggal:x.joined_at,nama:x.full_name,nominal:'',status:x.status})),...ops.savings.map(x=>({jenis:'Simpanan',tanggal:x.transaction_date,nama:memberName(x.member_id),nominal:x.amount,status:x.transaction_type})),...ops.loans.map(x=>({jenis:'Pinjaman',tanggal:x.loan_date,nama:memberName(x.member_id),nominal:x.principal,status:x.status}))];if(!rows.length)return toast('Tidak ada data untuk diekspor');const cols=Object.keys(rows[0]);const csv=[cols.join(','),...rows.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='laporan-koperasi-'+today()+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function notificationsPage(){title('Notifikasi');return moduleHeader('Notifikasi','Informasi dan aktivitas akun.')+`<section class="panel">${emptyState('Belum ada notifikasi baru.')}</section>`;}
+function moduleStage(p){const map={members:membersPage,savings:savingsPage,loans:loansPage,installments:installmentsPage,cash:cashPage,approvals:approvalsPage,shu:shuPage,reports:reportsPage,notifications:notificationsPage};return (map[p]||dashboardStage)();}
+
+async function render(){
+ const loginEl=document.getElementById('loginScreen'),appEl=document.getElementById('appShell');
+ if(!authReady||!authUser||!authProfile){appEl.style.display='none';loginEl.classList.add('show');renderLoginScreen();return;}
+ loginEl.classList.remove('show');appEl.style.display='block';syncUserUI();
+ const allowed=getAllowedPages();if(!allowed.includes(page))page='dashboard';
+ document.querySelectorAll('.nav[data-page]').forEach(n=>{const ok=allowed.includes(n.dataset.page);n.style.display=ok?'flex':'none';n.classList.toggle('active',n.dataset.page===page);});
+ document.querySelectorAll('.nav-label').forEach(n=>{const g=n.dataset.group;const pages=g==='workspace'?['dashboard','members','savings','loans','installments']:g==='finance'?['cash','shu','reports']:['approvals','notifications','settings'];n.style.display=pages.some(p=>allowed.includes(p))?'block':'none';});
+ const status=document.getElementById('backendStatus');if(status)status.innerHTML='<b>SUPABASE AUTH & DATA</b> — Data ditampilkan sesuai izin database dan jabatan akun.';
+ if(page!=='settings') await loadOperationalData();
+ let content=page==='settings'?settings():page==='dashboard'?dashboardStage():moduleStage(page);
+ document.getElementById('view').innerHTML=content;
 }
 function drawChart(){
   let c = document.getElementById('cashChart');
