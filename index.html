@@ -335,7 +335,7 @@ td b{font-size:10.5px}
  <button class="nav" data-page="accounts"><span class="ico">♙</span><span class="nav-text">Manajemen Akun</span></button>
  <button class="nav" data-page="settings"><span class="ico">⚙</span><span class="nav-text">Pengaturan</span></button>
  <button class="nav" onclick="logoutUser()" style="color:#ffb4b8;margin-top:6px"><span class="ico">⎋</span><span class="nav-text">Keluar (Logout)</span></button>
- <div class="sidebar-foot">● Supabase Auth<br>Modul data dalam tahap integrasi</div>
+ <div class="sidebar-foot">● Supabase Auth<br>Database Supabase · akses berbasis jabatan</div>
 </aside>
 
 <main class="main">
@@ -1267,7 +1267,7 @@ async function render(){
  document.querySelectorAll('.nav-label').forEach(n=>{const g=n.dataset.group;const pages=g==='workspace'?['dashboard','members','savings','loans','installments']:g==='finance'?['cash','shu','reports']:['approvals','notifications','settings'];n.style.display=(g==='admin'?allowed.includes('accounts'):pages.some(p=>allowed.includes(p)))?'block':'none';});
  const status=document.getElementById('backendStatus');if(status)status.innerHTML='<b>SUPABASE AUTH & DATA</b> — Data ditampilkan sesuai izin database dan jabatan akun.';
  if(page==='accounts') await loadAdminAccounts();
- else if(page!=='settings') await loadOperationalData();
+ else await loadOperationalData();
  let content=page==='settings'?settings():page==='accounts'?accountsPage():page==='dashboard'?dashboardStage():moduleStage(page);
  document.getElementById('view').innerHTML=content;
 }
@@ -1296,6 +1296,52 @@ function drawChart(){
     x.fillStyle = '#849188'; x.textAlign = 'center';
     x.fillText(['Jan','Feb','Mar','Apr','Mei','Jun'][i], cx, h - 7);
   });
+}
+
+
+// ===== PENYEMPURNAAN INTEGRASI DATABASE =====
+// Setiap tabel dibaca langsung dari Supabase; RLS menjadi batas keamanan utama.
+async function loadOperationalData(){
+  if(!authUser || !authProfile || authProfile.role==='Super Admin') return;
+  ops.loading=true; ops.errors=[];
+  const jobs=[];
+  const add=(key,table,select='*',order='created_at')=>jobs.push((async()=>{
+    let q=supabaseClient.from(table).select(select);
+    if(order) q=q.order(order,{ascending:false});
+    const {data,error}=await q;
+    if(error){ops.errors.push(table+': '+error.message);ops[key]=[];} else ops[key]=data||[];
+  })());
+  if(isStaff() || authProfile.role==='Anggota') add('members','members','*','created_at');
+  if(getAllowedPages().includes('savings')) add('savings','savings_transactions','*','created_at');
+  if(getAllowedPages().includes('loans')) add('loans','loans','*','created_at');
+  if(getAllowedPages().includes('installments')) add('payments','installment_payments','*','created_at');
+  if(getAllowedPages().includes('cash')) add('cash','cash_transactions','*','created_at');
+  if(getAllowedPages().includes('approvals')) add('approvals','approvals','*','created_at');
+  if(getAllowedPages().includes('shu')) add('shu','shu_distributions','*','created_at');
+  if(isStaff()) add('settings','cooperative_settings','*',null);
+  await Promise.all(jobs); ops.loading=false;
+  if(ops.errors.length) console.warn('Integrasi tabel:',ops.errors);
+}
+function settings(){
+  title('Pengaturan & Keamanan'); const u=getCurrentUser(); const cfg=ops.settings?.[0]||{};
+  const canEdit=u.role==='Ketua';
+  return `<div class="section-head"><div><h2>Pengaturan Koperasi</h2><p>Profil akun dan informasi resmi koperasi.</p></div></div>
+  <section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3>Profil Akun Aktif</h3><p>Identitas sesi Supabase Auth.</p></div><span class="status">${esc(u.role)}</span></div>
+  <div class="form-grid"><div class="field"><label>Nama pengguna</label><input value="${esc(u.name)}" readonly></div><div class="field"><label>Jabatan</label><input value="${esc(u.role)}" readonly></div><div class="field full"><label>Email login</label><input value="${esc(u.email)}" readonly></div></div>
+  <div class="modal-actions"><button type="button" class="btn" onclick="accountModal()">Ubah Password</button><button type="button" class="btn danger" onclick="logoutUser()">Keluar</button></div></section>
+  ${u.role==='Super Admin'?`<section class="panel"><h3>Administrasi Sistem</h3><p>Super Admin hanya mengelola akun. Data operasional koperasi tidak dapat diakses dari peran ini.</p><button class="btn primary" onclick="go('accounts')">Manajemen Akun</button></section>`: `<section class="panel"><h3>Identitas Koperasi</h3><form onsubmit="saveSettings(event)"><div class="form-grid"><div class="field full"><label>Nama koperasi</label><input name="cooperative_name" value="${esc(cfg.cooperative_name||'KOPERASI BUMI IMPACT')}" ${canEdit?'required':'readonly'}></div><div class="field full"><label>Alamat</label><textarea name="address" ${canEdit?'':'readonly'}>${esc(cfg.address||'')}</textarea></div><div class="field"><label>Telepon</label><input name="phone" value="${esc(cfg.phone||'')}" ${canEdit?'':'readonly'}></div></div>${canEdit?`<div class="modal-actions"><button class="btn primary">Simpan Pengaturan</button></div>`:`<p class="sub">Hanya Ketua yang dapat mengubah informasi koperasi.</p>`}</form></section>`}`}
+async function saveSettings(e){
+  e.preventDefault(); if(authProfile?.role!=='Ketua')return toast('Hanya Ketua yang dapat mengubah pengaturan koperasi.');
+  const d=Object.fromEntries(new FormData(e.target)); d.id=1; d.updated_at=new Date().toISOString();
+  const {error}=await supabaseClient.from('cooperative_settings').upsert(d,{onConflict:'id'});
+  if(error)return toast('Gagal menyimpan pengaturan: '+error.message);
+  toast('Pengaturan koperasi berhasil disimpan.'); await refreshAndRender();
+}
+function notificationsPage(){
+  title('Notifikasi');
+  const pending=ops.approvals.filter(a=>a.status==='Menunggu');
+  const rows=pending.map(a=>`<tr><td>${esc(a.item_type)}</td><td>${fmtDate((a.created_at||'').slice(0,10))}</td><td>${esc(a.status)}</td><td>${authProfile?.role==='Ketua'?`<button class="tiny" onclick="go('approvals')">Periksa</button>`:'Menunggu keputusan Ketua'}</td></tr>`);
+  return moduleHeader('Notifikasi','Pemberitahuan yang berasal dari antrean persetujuan koperasi.')+`<section class="panel">${dataTable(['JENIS','TANGGAL','STATUS','TINDAKAN'],rows)}</section>`;
 }
 
 render();
