@@ -427,7 +427,7 @@ function canApprove(){const u=getCurrentUser();return u&&u.role==='Ketua';}
 function getAllowedPages(){
   if(!authProfile)return [];
   const role=authProfile.role;
-  if(role==='Super Admin')return ['dashboard','accounts','settings'];
+  if(role==='Super Admin')return ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','notifications','accounts','settings'];
   const access={
     'Ketua':['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','notifications','settings'],
     'Bendahara':['dashboard','savings','loans','installments','cash','shu','reports','notifications','settings'],
@@ -1092,8 +1092,19 @@ function adminFunctionError(error){
 }
 async function callAdminUsers(action,payload={}){
   if(authProfile?.role!=='Super Admin') throw new Error('Akses ditolak. Hanya Super Admin yang dapat mengelola akun.');
-  const {data,error}=await supabaseClient.functions.invoke('admin-users',{body:{action,...payload}});
-  if(error) throw new Error(adminFunctionError(error));
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError) throw new Error('Gagal membaca sesi login: '+sessionError.message);
+  const accessToken=sessionData?.session?.access_token;
+  if(!accessToken) throw new Error('Sesi login tidak ditemukan. Silakan keluar lalu login kembali.');
+  const {data,error}=await supabaseClient.functions.invoke('admin-users',{
+    body:{action,...payload},
+    headers:{Authorization:`Bearer ${accessToken}`,apikey:SUPABASE_PUBLISHABLE_KEY}
+  });
+  if(error){
+    let detail=error.message||'Permintaan Edge Function gagal.';
+    try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch{}
+    throw new Error(adminFunctionError({message:detail}));
+  }
   if(data?.error) throw new Error(data.error);
   return data;
 }
@@ -1116,11 +1127,14 @@ function newManagedAccount(){
  openModal('Buat Akun Pengguna',`<form onsubmit="createManagedAccount(event)"><div class="form-grid"><div class="field full"><label>Nama lengkap *</label><input name="full_name" required maxlength="120"></div><div class="field"><label>Username *</label><input name="username" required maxlength="40" pattern="[A-Za-z0-9._-]+" placeholder="contoh: budi.koperasi"></div><div class="field"><label>Jabatan *</label><select name="role" required><option value="Ketua">Ketua</option><option value="Bendahara">Bendahara</option><option value="Sekretaris">Sekretaris</option><option value="Anggota">Anggota</option></select></div><div class="field full"><label>Email login *</label><input name="email" type="email" required autocomplete="off"></div><div class="field full"><label>Password awal * (minimal 8 karakter)</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div></div><div class="notice-box" style="margin-top:12px">Akun akan dibuat di Supabase Auth dan profilnya disimpan di database. Berikan password awal kepada pemilik akun melalui jalur yang aman.</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button class="btn primary" type="submit">Buat Akun</button></div></form>`);
 }
 async function createManagedAccount(e){
- e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ e.preventDefault();const form=e.target;const d=Object.fromEntries(new FormData(form));
+ d.full_name=String(d.full_name||'').trim();d.username=String(d.username||'').trim();d.email=String(d.email||'').trim().toLowerCase();
+ if(!d.full_name||!d.username||!d.email||!d.role||!d.password)return toast('Semua kolom wajib diisi.');
+ if(!/^[A-Za-z0-9._-]{3,40}$/.test(d.username))return toast('Username harus 3–40 karakter: huruf, angka, titik, _ atau -.');
  if(d.password.length<8)return toast('Password minimal 8 karakter');
- const submit=e.target.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent='Membuat akun…';}
- try{await callAdminUsers('create',d);closeModal();toast('Akun berhasil dibuat');await loadAdminAccounts();await render();}
- catch(err){toast('Gagal membuat akun: '+err.message);if(submit){submit.disabled=false;submit.textContent='Buat Akun';}}
+ const submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent='Membuat akun…';}
+ try{const result=await callAdminUsers('create',d);closeModal();toast('Akun berhasil dibuat');await loadAdminAccounts();await render();}
+ catch(err){console.error('Gagal membuat akun:',err);toast('Gagal membuat akun: '+err.message);if(submit){submit.disabled=false;submit.textContent='Buat Akun';}}
 }
 function editManagedAccount(id){
  const a=adminAccounts.find(x=>x.id===id);if(!a)return;
@@ -1218,9 +1232,6 @@ function dashboardStage(){
   return `<button class="module-tile" ${ok?`onclick="go('${target}')"`:'disabled aria-disabled="true"'} style="text-align:left;opacity:${ok?'1':'.62'};cursor:${ok?'pointer':'not-allowed'}"><span class="module-tile-icon">${ico}</span><span class="module-tile-copy"><b>${name}</b><small>${desc}</small><em>${ok?'Buka modul':'Akses sesuai jabatan'}</em></span><span class="module-tile-arrow">${ok?'→':'🔒'}</span></button>`;
  }).join('');
  const top=`<section class="welcome"><div><div class="eyebrow">${r==='Super Admin'?'PANEL ADMINISTRASI SISTEM':r==='Ketua'?'PANEL KETUA KOPERASI':r==='Bendahara'?'PANEL BENDAHARA':r==='Sekretaris'?'PANEL SEKRETARIS':'PORTAL ANGGOTA'}</div><h2>Selamat datang, ${esc(u.name)}</h2><p>${r==='Super Admin'?'Semua modul ditampilkan. Akses data operasional tetap dibatasi demi pemisahan tugas dan privasi pengguna.':'Ringkasan dan modul yang tersedia sesuai jabatan Anda. Data dibaca langsung dari Supabase.'}</p></div><div class="welcome-date">${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</div></section>`;
- if(r==='Super Admin'){
-  return top+`<div class="stats"><div class="stat"><div class="stat-top"><span>Status autentikasi</span><span class="stat-icon">✓</span></div><div class="stat-value" style="font-size:17px">Aktif</div><div class="stat-foot">Supabase Auth</div></div><div class="stat"><div class="stat-top"><span>Profil</span><span class="stat-icon">♙</span></div><div class="stat-value" style="font-size:17px">Super Admin</div><div class="stat-foot">Profil akun sendiri</div></div><div class="stat"><div class="stat-top"><span>Modul tersedia</span><span class="stat-icon">▦</span></div><div class="stat-value" style="font-size:17px">${modules.length}</div><div class="stat-foot">Akses dibatasi berdasarkan jabatan</div></div></div><section class="panel"><div class="panel-head"><div><h3>Seluruh Modul Koperasi</h3><p>Pilih Manajemen Akun untuk administrasi pengguna. Modul operasional hanya dapat dibuka oleh jabatan yang berwenang.</p></div><button class="btn" onclick="go('accounts')">Manajemen Akun</button></div><div class="module-grid">${tiles}</div></section>`;
- }
  const totalMembers=ops.members.length;
  const saving=ops.savings.reduce((a,x)=>a+Number(x.amount||0)*(x.transaction_type==='Penarikan'?-1:1),0);
  const loanTotal=ops.loans.filter(x=>['Disetujui','Berjalan','Dicairkan'].includes(x.status)).reduce((a,x)=>a+Number(x.principal||0),0);
@@ -1312,7 +1323,7 @@ function drawChart(){
 // ===== PENYEMPURNAAN INTEGRASI DATABASE =====
 // Setiap tabel dibaca langsung dari Supabase; RLS menjadi batas keamanan utama.
 async function loadOperationalData(){
-  if(!authUser || !authProfile || authProfile.role==='Super Admin') return;
+  if(!authUser || !authProfile) return;
   ops.loading=true; ops.errors=[];
   const jobs=[];
   const add=(key,table,select='*',order='created_at')=>jobs.push((async()=>{
