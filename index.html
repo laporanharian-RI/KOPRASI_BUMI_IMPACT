@@ -664,24 +664,128 @@ function loanForm() {
   const opts = db.members.map(m => `<option value="${m.id}">${m.no} - ${m.name}</option>`).join('');
   openModal('Pengajuan Pinjaman', `<form action="javascript:void(0)" onsubmit="saveLoan(event)"><div class="form-grid"><div class="field"><label>Anggota</label><select name="member_id" required>${opts}</select></div>${field('Nominal (Rp)','amount','','number',true)}${field('Tenor (bulan)','tenor','12','number',true)}${field('Jasa / bln (%)','rate','1','number',true)}${field('Tanggal','date',today(),'date',true)}${field('Tujuan','purpose','','text',true,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Kirim</button></div></form>`);
 }
+async function insertWithSchemaFallback(tableName, payload, requiredCols = []) {
+  let attempt = { ...payload };
+  let res = await sb.from(tableName).insert([attempt]);
+  let guard = 0;
+  while (res.error && /Could not find the '([^']+)' column/.test(res.error.message) && guard < 15) {
+    const col = res.error.message.match(/Could not find the '([^']+)' column/)[1];
+    if (!(col in attempt) || requiredCols.includes(col)) break;
+    delete attempt[col];
+    res = await sb.from(tableName).insert([attempt]);
+    guard++;
+  }
+  return res;
+}
+
+async function saveMember(e) {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const no = (db.settings.prefix || 'KBI') + '-' + String(db.members.length + 1).padStart(4, '0');
+  const joinedDate = d.joined || today();
+  const payload = {
+    no,
+    member_number: no,
+    name: d.name,
+    full_name: d.name,
+    nik: d.nik || null,
+    phone: d.phone || null,
+    email: d.email || null,
+    joined: joinedDate,
+    joined_at: joinedDate,
+    status: d.status || 'Aktif',
+    address: d.address || null
+  };
+
+  if (sb) {
+    const { error } = await insertWithSchemaFallback('members', payload, ['no']);
+    if (error) { toast('Gagal simpan anggota: ' + error.message); return false; }
+    await writeAudit('INSERT_MEMBER', no + ' - ' + d.name);
+    await loadProfileAndData(true);
+  } else {
+    db.members.unshift({ id: crypto.randomUUID(), ...payload });
+    saveLocal();
+  }
+  closeModal(); render(); toast('Anggota tersimpan'); return false;
+}
+
+async function saveSavings(e) {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const mem = db.members.find(m => String(m.id) === String(d.member_id));
+  const no = 'SMP-' + String(db.savings.length + 1).padStart(4, '0');
+  const amt = Number(d.amount);
+  const payload = {
+    member_id: d.member_id,
+    member_name: mem?.name || '',
+    no,
+    kind: d.kind,
+    type: d.type,
+    transaction_type: d.type,
+    savings_type: d.type,
+    amount: amt,
+    date: d.date,
+    status: d.status,
+    note: d.note || ''
+  };
+
+  if (sb) {
+    const { error } = await insertWithSchemaFallback('savings_transactions', payload, ['member_id']);
+    if (error) { toast('Gagal simpan simpanan: ' + error.message); return false; }
+    await loadProfileAndData(true);
+  } else {
+    db.savings.unshift({ id: crypto.randomUUID(), ...payload, member: payload.member_name });
+    saveLocal();
+  }
+  closeModal(); render(); toast('Simpanan tersimpan'); return false;
+}
+
 async function saveLoan(e) {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
   const mem = db.members.find(m => String(m.id) === String(d.member_id));
   const no = 'PJM-' + String(db.loans.length + 1).padStart(4, '0');
-  const payload = { member_id: d.member_id, member_name: mem?.name || '', no, amount: Number(d.amount), tenor: Number(d.tenor), rate: Number(d.rate), status: 'Menunggu Persetujuan', date: d.date, purpose: d.purpose };
+  const amt = Number(d.amount);
+  const ten = Number(d.tenor);
+  const rt = Number(d.rate);
+  const payload = {
+    member_id: d.member_id,
+    member_name: mem?.name || '',
+    no,
+    loan_number: no,
+    amount: amt,
+    principal: amt,
+    principal_amount: amt,
+    tenor: ten,
+    tenor_months: ten,
+    rate: rt,
+    interest_rate: rt,
+    status: 'Menunggu Persetujuan',
+    date: d.date,
+    purpose: d.purpose
+  };
+
   if (sb) {
-    const { error } = await sb.from('loans').insert([payload]);
+    const { error } = await insertWithSchemaFallback('loans', payload, ['member_id']);
     if (error) { toast('Gagal ajukan pinjaman: ' + error.message); return false; }
-    await sb.from('approvals').insert([{ type: 'Pinjaman', ref: no, member_id: d.member_id, member_name: mem?.name || '', amount: Number(d.amount), date: d.date, status: 'Menunggu' }]);
+    await insertWithSchemaFallback('approvals', {
+      type: 'Pinjaman',
+      ref: no,
+      member_id: d.member_id,
+      member_name: mem?.name || '',
+      amount: amt,
+      date: d.date,
+      status: 'Menunggu'
+    }, ['type', 'ref']);
     await loadProfileAndData(true);
   } else {
     db.loans.unshift({ id: crypto.randomUUID(), ...payload, member: payload.member_name });
-    db.approvals.unshift({ id: crypto.randomUUID(), type: 'Pinjaman', ref: no, member: payload.member_name, amount: Number(d.amount), date: d.date, status: 'Menunggu' });
+    db.approvals.unshift({ id: crypto.randomUUID(), type: 'Pinjaman', ref: no, member: payload.member_name, amount: amt, date: d.date, status: 'Menunggu' });
     saveLocal();
   }
   closeModal(); render(); toast('Pengajuan pinjaman dikirim'); return false;
 }
+
 async function decideLoan(id, no, status) {
   if (!canApprove()) { toast('Hanya Ketua / Super Admin yang dapat memutuskan'); return; }
   if (sb) {
