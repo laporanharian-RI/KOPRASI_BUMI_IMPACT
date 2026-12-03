@@ -1016,10 +1016,12 @@ async function saveCash(e) {
     transaction_date: dt,
     direction: d.direction,
     type: d.direction,
+    transaction_type: d.direction,
     category: d.category,
     description: d.description,
     amount: amt
   };
+
   if (sb) {
     const { error } = await insertWithSchemaFallback('cash_transactions', payload, ['amount']);
     if (error) { toast('Gagal simpan kas: ' + error.message); return false; }
