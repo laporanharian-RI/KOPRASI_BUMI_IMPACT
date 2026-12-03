@@ -798,13 +798,22 @@ async function submitCreateUser(e) {
   }
   const d = Object.fromEntries(new FormData(e.target));
   const { data, error } = await sb.functions.invoke('Create-user', {
-    body: d,
-    headers: { Authorization: `Bearer ${authSession.access_token}` }
-  });
-  if (error || data?.error) {
-    toast('Gagal membuat akun: ' + (data?.error || error?.message));
-    return false;
+  body: d,
+  headers: { Authorization: `Bearer ${authSession.access_token}` }
+});
+
+if (error || data?.error) {
+  let msg = data?.error || error?.message || 'Terjadi kesalahan';
+  if (error?.context && typeof error.context.json === 'function') {
+    try {
+      const errBody = await error.context.json();
+      if (errBody?.error) msg = errBody.error;
+    } catch (_) {}
   }
+  toast('Gagal membuat akun: ' + msg);
+  return false;
+}
+
   closeModal();
   await loadProfileAndData(true);
   render();
