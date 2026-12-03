@@ -695,6 +695,24 @@ async function loadProfileAndData(silent = true) {
       };
     });
   }
+  const existingRefs = new Set((db.approvals || []).map(a => String(a.ref || '')));
+  (db.loans || []).forEach(ln => {
+    const refNo = ln.no || ln.loan_number || '-';
+    if (refNo !== '-' && !existingRefs.has(String(refNo))) {
+      const mappedStatus = ln.status === 'Disetujui' ? 'Disetujui' : (ln.status === 'Ditolak' ? 'Ditolak' : 'Menunggu');
+      db.approvals.push({
+        id: 'loan-ref-' + ln.id,
+        user_id: ln.user_id || '-',
+        type: 'Pinjaman',
+        ref: refNo,
+        member: ln.member || ln.member_name || '-',
+        amount: ln.amount ?? ln.principal ?? 0,
+        date: ln.date || today(),
+        status: mappedStatus
+      });
+      existingRefs.add(String(refNo));
+    }
+  });
   if (!stRes.error && stRes.data) {
     db.settings = { ...db.settings, ...stRes.data };
   }
@@ -786,6 +804,83 @@ function getRoleCounts() {
   });
 }
 
+function renderDashboardApprovalNotifications(u) {
+  const allApprovals = db.approvals || [];
+  const pendingItems = allApprovals.filter(a => (a.status || 'Menunggu') === 'Menunggu');
+  const decidedItems = allApprovals.filter(a => a.status === 'Disetujui' || a.status === 'Ditolak');
+
+  if (u.role === 'Ketua') {
+    if (!pendingItems.length) {
+      return `<div class="panel" style="border-left:4px solid #087b56;margin-bottom:14px">
+        <div class="panel-head" style="margin-bottom:0">
+          <div><h3>Notifikasi Persetujuan Ketua</h3><p>Tidak ada pengajuan pinjaman yang menunggu persetujuan saat ini.</p></div>
+          <button type="button" class="btn" onclick="go('approvals')">Buka Approval Center</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="panel" style="border-left:4px solid #e59d38;background:#fffdf8;margin-bottom:14px">
+      <div class="panel-head">
+        <div><h3>Notifikasi Approval Ketua (${pendingItems.length} Menunggu)</h3><p>Pengajuan berikut perlu Anda setujui atau tolak:</p></div>
+        <button type="button" class="btn primary" onclick="go('approvals')">Proses di Approval Center</button>
+      </div>
+      <div class="role-list">
+        ${pendingItems.slice(0, 5).map(item => `
+          <div class="role-item">
+            <div class="role-left">
+              <div class="role-ico">!</div>
+              <div>
+                <b>${item.type || 'Pinjaman'} · ${item.ref || '-'} — ${item.member || '-'}</b>
+                <small>${money(item.amount || 0)} · Tanggal ${item.date || '-'}</small>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="tiny" onclick="decideLoanByRef('${item.ref}','Disetujui')">Setujui</button>
+              <button type="button" class="tiny" onclick="decideLoanByRef('${item.ref}','Ditolak')">Tolak</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }
+
+  if (u.role === 'Super Admin') {
+    if (!pendingItems.length && !decidedItems.length) {
+      return `<div class="panel" style="border-left:4px solid #9db4a8;margin-bottom:14px">
+        <div class="panel-head" style="margin-bottom:0">
+          <div><h3>Notifikasi Status Approval Pinjaman</h3><p>Belum ada pengajuan pinjaman maupun keputusan approval dari Ketua.</p></div>
+          <button type="button" class="btn" onclick="go('approvals')">Lihat Approval Center</button>
+        </div>
+      </div>`;
+    }
+    const latestList = [...pendingItems, ...decidedItems].slice(0, 5);
+    return `<div class="panel" style="border-left:4px solid ${pendingItems.length ? '#e59d38' : '#087b56'};margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Notifikasi Approval Pinjaman (${pendingItems.length} Menunggu · ${decidedItems.length} Diproses Ketua)</h3>
+          <p>Pantauan pengajuan belum di-approve dan yang sudah di-approve / ditolak Ketua</p>
+        </div>
+        <button type="button" class="btn" onclick="go('approvals')">Detail Approval</button>
+      </div>
+      <div class="role-list">
+        ${latestList.map(item => `
+          <div class="role-item">
+            <div class="role-left">
+              <div class="role-ico">⇄</div>
+              <div>
+                <b>${item.ref || '-'} — ${item.member || '-'}</b>
+                <small>${money(item.amount || 0)} · ${item.date || '-'}</small>
+              </div>
+            </div>
+            <div>${badge(item.status || 'Menunggu')}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }
+
+  return '';
+}
+
 function dashboard() {
   const u = getActiveUser();
   title('Dashboard · ' + u.role);
@@ -812,6 +907,7 @@ function dashboard() {
   const displayLoan = sb ? activeLoanSum : (activeLoanSum || 3600000);
 
   return `
+    ${renderDashboardApprovalNotifications(u)}
     <section class="welcome">
       <div class="eyebrow">SUPER ADMINISTRATOR - KENDALI PENUH SISTEM</div>
       <h2>Selamat datang, ${u.full_name}</h2>
@@ -1257,8 +1353,17 @@ async function saveCash(e) {
 function approvals() {
   title('Approval Center');
   const isKetua = canApprove();
+  const list = db.approvals || [];
+  const waitCount = list.filter(a => (a.status || 'Menunggu') === 'Menunggu').length;
+  const okCount = list.filter(a => a.status === 'Disetujui').length;
+  const rejCount = list.filter(a => a.status === 'Ditolak').length;
   return `<div class="section-head"><div><h2>Approval Center</h2><p>Tabel <code>public.approvals</code> · Persetujuan pinjaman hanya oleh <b>Ketua</b></p></div></div>
-  <div class="panel">${table(['Jenis','Ref','Pemohon','Nominal','Tanggal','Status','Aksi'], db.approvals.map(a => [
+  <div class="subcards">
+    <div class="mini-card"><small>MENUNGGU APPROVAL KETUA</small><b>${waitCount} pengajuan</b></div>
+    <div class="mini-card"><small>DISETUJUI KETUA</small><b>${okCount} pengajuan</b></div>
+    <div class="mini-card"><small>DITOLAK KETUA</small><b>${rejCount} pengajuan</b></div>
+  </div>
+  <div class="panel">${table(['Jenis','Ref','Pemohon','Nominal','Tanggal','Status','Aksi'], list.map(a => [
     a.type, a.ref, a.member, money(a.amount), a.date, badge(a.status),
     (a.status === 'Menunggu' && isKetua)
       ? `<button class="tiny" onclick="decideLoanByRef('${a.ref}','Disetujui')">Setujui</button> <button class="tiny" onclick="decideLoanByRef('${a.ref}','Ditolak')">Tolak</button>`
