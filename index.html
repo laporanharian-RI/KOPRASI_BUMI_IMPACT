@@ -36,7 +36,15 @@ button{cursor:pointer}
 .crumb{color:var(--green2);font-size:9px;font-weight:800;letter-spacing:1.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .page-title{font-size:21px;letter-spacing:-.5px;margin:1px 0 0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
-.icon-btn{border:1px solid var(--line);background:#fff;width:36px;height:36px;border-radius:11px;color:#52675c;display:grid;place-items:center}
+.icon-btn{border:1px solid var(--line);background:#fff;width:36px;height:36px;border-radius:11px;color:#52675c;display:grid;place-items:center;position:relative}
+.notif-btn:hover{background:#f5faf7;border-color:#c6ddd0;color:var(--green2)}
+.notif-dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:#e5533d;box-shadow:0 0 0 2px #fff}
+.notif-card-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:1px solid #e7eee9;background:#fff;border-radius:13px;padding:14px;margin-bottom:10px}
+.notif-card-item.unread{border-color:#cde4d7;background:#fafdfb}
+.notif-card-title{font-weight:800;font-size:13px;color:#15281f;margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notif-pill-new{background:#fff3e0;color:#b86b14;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px}
+.notif-card-meta{font-size:11.5px;color:#5f7067;line-height:1.45}
+.notif-card-date{font-size:11px;color:#87958d;margin-top:4px}
 .user-chip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 10px 4px 5px}
 .avatar{width:30px;height:30px;border-radius:10px;background:#d9f1e3;color:#08724e;display:grid;place-items:center;font-weight:800;font-size:11px}
 .user-chip b{font-size:11px;display:block;line-height:1.2}
@@ -300,6 +308,10 @@ td b{font-size:10.5px}
         </div>
       </div>
       <div class="top-actions">
+        <button type="button" class="icon-btn notif-btn" id="notifBellBtn" onclick="openNotificationCenter()" title="Pusat Notifikasi" aria-label="Pusat Notifikasi">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span class="notif-dot" id="notifDot" style="display:none"></span>
+        </button>
         <div class="user-chip" onclick="accountModal()" style="cursor:pointer">
           <div class="avatar" id="userAvatar">SA</div>
           <div><b id="userNameDisplay">Pengguna</b><small id="userRoleDisplay">Role</small></div>
@@ -346,11 +358,11 @@ let connBannerFadeTimer = null;
 let chartRangeMonths = 6;
 
 const ROLE_ACCESS = {
-  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','settings'],
-  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','settings'],
-  'Bendahara': ['dashboard','savings','loans','installments','cash','shu','reports','settings'],
-  'Sekretaris': ['dashboard','members','reports','settings'],
-  'Anggota': ['dashboard','savings','loans','installments','settings']
+  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','settings','notifications'],
+  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','settings','notifications'],
+  'Bendahara': ['dashboard','savings','loans','installments','cash','shu','reports','settings','notifications'],
+  'Sekretaris': ['dashboard','members','reports','settings','notifications'],
+  'Anggota': ['dashboard','savings','loans','installments','settings','notifications']
 };
 
 const ROLE_META = [
@@ -879,6 +891,162 @@ function renderDashboardApprovalNotifications(u) {
   }
 
   return '';
+}
+
+
+let readNotifIds = [];
+try {
+  readNotifIds = JSON.parse(localStorage.getItem('kbi_read_notifs_v1') || '[]');
+} catch (e) { readNotifIds = []; }
+
+function saveReadNotifIds() {
+  try { localStorage.setItem('kbi_read_notifs_v1', JSON.stringify(readNotifIds)); } catch (e) {}
+}
+
+function getSystemNotifications() {
+  const list = [];
+
+  (db.loans || []).forEach(ln => {
+    const st = ln.status || 'Menunggu Persetujuan';
+    const ref = ln.no || ln.loan_number || '-';
+    const mem = ln.member || ln.member_name || '-';
+    const amt = money(ln.amount || 0);
+    const dt = ln.date || today();
+    if (st === 'Menunggu Persetujuan') {
+      list.push({
+        id: 'loan-pending-' + (ln.id || ref),
+        title: 'Pengajuan pinjaman baru',
+        desc: `${mem} mengajukan pinjaman (${ref}) sebesar ${amt} — menunggu approval Ketua.`,
+        date: dt,
+        targetPage: 'approvals'
+      });
+    } else if (st === 'Disetujui') {
+      list.push({
+        id: 'loan-approved-' + (ln.id || ref),
+        title: 'Pinjaman disetujui Ketua',
+        desc: `Pengajuan pinjaman ${ref} atas nama ${mem} (${amt}) telah disetujui oleh Ketua.`,
+        date: dt,
+        targetPage: 'loans'
+      });
+    } else if (st === 'Ditolak') {
+      list.push({
+        id: 'loan-rejected-' + (ln.id || ref),
+        title: 'Pinjaman ditolak Ketua',
+        desc: `Pengajuan pinjaman ${ref} atas nama ${mem} (${amt}) ditolak oleh Ketua.`,
+        date: dt,
+        targetPage: 'loans'
+      });
+    }
+  });
+
+  (db.approvals || []).forEach(ap => {
+    const ref = ap.ref || '-';
+    const alreadyLoan = list.some(n => n.desc.includes(ref));
+    if (!alreadyLoan) {
+      list.push({
+        id: 'approval-' + (ap.id || ref),
+        title: (ap.status || 'Menunggu') === 'Menunggu' ? 'Menunggu persetujuan' : `Approval ${ap.status}`,
+        desc: `${ap.type || 'Pengajuan'} ${ref} · ${ap.member || '-'} (${money(ap.amount || 0)}) — status: ${ap.status || 'Menunggu'}.`,
+        date: ap.date || today(),
+        targetPage: 'approvals'
+      });
+    }
+  });
+
+  list.push({
+    id: 'welcome-kbi-system',
+    title: 'Selamat datang',
+    desc: 'Sistem Koperasi Bumi Impact siap digunakan untuk pencatatan & persetujuan koperasi.',
+    date: today(),
+    targetPage: 'dashboard'
+  });
+
+  return list.map(item => ({
+    ...item,
+    isRead: readNotifIds.includes(item.id)
+  }));
+}
+
+function updateNotificationBadge() {
+  const dot = document.getElementById('notifDot');
+  if (!dot) return;
+  const unreadCount = getSystemNotifications().filter(n => !n.isRead).length;
+  dot.style.display = unreadCount > 0 ? 'block' : 'none';
+}
+
+function openNotificationCenter() {
+  go('notifications');
+}
+
+function markNotificationRead(id) {
+  if (!readNotifIds.includes(id)) {
+    readNotifIds.push(id);
+    saveReadNotifIds();
+  }
+  updateNotificationBadge();
+  const card = document.querySelector(`.notif-card-item[data-notif-id="${id}"]`);
+  if (card) {
+    card.classList.remove('unread');
+    const pill = card.querySelector('.notif-pill-new');
+    if (pill) pill.remove();
+    const actionWrap = card.querySelector('.notif-card-action');
+    if (actionWrap) actionWrap.innerHTML = '<span class="sub">Dibaca</span>';
+  }
+  if (!document.querySelector(`.notif-card-item[data-notif-id="${id}"]`)) {
+    render();
+  }
+}
+
+function markAllNotificationsRead() {
+  const allIds = getSystemNotifications().map(n => n.id);
+  readNotifIds = Array.from(new Set([...readNotifIds, ...allIds]));
+  saveReadNotifIds();
+  updateNotificationBadge();
+  document.querySelectorAll('.notif-card-item').forEach(card => {
+    card.classList.remove('unread');
+    const pill = card.querySelector('.notif-pill-new');
+    if (pill) pill.remove();
+    const actionWrap = card.querySelector('.notif-card-action');
+    if (actionWrap) actionWrap.innerHTML = '<span class="sub">Dibaca</span>';
+  });
+  toast('Semua notifikasi ditandai dibaca');
+}
+
+function notifications() {
+  title('Notifikasi');
+  const items = getSystemNotifications();
+  return `
+    <div class="section-head">
+      <div>
+        <h2>Pusat Notifikasi</h2>
+        <p>Informasi aktivitas pengajuan pinjaman, persetujuan Ketua, dan pengingat koperasi.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <button type="button" class="btn" style="width:100%;justify-content:center;margin-bottom:14px;padding:11px" onclick="markAllNotificationsRead()">Tandai semua dibaca</button>
+      ${items.length ? items.map(n => `
+        <div class="notif-card-item ${n.isRead ? '' : 'unread'}" data-notif-id="${n.id}">
+          <div style="display:flex;gap:11px;align-items:flex-start;min-width:0">
+            <div class="role-ico">🔔</div>
+            <div>
+              <div class="notif-card-title">
+                <span>${n.title}</span>
+                ${!n.isRead ? '<span class="notif-pill-new">Baru</span>' : ''}
+              </div>
+              <div class="notif-card-meta">${n.desc}</div>
+              <div class="notif-card-date">${n.date}</div>
+              <div style="margin-top:8px">
+                <button type="button" class="tiny" onclick="markNotificationRead('${n.id}');go('${n.targetPage}')">Buka Halaman Terkait →</button>
+              </div>
+            </div>
+          </div>
+          <div class="notif-card-action">
+            ${!n.isRead ? `<button type="button" class="btn" style="padding:7px 11px;font-size:11px;flex-shrink:0" onclick="markNotificationRead('${n.id}')">Tandai dibaca</button>` : '<span class="sub">Dibaca</span>'}
+          </div>
+        </div>
+      `).join('') : '<div class="empty">Belum ada notifikasi.</div>'}
+    </div>
+  `;
 }
 
 function dashboard() {
@@ -2154,8 +2322,9 @@ function render() {
   loginEl.classList.remove('show');
   appEl.style.display = 'block';
   syncUserShell();
-  const views = { dashboard, members, savings, loans, installments, cash, approvals, shu, reports, settings };
+  const views = { dashboard, members, savings, loans, installments, cash, approvals, shu, reports, settings, notifications };
   document.getElementById('view').innerHTML = (views[page] || dashboard)();
+  updateNotificationBadge();
   applySupabaseCardVisibility(u.role);
   if (page === 'dashboard') setTimeout(drawChart, 30);
 }
