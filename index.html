@@ -1187,13 +1187,21 @@ async function saveShu(e) {
   }));
 
   if (sb && rows.length && isFinance()) {
-    for (const r of rows) {
-      const { error } = await insertWithSchemaFallback('shu_distributions', r, []);
-      if (error) { toast('Gagal simpan SHU: ' + error.message); return false; }
+    const { error } = await sb
+      .from('shu_distributions')
+      .upsert(rows, { onConflict: 'member_id,period_year' });
+
+    if (error) {
+      toast('Gagal simpan SHU: ' + error.message);
+      return false;
     }
     await loadProfileAndData(true);
   }
-  closeModal(); render(); toast('Perhitungan SHU disimpan'); return false;
+
+  closeModal();
+  render();
+  toast('Perhitungan SHU tersimpan');
+  return false;
 }
 
 
