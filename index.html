@@ -131,16 +131,39 @@ td b{font-size:10.5px}
 .login-error{background:#fff0f0;border:1px solid #f4c7c9;color:#b23f45;padding:9px 11px;border-radius:9px;font-size:10.5px;margin-bottom:13px;display:none}
 
 #printSheet{display:none}
-.doc-preview{border:1px solid var(--line);border-radius:12px;padding:28px;background:#fff;color:#111;overflow-x:auto}
-.doc-kop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #07543d;padding-bottom:14px;margin-bottom:18px;gap:16px}
-.doc-kop-brand{display:flex;align-items:center;gap:12px}
-.doc-kop-logo{width:42px;height:42px;border-radius:10px;background:#102b19;overflow:hidden;flex-shrink:0}
-.doc-kop h1{margin:0;font-size:16px;color:#07543d;text-transform:uppercase}
-.doc-kop p{margin:2px 0 0;font-size:10px;color:#55665d}
-.doc-meta{text-align:right;font-size:10px;color:#55665d}
-.doc-table{width:100%;border-collapse:collapse;font-size:10px;margin-bottom:22px;min-width:480px}
-.doc-table th{background:#07543d;color:#fff;padding:8px 10px;text-align:left;font-size:9px}
-.doc-table td{padding:8px 10px;border-bottom:1px solid #e3ebe6}
+.rep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:18px}
+.rep-card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:15px;cursor:pointer;transition:.18s ease;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 6px 18px #0b332208}
+.rep-card:hover{border-color:#93ccb2;transform:translateY(-1px)}
+.rep-card.active{border-color:var(--green2);background:linear-gradient(180deg,#f5fbf8,#ffffff);box-shadow:0 10px 24px #087b5618}
+.rep-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rep-tag{font-size:9.5px;font-weight:800;letter-spacing:.7px;color:var(--green2);text-transform:uppercase}
+.rep-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;background:#eaf5ef;color:#07543d}
+.rep-card h4{margin:6px 0 2px;font-size:14px;color:#12241b;font-weight:800}
+.rep-card .rep-sub{font-size:11px;color:var(--muted);margin-bottom:12px}
+.rep-card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.rep-card-actions .btn{padding:6px 10px;font-size:10.5px;flex:1}
+
+.doc-preview{border:1px solid #dbe5df;border-radius:16px;padding:28px 30px;background:#fff;color:#16241d;box-shadow:var(--shadow);overflow-x:auto}
+.doc-kop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px double #07543d;padding-bottom:16px;margin-bottom:18px;gap:16px;flex-wrap:wrap}
+.doc-kop-brand{display:flex;align-items:center;gap:14px}
+.doc-kop-logo{width:48px;height:48px;border-radius:12px;background:#0d3b29;overflow:hidden;flex-shrink:0}
+.doc-kop h1{margin:0;font-size:17px;color:#07543d;letter-spacing:.4px;text-transform:uppercase;font-weight:800}
+.doc-kop p{margin:3px 0 0;font-size:10.5px;color:#52635a;line-height:1.45}
+.doc-meta{text-align:right;font-size:10.5px;color:#4f6158;line-height:1.5}
+.doc-meta b{display:block;font-size:12px;color:#07543d;letter-spacing:.4px;margin-bottom:2px}
+.doc-summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.doc-sum-box{background:#f6faf8;border:1px solid #e1ece6;border-radius:10px;padding:10px 13px}
+.doc-sum-box small{display:block;font-size:9.5px;font-weight:700;color:#687970;text-transform:uppercase;letter-spacing:.5px}
+.doc-sum-box strong{display:block;font-size:14px;color:#0f261c;margin-top:3px;font-weight:800}
+.doc-table{width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:20px;min-width:540px}
+.doc-table th{background:#07543d;color:#fff;padding:10px 11px;text-align:left;font-size:9.5px;letter-spacing:.4px;text-transform:uppercase;font-weight:700;white-space:nowrap}
+.doc-table td{padding:9px 11px;border-bottom:1px solid #e6eee9;color:#1b2c23;vertical-align:middle}
+.doc-table tbody tr:nth-child(even){background:#fafcfb}
+.doc-table tfoot td{background:#eef6f1;font-weight:800;color:#07543d;border-top:2px solid #07543d;border-bottom:2px solid #07543d}
+.doc-sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;padding-top:12px;font-size:10.5px;color:#33443b}
+.doc-sign-box{text-align:center}
+.doc-sign-space{height:54px}
+.doc-sign-line{display:inline-block;min-width:170px;border-top:1px solid #6b7c73;padding-top:4px;font-weight:700;color:#12241b}
 
 @media(min-width:960px){
   .stats-col{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -150,7 +173,8 @@ td b{font-size:10.5px}
   .sidebar.open{transform:translateX(0)}
   .main{margin-left:0;padding:14px 14px 40px}
   .menu-btn{display:flex}
-  .subcards,.form-grid,.login-card{grid-template-columns:1fr}
+  .subcards,.form-grid,.login-card,.doc-summary-strip,.doc-sign-grid{grid-template-columns:1fr}
+  .doc-meta{text-align:left}
   .login-screen{align-items:flex-start;padding:14px}
   .login-hero{padding:22px 20px}
   .login-hero h2{font-size:20px;margin:12px 0 8px}
@@ -548,23 +572,33 @@ async function loadProfileAndData(silent = true) {
     sb.from('cash_transactions').select('*').order('created_at', { ascending: false }),
     sb.from('approvals').select('*').order('created_at', { ascending: false }),
     sb.from('cooperative_settings').select('*').eq('id', 1).maybeSingle(),
-    sb.from('profiles').select('id, full_name, role'),
+    sb.from('profiles').select('id, full_name, role, member_no'),
     sb.from('shu_distributions').select('*').order('created_at', { ascending: false })
   ]);
 
+  if (!uRes.error && uRes.data && uRes.data.length) {
+    db.users = uRes.data;
+  }
+
   if (!mRes.error && mRes.data) {
-    db.members = mRes.data.map(r => ({
-      ...r,
-      no: r.no || r.member_number || '-',
-      name: r.name || r.full_name || '-',
-      joined: r.joined || r.joined_at || '-'
-    }));
+    db.members = mRes.data.map(r => {
+      const profMatch = (db.users || []).find(u => String(u.id) === String(r.user_id));
+      const cleanUserId = r.member_no || profMatch?.member_no || r.no || r.member_number || '-';
+      return {
+        ...r,
+        user_id: cleanUserId,
+        no: r.no || r.member_number || '-',
+        name: r.name || r.full_name || '-',
+        joined: r.joined || r.joined_at || '-'
+      };
+    });
   }
   if (!sRes.error && sRes.data) {
     db.savings = sRes.data.map(r => {
       const mem = db.members.find(m => String(m.id) === String(r.member_id));
       return {
         ...r,
+        user_id: mem?.user_id || mem?.no || '-',
         member: r.member_name || r.member || mem?.name || mem?.full_name || '-',
         type: r.type || r.transaction_type || r.savings_type || 'Setoran'
       };
@@ -576,6 +610,7 @@ async function loadProfileAndData(silent = true) {
       const loanNo = r.no || r.loan_number || r.loan_code || r.code || '-';
       return {
         ...r,
+        user_id: mem?.user_id || mem?.no || '-',
         no: loanNo,
         member: r.member_name || r.member || mem?.name || mem?.full_name || '-',
         amount: r.amount ?? r.principal ?? r.principal_amount ?? 0,
@@ -591,6 +626,7 @@ async function loadProfileAndData(silent = true) {
       const mem = db.members.find(m => String(m.id) === String(r.member_id || ln?.member_id));
       return {
         ...r,
+        user_id: mem?.user_id || mem?.no || '-',
         no: r.no || r.payment_number || r.payment_code || r.installment_no || '-',
         member: r.member_name || r.member || mem?.name || mem?.full_name || ln?.member || '-',
         loan: r.loan_no || r.loan_code || ln?.no || '-',
@@ -603,29 +639,32 @@ async function loadProfileAndData(silent = true) {
   if (!cRes.error && cRes.data) {
     db.cash = cRes.data.map(r => ({
       ...r,
+      user_id: r.member_no || 'KAS-OPS',
       no: r.no || r.transaction_no || '-',
       date: r.date || r.transaction_date || '-',
       direction: r.direction || r.type || 'Masuk'
     }));
   }
   if (!aRes.error && aRes.data) {
-    db.approvals = aRes.data.map(r => ({
-      ...r,
-      member: r.member_name || r.member || '-',
-      status: r.status || 'Menunggu'
-    }));
+    db.approvals = aRes.data.map(r => {
+      const mem = db.members.find(m => String(m.id) === String(r.member_id));
+      return {
+        ...r,
+        user_id: mem?.user_id || mem?.no || '-',
+        member: r.member_name || r.member || '-',
+        status: r.status || 'Menunggu'
+      };
+    });
   }
   if (!stRes.error && stRes.data) {
     db.settings = { ...db.settings, ...stRes.data };
-  }
-  if (!uRes.error && uRes.data && uRes.data.length) {
-    db.users = uRes.data;
   }
   if (!shuRes.error && shuRes.data) {
     db.shu = shuRes.data.map(r => {
       const mem = db.members.find(m => String(m.id) === String(r.member_id));
       return {
         ...r,
+        user_id: mem?.user_id || mem?.no || '-',
         member: r.member_name || r.member || mem?.name || mem?.full_name || '-',
         year: r.period_year ?? r.fiscal_year ?? '-',
         total: r.total_shu ?? 0,
@@ -841,7 +880,7 @@ async function saveMember(e) {
     await writeAudit('INSERT_MEMBER', no + ' - ' + d.name);
     await loadProfileAndData(true);
   } else {
-    db.members.unshift({ id: crypto.randomUUID(), ...payload });
+    db.members.unshift({ id: crypto.randomUUID(), user_id: no, ...payload });
     saveLocal();
   }
   closeModal(); render(); toast('Anggota tersimpan'); return false;
@@ -880,7 +919,7 @@ async function saveSavings(e) {
     if (error) { toast('Gagal simpan simpanan: ' + error.message); return false; }
     await loadProfileAndData(true);
   } else {
-    db.savings.unshift({ id: crypto.randomUUID(), ...payload, member: payload.member_name });
+    db.savings.unshift({ id: crypto.randomUUID(), user_id: mem?.user_id || mem?.no || '-', ...payload, member: payload.member_name });
     saveLocal();
   }
   closeModal(); render(); toast('Simpanan tersimpan'); return false;
@@ -940,8 +979,9 @@ async function saveLoan(e) {
     }, ['type', 'ref']);
     await loadProfileAndData(true);
   } else {
-    db.loans.unshift({ id: crypto.randomUUID(), ...payload, member: payload.member_name });
-    db.approvals.unshift({ id: crypto.randomUUID(), type: 'Pinjaman', ref: no, member: payload.member_name, amount: amt, date: d.date, status: 'Menunggu' });
+    const uidLabel = mem?.user_id || mem?.no || '-';
+    db.loans.unshift({ id: crypto.randomUUID(), user_id: uidLabel, ...payload, member: payload.member_name });
+    db.approvals.unshift({ id: crypto.randomUUID(), user_id: uidLabel, type: 'Pinjaman', ref: no, member: payload.member_name, amount: amt, date: d.date, status: 'Menunggu' });
     saveLocal();
   }
   closeModal(); render(); toast('Pengajuan pinjaman dikirim'); return false;
@@ -1051,7 +1091,7 @@ async function syncPaymentToCash(encodedPayload) {
       }
       await loadProfileAndData(true);
     } else {
-      db.cash.unshift({ id: crypto.randomUUID(), ...payload });
+      db.cash.unshift({ id: crypto.randomUUID(), user_id: 'KAS-OPS', ...payload });
       saveLocal();
     }
 
@@ -1123,6 +1163,7 @@ async function savePayment(e) {
   } else {
     db.payments.unshift({
       id: crypto.randomUUID(),
+      user_id: ln?.user_id || '-',
       ...payload,
       member: payload.member_name || '-',
       loan: payload.loan_no || '-'
@@ -1168,7 +1209,7 @@ async function saveCash(e) {
     if (error) { toast('Gagal simpan kas: ' + error.message); return false; }
     await loadProfileAndData(true);
   } else {
-    db.cash.unshift({ id: crypto.randomUUID(), ...payload });
+    db.cash.unshift({ id: crypto.randomUUID(), user_id: 'KAS-OPS', ...payload });
     saveLocal();
   }
   closeModal(); render(); toast('Kas tersimpan'); return false;
@@ -1271,15 +1312,19 @@ async function saveShu(e) {
     }
     await loadProfileAndData(true);
   } else if (!sb && rows.length) {
-    db.shu = rows.map(r => ({
-      id: crypto.randomUUID(),
-      ...r,
-      member: r.member_name || '-',
-      year: r.period_year,
-      total: r.total_shu,
-      capPct: r.capital_pct,
-      busPct: r.business_pct
-    }));
+    db.shu = rows.map(r => {
+      const mem = db.members.find(m => String(m.id) === String(r.member_id));
+      return {
+        id: crypto.randomUUID(),
+        user_id: mem?.user_id || mem?.no || '-',
+        ...r,
+        member: r.member_name || '-',
+        year: r.period_year,
+        total: r.total_shu,
+        capPct: r.capital_pct,
+        busPct: r.business_pct
+      };
+    });
     saveLocal();
   }
 
@@ -1289,34 +1334,387 @@ async function saveShu(e) {
   return false;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function safeUserIdLabel(val, fallback = '-') {
+  if (!val) return fallback;
+  const str = String(val).trim();
+  if (!str || UUID_REGEX.test(str)) return fallback;
+  return str;
+}
+
+const REPORT_SCHEMAS = {
+  members: {
+    code: 'LAP-AGT',
+    title: 'Laporan Buku Induk Anggota',
+    subtitle: 'Rekapitulasi data keanggotaan aktif & nonaktif',
+    docTitle: 'LAPORAN DATA ANGGOTA KOPERASI',
+    mapRow: (r, idx) => {
+      const userId = safeUserIdLabel(r.member_no || r.user_id, safeUserIdLabel(r.no || r.member_number, '-'));
+      return {
+        'No': idx + 1,
+        'USER ID': userId,
+        'No. Anggota': r.no || r.member_number || '-',
+        'Nama Lengkap': r.name || r.full_name || '-',
+        'NIK': r.nik || '-',
+        'No. Telepon': r.phone || '-',
+        'Alamat': r.address || '-',
+        'Tgl Bergabung': r.joined || r.joined_at || '-',
+        'Status': r.status || 'Aktif'
+      };
+    },
+    summarize: (raw) => [
+      { label: 'Total Anggota', value: `${raw.length} orang` },
+      { label: 'Anggota Aktif', value: `${raw.filter(x => (x.status || 'Aktif') === 'Aktif').length} orang` },
+      { label: 'Anggota Nonaktif', value: `${raw.filter(x => x.status === 'Nonaktif').length} orang` }
+    ]
+  },
+  savings: {
+    code: 'LAP-SMP',
+    title: 'Laporan Simpanan Anggota',
+    subtitle: 'Mutasi simpanan pokok, wajib & sukarela',
+    docTitle: 'LAPORAN TRANSAKSI SIMPANAN',
+    mapRow: (r, idx) => {
+      const mem = (db.members || []).find(m => String(m.id) === String(r.member_id));
+      const userId = safeUserIdLabel(r.user_id || mem?.user_id || mem?.member_no, safeUserIdLabel(mem?.no, '-'));
+      return {
+        'No': idx + 1,
+        'USER ID': userId,
+        'No. Transaksi': r.no || '-',
+        'Nama Anggota': r.member || r.member_name || mem?.name || '-',
+        'Jenis Simpanan': r.kind || 'Wajib',
+        'Tipe': r.type || 'Setoran',
+        'Tanggal': r.date || '-',
+        'Nominal': money(r.amount || 0),
+        'Status': r.status || 'Menunggu'
+      };
+    },
+    summarize: (raw) => {
+      const setoran = raw.filter(x => (x.type || 'Setoran') === 'Setoran').reduce((a, b) => a + Number(b.amount || 0), 0);
+      const penarikan = raw.filter(x => x.type === 'Penarikan').reduce((a, b) => a + Number(b.amount || 0), 0);
+      return [
+        { label: 'Total Setoran', value: money(setoran) },
+        { label: 'Total Penarikan', value: money(penarikan) },
+        { label: 'Saldo Bersih Simpanan', value: money(setoran - penarikan) }
+      ];
+    },
+    totalFooter: (raw) => {
+      const net = raw.reduce((a, b) => a + ((b.type === 'Penarikan' ? -1 : 1) * Number(b.amount || 0)), 0);
+      return { label: 'TOTAL SALDO SIMPANAN', colIndex: 7, value: money(net) };
+    }
+  },
+  loans: {
+    code: 'LAP-PJM',
+    title: 'Laporan Pinjaman Anggota',
+    subtitle: 'Daftar plafon pinjaman, tenor, jasa & status',
+    docTitle: 'LAPORAN PINJAMAN ANGGOTA',
+    mapRow: (r, idx) => {
+      const mem = (db.members || []).find(m => String(m.id) === String(r.member_id));
+      const userId = safeUserIdLabel(r.user_id || mem?.user_id || mem?.member_no, safeUserIdLabel(mem?.no, '-'));
+      return {
+        'No': idx + 1,
+        'USER ID': userId,
+        'No. Pinjaman': r.no || r.loan_number || '-',
+        'Nama Anggota': r.member || r.member_name || mem?.name || '-',
+        'Plafon Pinjaman': money(r.amount || 0),
+        'Tenor': `${r.tenor || 12} Bulan`,
+        'Jasa / Bln': `${r.rate || 0}%`,
+        'Tanggal': r.date || '-',
+        'Status': r.status || 'Menunggu Persetujuan'
+      };
+    },
+    summarize: (raw) => {
+      const total = raw.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const approved = raw.filter(x => ['Disetujui', 'Berjalan'].includes(x.status)).reduce((a, b) => a + Number(b.amount || 0), 0);
+      return [
+        { label: 'Total Pengajuan', value: `${raw.length} pinjaman` },
+        { label: 'Total Nilai Pengajuan', value: money(total) },
+        { label: 'Pinjaman Disetujui / Aktif', value: money(approved) }
+      ];
+    },
+    totalFooter: (raw) => ({
+      label: 'TOTAL PLAFON PINJAMAN',
+      colIndex: 4,
+      value: money(raw.reduce((a, b) => a + Number(b.amount || 0), 0))
+    })
+  },
+  payments: {
+    code: 'LAP-ANG',
+    title: 'Laporan Pembayaran Angsuran',
+    subtitle: 'Riwayat setoran angsuran pinjaman masuk',
+    docTitle: 'LAPORAN PEMBAYARAN ANGSURAN',
+    mapRow: (r, idx) => {
+      const ln = (db.loans || []).find(l => String(l.id) === String(r.loan_id));
+      const mem = (db.members || []).find(m => String(m.id) === String(r.member_id || ln?.member_id));
+      const userId = safeUserIdLabel(r.user_id || mem?.user_id || mem?.member_no, safeUserIdLabel(mem?.no, '-'));
+      return {
+        'No': idx + 1,
+        'USER ID': userId,
+        'No. Kwitansi': r.no || r.payment_number || '-',
+        'No. Pinjaman': r.loan || r.loan_no || ln?.no || '-',
+        'Nama Anggota': r.member || r.member_name || mem?.name || '-',
+        'Tanggal Bayar': r.date || r.payment_date || '-',
+        'Nominal Angsuran': money(r.amount || 0),
+        'Status': r.status || 'Terverifikasi'
+      };
+    },
+    summarize: (raw) => {
+      const total = raw.reduce((a, b) => a + Number(b.amount || 0), 0);
+      return [
+        { label: 'Jumlah Transaksi', value: `${raw.length} kali` },
+        { label: 'Total Angsuran Masuk', value: money(total) },
+        { label: 'Rata-rata Angsuran', value: money(raw.length ? Math.round(total / raw.length) : 0) }
+      ];
+    },
+    totalFooter: (raw) => ({
+      label: 'TOTAL ANGSURAN DITERIMA',
+      colIndex: 6,
+      value: money(raw.reduce((a, b) => a + Number(b.amount || 0), 0))
+    })
+  },
+  cash: {
+    code: 'LAP-KAS',
+    title: 'Laporan Kas & Akuntansi',
+    subtitle: 'Buku kas umum pemasukan & pengeluaran koperasi',
+    docTitle: 'LAPORAN BUKU KAS & AKUNTANSI',
+    mapRow: (r, idx) => ({
+      'No': idx + 1,
+      'USER ID': safeUserIdLabel(r.user_id || r.member_no, 'KAS-OPS'),
+      'No. Bukti': r.no || r.transaction_no || '-',
+      'Tanggal': r.date || r.transaction_date || '-',
+      'Arus Kas': r.direction || 'Masuk',
+      'Kategori': r.category || 'Operasional',
+      'Uraian Transaksi': r.description || '-',
+      'Nominal': money(r.amount || 0)
+    }),
+    summarize: (raw) => {
+      const masuk = raw.filter(x => x.direction === 'Masuk').reduce((a, b) => a + Number(b.amount || 0), 0);
+      const keluar = raw.filter(x => x.direction === 'Keluar').reduce((a, b) => a + Number(b.amount || 0), 0);
+      return [
+        { label: 'Total Kas Masuk', value: money(masuk) },
+        { label: 'Total Kas Keluar', value: money(keluar) },
+        { label: 'Saldo Akhir Kas', value: money(masuk - keluar) }
+      ];
+    },
+    totalFooter: (raw) => {
+      const saldo = raw.reduce((a, b) => a + ((b.direction === 'Masuk' ? 1 : -1) * Number(b.amount || 0)), 0);
+      return { label: 'SALDO AKHIR KAS', colIndex: 7, value: money(saldo) };
+    }
+  },
+  approvals: {
+    code: 'LAP-APR',
+    title: 'Laporan Otorisasi & Approval',
+    subtitle: 'Catatan persetujuan pengajuan oleh Ketua',
+    docTitle: 'LAPORAN OTORISASI & APPROVAL',
+    mapRow: (r, idx) => {
+      const mem = (db.members || []).find(m => String(m.id) === String(r.member_id));
+      const userId = safeUserIdLabel(r.user_id || mem?.user_id || mem?.member_no, safeUserIdLabel(mem?.no, '-'));
+      return {
+        'No': idx + 1,
+        'USER ID': userId,
+        'Referensi': r.ref || '-',
+        'Jenis Pengajuan': r.type || 'Pinjaman',
+        'Pemohon': r.member || r.member_name || '-',
+        'Nominal': money(r.amount || 0),
+        'Tanggal': r.date || '-',
+        'Status Approval': r.status || 'Menunggu'
+      };
+    },
+    summarize: (raw) => [
+      { label: 'Total Pengajuan', value: `${raw.length} berkas` },
+      { label: 'Disetujui', value: `${raw.filter(x => x.status === 'Disetujui').length} berkas` },
+      { label: 'Menunggu / Ditolak', value: `${raw.filter(x => x.status !== 'Disetujui').length} berkas` }
+    ]
+  },
+  shu: {
+    code: 'LAP-SHU',
+    title: 'Laporan Pembagian SHU',
+    subtitle: 'Alokasi Sisa Hasil Usaha jasa modal & usaha',
+    docTitle: 'LAPORAN DISTRIBUSI SISA HASIL USAHA (SHU)',
+    mapRow: (r, idx) => {
+      const mem = (db.members || []).find(m => String(m.id) === String(r.member_id));
+      const userId = safeUserIdLabel(r.user_id || mem?.user_id || mem?.member_no, safeUserIdLabel(mem?.no, '-'));
+      return {
+        'No': idx + 1,
+        'USER ID': userId,
+        'Nama Anggota': r.member || r.member_name || mem?.name || '-',
+        'Tahun Buku': r.year ?? r.period_year ?? r.fiscal_year ?? '-',
+        'Total SHU Koperasi': money(r.total ?? r.total_shu ?? 0),
+        'Porsi Modal / Usaha': `${r.capPct ?? r.capital_pct ?? 0}% / ${r.busPct ?? r.business_pct ?? 0}%`,
+        'SHU Diterima': money(r.amount || 0)
+      };
+    },
+    summarize: (raw) => {
+      const latest = raw[0] || {};
+      const pool = Number(latest.total ?? latest.total_shu ?? 0);
+      const dist = raw.reduce((a, b) => a + Number(b.amount || 0), 0);
+      return [
+        { label: 'Total SHU Tahun Buku', value: money(pool) },
+        { label: 'Total SHU Dibagikan', value: money(dist) },
+        { label: 'Jumlah Penerima', value: `${raw.length} anggota` }
+      ];
+    },
+    totalFooter: (raw) => ({
+      label: 'TOTAL SHU DIALOKASIKAN',
+      colIndex: 6,
+      value: money(raw.reduce((a, b) => a + Number(b.amount || 0), 0))
+    })
+  }
+};
+
+function getFormattedReportRows(key) {
+  const schema = REPORT_SCHEMAS[key];
+  const raw = db[key] || [];
+  if (!schema) return [];
+  return raw.map((r, idx) => schema.mapRow(r, idx));
+}
+
+function selectReportPreview(key) {
+  previewDocKey = key;
+  render();
+}
+
 function reports() {
   title('Laporan');
   const keys = ['members','savings','loans','payments','cash','approvals','shu'];
-  return `<div class="section-head"><div><h2>Laporan & Ekspor</h2><p>Ekspor CSV atau Cetak / Simpan PDF</p></div>${sb ? `<button class="btn" onclick="loadProfileAndData(false).then(()=>render())">↻ Sinkronkan Supabase</button>` : ''}</div>
-  <div class="subcards">${keys.map(k => `<div class="mini-card"><small>${k.toUpperCase()}</small><b>${(db[k]||[]).length} baris</b><div class="actions" style="margin-top:10px"><button class="btn" onclick="exportCSV('${k}')">⇩ CSV</button><button class="btn primary" onclick="printReport('${k}')">▣ Cetak / PDF</button></div></div>`).join('')}</div>
-  <div id="docPreview">${buildDocHTML(previewDocKey)}</div>`;
+  const activeSchema = REPORT_SCHEMAS[previewDocKey] || REPORT_SCHEMAS.members;
+  return `
+    <div class="section-head">
+      <div>
+        <h2>Pusat Laporan &amp; Ekspor</h2>
+        <p>Pilih kategori laporan untuk pratinjau dokumen resmi, unduh CSV, atau cetak PDF</p>
+      </div>
+      <div class="actions">
+        ${sb ? `<button class="btn" onclick="loadProfileAndData(false).then(()=>render())">↻ Sinkronkan Data</button>` : ''}
+        <button class="btn" onclick="exportCSV('${previewDocKey}')">⇩ Ekspor CSV (${activeSchema.code})</button>
+        <button class="btn primary" onclick="printReport('${previewDocKey}')">▣ Cetak / Simpan PDF</button>
+      </div>
+    </div>
+
+    <div class="rep-grid">
+      ${keys.map(k => {
+        const sc = REPORT_SCHEMAS[k];
+        const count = (db[k] || []).length;
+        const isActive = previewDocKey === k;
+        return `
+          <div class="rep-card ${isActive ? 'active' : ''}" onclick="selectReportPreview('${k}')">
+            <div>
+              <div class="rep-card-top">
+                <span class="rep-tag">${sc.code}</span>
+                <span class="rep-badge">${count} data</span>
+              </div>
+              <h4>${sc.title.replace(/^Laporan\s+/i, '')}</h4>
+              <div class="rep-sub">${sc.subtitle}</div>
+            </div>
+            <div class="rep-card-actions" onclick="event.stopPropagation()">
+              <button type="button" class="btn" onclick="selectReportPreview('${k}')">Pratinjau</button>
+              <button type="button" class="btn" onclick="exportCSV('${k}')">CSV</button>
+              <button type="button" class="btn primary" onclick="printReport('${k}')">PDF</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div id="docPreview">${buildDocHTML(previewDocKey)}</div>
+  `;
 }
+
 function buildDocHTML(key) {
-  const rows = db[key] || [];
+  const schema = REPORT_SCHEMAS[key] || REPORT_SCHEMAS.members;
+  const raw = db[key] || [];
+  const formattedRows = getFormattedReportRows(key);
   const s = db.settings || {};
-  return `<div class="doc-preview"><div class="doc-kop"><div class="doc-kop-brand"><div class="doc-kop-logo">${LOGO_SVG}</div><div><h1>${s.name||'KOPERASI BUMI IMPACT'}</h1><p>${s.address||''}</p></div></div><div class="doc-meta"><b>LAPORAN ${key.toUpperCase()}</b>Tahun ${s.fiscal||'2025'}</div></div>${rows.length ? `<table class="doc-table"><thead><tr>${Object.keys(rows[0]).slice(0,6).map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${Object.keys(rows[0]).slice(0,6).map(h=>`<td>${r[h]??'-'}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">Tidak ada data.</div>'}</div>`;
+  const u = getActiveUser();
+  const summaries = schema.summarize ? schema.summarize(raw) : [];
+  const printDate = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const cols = formattedRows.length ? Object.keys(formattedRows[0]) : [];
+  const footerInfo = (formattedRows.length && schema.totalFooter) ? schema.totalFooter(raw) : null;
+
+  return `
+    <div class="doc-preview">
+      <div class="doc-kop">
+        <div class="doc-kop-brand">
+          <div class="doc-kop-logo">${LOGO_SVG}</div>
+          <div>
+            <h1>${s.name || 'KOPERASI BUMI IMPACT'}</h1>
+            <p>${s.address || 'Jakarta, Indonesia'} · Telp: ${s.phone || '-'} · Email: ${s.email || '-'}</p>
+          </div>
+        </div>
+        <div class="doc-meta">
+          <b>${schema.docTitle}</b>
+          No. Dokumen: ${schema.code}/${s.fiscal || '2025'}/001<br>
+          Tahun Buku: <strong>${s.fiscal || '2025'}</strong> · Dicetak: ${printDate}
+        </div>
+      </div>
+
+      ${summaries.length ? `
+        <div class="doc-summary-strip">
+          ${summaries.map(item => `
+            <div class="doc-sum-box">
+              <small>${item.label}</small>
+              <strong>${item.value}</strong>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${formattedRows.length ? `
+        <table class="doc-table">
+          <thead>
+            <tr>${cols.map(h => `<th>${h}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            ${formattedRows.map(r => `
+              <tr>${cols.map(h => `<td>${r[h] ?? '-'}</td>`).join('')}</tr>
+            `).join('')}
+          </tbody>
+          ${footerInfo ? `
+            <tfoot>
+              <tr>
+                <td colspan="${footerInfo.colIndex}">${footerInfo.label}</td>
+                <td colspan="${cols.length - footerInfo.colIndex}">${footerInfo.value}</td>
+              </tr>
+            </tfoot>
+          ` : ''}
+        </table>
+      ` : '<div class="empty">Belum ada catatan data untuk kategori laporan ini.</div>'}
+
+      <div class="doc-sign-grid">
+        <div class="doc-sign-box">
+          <div>Disiapkan Oleh,</div>
+          <div class="doc-sign-space"></div>
+          <div class="doc-sign-line">${u?.full_name || 'Pengurus Koperasi'} (${u?.role || 'Admin'})</div>
+        </div>
+        <div class="doc-sign-box">
+          <div>Mengetahui &amp; Menyetujui,</div>
+          <div class="doc-sign-space"></div>
+          <div class="doc-sign-line">Ketua ${s.name || 'Koperasi Bumi Impact'}</div>
+        </div>
+      </div>
+    </div>
+  `;
 }
+
 function printReport(key) {
   previewDocKey = key;
   document.getElementById('printSheet').innerHTML = buildDocHTML(key);
   setTimeout(() => window.print(), 150);
 }
+
 function exportCSV(key) {
-  const rows = db[key] || [];
-  if (!rows.length) { toast('Tidak ada data untuk diekspor'); return; }
-  const cols = Object.keys(rows[0]);
-  const csv = [cols.join(','), ...rows.map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g,'""') + '"').join(','))].join('\n');
+  const formattedRows = getFormattedReportRows(key);
+  if (!formattedRows.length) { toast('Tidak ada data untuk diekspor'); return; }
+  const cols = Object.keys(formattedRows[0]);
+  const csv = [
+    cols.join(','),
+    ...formattedRows.map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g, '""') + '"').join(','))
+  ].join('\n');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8;' }));
-  a.download = `kbi-${key}-${today()}.csv`;
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `kbi-laporan-${key}-${today()}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast('CSV diunduh');
+  toast('Laporan CSV berhasil diunduh');
 }
 
 function accountModal() {
@@ -1376,7 +1774,7 @@ async function submitCreateUser(e) {
     return false;
   }
 
-  db.users.push({ id: crypto.randomUUID(), full_name: d.full_name, role: d.role, email: d.email });
+  db.users.push({ id: crypto.randomUUID(), full_name: d.full_name, role: d.role, email: d.email, member_no: d.member_no || '' });
   saveLocal();
   closeModal();
   render();
