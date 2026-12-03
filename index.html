@@ -1166,6 +1166,7 @@ function shu() {
 function shuForm() {
   openModal('Simulasi SHU', `<form action="javascript:void(0)" onsubmit="return saveShu(event)"><div class="form-grid">${field('Total SHU (Rp)','total','','number',true)}${field('Jasa modal (%)','capital','25','number',true)}${field('Jasa usaha (%)','business','20','number',true)}${field('Tahun buku','fiscal',db.settings.fiscal||'2025','text',true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
 }
+
 async function saveShu(e) {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
@@ -1176,16 +1177,20 @@ async function saveShu(e) {
     member_id: m.id,
     member_name: m.name || '',
     fiscal_year: d.fiscal,
+    period_year: d.fiscal,
     total_shu: total,
     capital_pct: capPct,
     business_pct: busPct,
     amount: Math.round(total * ((capPct + busPct) / 100) / Math.max(1, db.members.length))
   }));
   if (sb && rows.length && isFinance()) {
-    const { error } = await sb.from('shu_distributions').insert(rows);
-    if (error) { toast('Gagal simpan SHU: ' + error.message); return false; }
+    for (const r of rows) {
+      const { error } = await insertWithSchemaFallback('shu_distributions', r, []);
+      if (error) { toast('Gagal simpan SHU: ' + error.message); return false; }
+    }
+    await loadProfileAndData(true);
   }
-  closeModal(); render(); toast('Perhitungan SHU diproses'); return false;
+  closeModal(); render(); toast('Perhitungan SHU disimpan'); return false;
 }
 
 function reports() {
