@@ -1170,19 +1170,22 @@ function shuForm() {
 async function saveShu(e) {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
-  const total = Number(d.total);
-  const capPct = Number(d.capital);
-  const busPct = Number(d.business);
+  const total = Number(d.total || 0);
+  const capPct = Number(d.capital || 0);
+  const busPct = Number(d.business || 0);
+  const yearNum = Number(String(d.fiscal || '').replace(/[^0-9]/g, '')) || new Date().getFullYear();
+
   const rows = db.members.map(m => ({
     member_id: m.id,
     member_name: m.name || '',
-    fiscal_year: d.fiscal,
-    period_year: d.fiscal,
+    fiscal_year: yearNum,
+    period_year: yearNum,
     total_shu: total,
     capital_pct: capPct,
     business_pct: busPct,
     amount: Math.round(total * ((capPct + busPct) / 100) / Math.max(1, db.members.length))
   }));
+
   if (sb && rows.length && isFinance()) {
     for (const r of rows) {
       const { error } = await insertWithSchemaFallback('shu_distributions', r, []);
@@ -1192,6 +1195,7 @@ async function saveShu(e) {
   }
   closeModal(); render(); toast('Perhitungan SHU disimpan'); return false;
 }
+
 
 function reports() {
   title('Laporan');
