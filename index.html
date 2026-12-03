@@ -2323,24 +2323,38 @@ function exportCSV(key) {
   const cityLabel = (s.address || 'Jakarta, Indonesia').split(',')[0].trim() || 'Jakarta';
   const sourceLabel = sb ? 'Database Supabase (Cloud)' : 'Penyimpanan Lokal';
 
-  // Gunakan delimiter titik koma (;) agar Microsoft Excel regional Indonesia otomatis memisahkan tiap kolom dengan rapi
+  // Pemisah titik koma (;) agar Excel regional Indonesia otomatis memecah kolom dengan bersih
   const SEP = ';';
-  const escCsv = (val) => {
-    const clean = String(val ?? '')
+  const cleanText = (val, colName = '') => {
+    let str = String(val ?? '')
       .replace(/\u00a0/g, ' ')
-      .replace(/\r?\n+/g, ' ')
+      .replace(/[\r\n]+/g, ' ')
       .replace(/\s{2,}/g, ' ')
       .trim();
-    return '"' + clean.replace(/"/g, '""') + '"';
+
+    if (/nominal|total|saldo|plafon|bagian shu|angsuran/i.test(colName) && /^Rp\s+/i.test(str)) {
+      str = str.replace(/^Rp\s+/i, 'Rp');
+    }
+    if (/^[=+\-@]/.test(str)) {
+      str = "'" + str;
+    }
+    return str;
   };
-  const makeRow = (cells) => cells.map(escCsv).join(SEP);
+
+  const formatCsvCell = (val, colName = '') => {
+    const str = cleanText(val, colName);
+    return '"' + str.replace(/"/g, '""') + '"';
+  };
+
+  const makeRow = (cells, colNames = []) =>
+    cells.map((cell, idx) => formatCsvCell(cell, colNames[idx] || '')).join(SEP);
 
   const lines = [];
 
-  // 1. KOP DOKUMEN RESMI
+  // 1. KOP & IDENTITAS DOKUMEN
   lines.push(makeRow([String(s.name || 'KOPERASI BUMI IMPACT').toUpperCase()]));
   lines.push(makeRow([`${s.address || 'Jakarta, Indonesia'} | Telp: ${s.phone || '-'} | Email: ${s.email || '-'}`]));
-  lines.push(makeRow([`No. Dokumen: ${schema.docCode}/${s.fiscal || '2025'}/004`, `Tahun Buku: ${s.fiscal || '2025'}`, `Tanggal Ekspor: ${printDate}`, `Sumber: ${sourceLabel}`]));
+  lines.push(makeRow([`No. Dokumen: ${schema.docCode}/${s.fiscal || '2025'}/004`, `Tahun Buku: ${s.fiscal || '2025'}`, `Tanggal: ${printDate}`, `Sumber: ${sourceLabel}`]));
   lines.push('');
 
   // 2. JUDUL LAPORAN
@@ -2348,65 +2362,69 @@ function exportCSV(key) {
   lines.push(makeRow([schema.docSubtitle]));
   lines.push('');
 
-  // 3. RINGKASAN EKSEKUTIF (KPI)
+  // 3. RINGKASAN LAPORAN (2 KOLOM RAPI)
   if (summaries.length) {
-    lines.push(makeRow(['RINGKASAN LAPORAN', ...summaries.map(item => item.label)]));
-    lines.push(makeRow(['Nilai / Total', ...summaries.map(item => item.value)]));
+    lines.push(makeRow(['RINGKASAN LAPORAN', 'NILAI / KETERANGAN']));
+    summaries.forEach(item => {
+      lines.push(makeRow([item.label, item.value]));
+    });
     lines.push('');
   }
 
-  // 4. HEADER & ISI TABEL UTAMA
-  lines.push(makeRow(cols));
+  // 4. TABEL DATA UTAMA
+  lines.push(makeRow(cols, cols));
   formattedRows.forEach(r => {
-    lines.push(makeRow(cols.map(c => r[c] ?? '-')));
+    lines.push(makeRow(cols.map(c => r[c] ?? '-'), cols));
   });
 
-  // 5. BARIS TOTAL / REKAPITULASI AKHIR TABEL
+  // 5. BARIS TOTAL DI KOLOM YANG SESUAI
   if (footerInfo) {
     const totalCells = new Array(cols.length).fill('');
-    totalCells[0] = footerInfo.label;
-    totalCells[Math.min(footerInfo.colIndex, cols.length - 1)] = footerInfo.value;
-    lines.push(makeRow(totalCells));
+    const targetIdx = Math.min(footerInfo.colIndex, cols.length - 1);
+    const labelIdx = Math.max(0, targetIdx - 1);
+    totalCells[labelIdx] = footerInfo.label;
+    totalCells[targetIdx] = footerInfo.value;
+    lines.push(makeRow(totalCells, cols));
   }
 
-  // 6. BLOK PENGESAHAN / TANDA TANGAN RESMI
+  // 6. BLOK TANDA TANGAN SEJAJAR (KIRI & KANAN)
+  lines.push('');
+  const leftCol = 1;
+  const rightCol = Math.max(leftCol + 1, cols.length - 2);
+
+  const r1 = new Array(cols.length).fill('');
+  r1[leftCol] = 'Mengetahui,';
+  r1[rightCol] = `${cityLabel}, ${printDate}`;
+  lines.push(makeRow(r1, cols));
+
+  const r2 = new Array(cols.length).fill('');
+  r2[leftCol] = 'Ketua Pengurus';
+  r2[rightCol] = 'Bendahara / Admin Koperasi';
+  lines.push(makeRow(r2, cols));
+
   lines.push('');
   lines.push('');
-  const signRightCol = Math.max(2, Math.min(4, cols.length - 2));
-  const rowPlace = new Array(cols.length).fill('');
-  rowPlace[1] = 'Mengetahui,';
-  rowPlace[signRightCol] = `${cityLabel}, ${printDate}`;
-  lines.push(makeRow(rowPlace));
 
-  const rowRole = new Array(cols.length).fill('');
-  rowRole[1] = 'Ketua Pengurus';
-  rowRole[signRightCol] = 'Bendahara / Admin Koperasi';
-  lines.push(makeRow(rowRole));
+  const r3 = new Array(cols.length).fill('');
+  r3[leftCol] = signNames.ketuaName;
+  r3[rightCol] = signNames.bendaharaName;
+  lines.push(makeRow(r3, cols));
 
-  lines.push('');
-  lines.push('');
+  const r4 = new Array(cols.length).fill('');
+  r4[leftCol] = 'Ketua Koperasi';
+  r4[rightCol] = 'Administrasi & Keuangan';
+  lines.push(makeRow(r4, cols));
 
-  const rowName = new Array(cols.length).fill('');
-  rowName[1] = signNames.ketuaName;
-  rowName[signRightCol] = signNames.bendaharaName;
-  lines.push(makeRow(rowName));
-
-  const rowSub = new Array(cols.length).fill('');
-  rowSub[1] = 'Ketua Koperasi';
-  rowSub[signRightCol] = 'Administrasi & Keuangan';
-  lines.push(makeRow(rowSub));
-
-  // Tambahkan 'sep=;' + UTF-8 BOM agar Excel langsung membaca pemisah kolom & karakter Rupiah tanpa berantakan
-  const csvContent = '\ufeffsep=;\r\n' + lines.join('\r\n');
+  // Gunakan UTF-8 BOM + CRLF standar agar rapi di Excel maupun penampil teks
+  const csvContent = '\ufeff' + lines.join('\r\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `KBI-Laporan-${key.toUpperCase()}-${today()}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`Ekspor CSV resmi "${schema.cardLabel}" berhasil diunduh`);
+  toast(`Ekspor CSV "${schema.cardLabel}" berhasil diunduh`);
 }
-
 function accountModal() {
   const u = getActiveUser();
   if (!u) return;
