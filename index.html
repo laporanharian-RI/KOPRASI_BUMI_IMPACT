@@ -710,6 +710,7 @@ function dashboard() {
     (a, c) => a + (c.direction === 'Masuk' ? Number(c.amount || 0) : -Number(c.amount || 0)),
     0
   );
+  const totalShuAllocated = (db.shu || []).reduce((a, x) => a + Number(x.amount || 0), 0);
 
   const displayTotalUsers = sb ? totalUsers : (totalUsers || 6);
   const displayActiveMemText = sb ? `${activeMem} / ${totalMem}` : `${activeMem || 3} / ${totalMem || 4}`;
@@ -743,7 +744,7 @@ function dashboard() {
       <div class="stat">
         <div class="stat-top"><span>Estimasi Saldo Kas</span><span class="stat-icon">◫</span></div>
         <div class="stat-value">${money(displayCash)}</div>
-        <div class="stat-foot">Pinjaman aktif: ${money(displayLoan)}</div>
+        <div class="stat-foot">Pinjaman: ${money(displayLoan)} · SHU: ${money(totalShuAllocated)}</div>
       </div>
     </div>
 
@@ -1046,7 +1047,6 @@ async function syncPaymentToCash(encodedPayload) {
   }
 }
 
-
 function paymentForm() {
   const loanOpts = db.loans.length
     ? db.loans.map(l => `<option value="${l.id}">${l.no || '-'} - ${l.member || '-'}</option>`).join('')
@@ -1121,8 +1121,6 @@ async function savePayment(e) {
   return false;
 }
 
-
-
 function cash() {
   title('Kas & Akuntansi');
   return `<div class="section-head"><div><h2>Kas & Akuntansi</h2><p>Tabel <code>public.cash_transactions</code></p></div><button class="btn primary" onclick="cashForm()">＋ Catat Kas</button></div>
@@ -1175,12 +1173,41 @@ function approvals() {
 
 function shu() {
   title('Manajemen SHU');
-  return `<div class="section-head"><div><h2>Manajemen SHU</h2><p>Simulasi & distribusi ke <code>public.shu_distributions</code></p></div><button class="btn primary" onclick="shuForm()">＋ Hitung & Simpan SHU</button></div>
+  const list = db.shu || [];
+  const latest = list[0] || null;
+  const totalShuPool = latest ? Number(latest.total ?? latest.total_shu ?? 0) : 0;
+  const totalAllocated = list.reduce((acc, x) => acc + Number(x.amount || 0), 0);
+  const yearLabel = latest ? (latest.year ?? latest.period_year ?? latest.fiscal_year ?? (db.settings.fiscal || '2025')) : (db.settings.fiscal || '2025');
+  const pctLabel = latest ? `${latest.capPct ?? latest.capital_pct ?? 0}% Modal · ${latest.busPct ?? latest.business_pct ?? 0}% Usaha` : 'Belum ada simulasi';
+
+  return `<div class="section-head"><div><h2>Dashboard &amp; Manajemen SHU</h2><p>Ringkasan alokasi &amp; distribusi <code>public.shu_distributions</code></p></div><div class="actions"><button class="btn" onclick="exportCSV('shu')">⇩ CSV</button><button class="btn primary" onclick="shuForm()">＋ Hitung &amp; Simpan SHU</button></div></div>
+  <div class="subcards">
+    <div class="mini-card">
+      <small>TOTAL SHU (TAHUN ${yearLabel})</small>
+      <b>${money(totalShuPool)}</b>
+      <span class="sub">${pctLabel}</span>
+    </div>
+    <div class="mini-card">
+      <small>TOTAL SHU DIALOKASIKAN</small>
+      <b>${money(totalAllocated)}</b>
+      <span class="sub">${list.length} baris distribusi tersimpan</span>
+    </div>
+    <div class="mini-card">
+      <small>RATA-RATA BAGIAN ANGGOTA</small>
+      <b>${money(list.length ? Math.round(totalAllocated / list.length) : 0)}</b>
+      <span class="sub">Penerima: ${list.length} anggota</span>
+    </div>
+  </div>
   <div class="panel">
-    <div class="notice-box">Gunakan tombol <b>Hitung &amp; Simpan SHU</b> untuk menghitung alokasi dan menyimpannya ke database Supabase (bila terhubung).</div>
+    <div class="panel-head">
+      <div>
+        <h3>Rincian Pembagian SHU Anggota</h3>
+        <p>Hasil perhitungan SHU yang tersimpan di database</p>
+      </div>
+    </div>
     ${table(
-      ['Anggota', 'Tahun Buku', 'Total SHU', 'Modal / Usaha', 'Bagian SHU'],
-      (db.shu || []).map(x => [
+      ['Anggota', 'Tahun Buku', 'Total SHU', 'Jasa Modal / Usaha', 'Bagian SHU Diterima'],
+      list.map(x => [
         `<b>${x.member || x.member_name || '-'}</b>`,
         x.year ?? x.period_year ?? x.fiscal_year ?? '-',
         money(x.total ?? x.total_shu ?? 0),
@@ -1213,6 +1240,11 @@ async function saveShu(e) {
     amount: Math.round(total * ((capPct + busPct) / 100) / Math.max(1, db.members.length))
   }));
 
+  if (!rows.length) {
+    toast('Tambahkan minimal 1 anggota terlebih dahulu di Manajemen Anggota sebelum menghitung SHU');
+    return false;
+  }
+
   if (sb && rows.length && isFinance()) {
     const { error } = await sb
       .from('shu_distributions')
@@ -1242,10 +1274,9 @@ async function saveShu(e) {
   return false;
 }
 
-
 function reports() {
   title('Laporan');
-  const keys = ['members','savings','loans','payments','cash','approvals'];
+  const keys = ['members','savings','loans','payments','cash','approvals','shu'];
   return `<div class="section-head"><div><h2>Laporan & Ekspor</h2><p>Ekspor CSV atau Cetak / Simpan PDF</p></div>${sb ? `<button class="btn" onclick="loadProfileAndData(false).then(()=>render())">↻ Sinkronkan Supabase</button>` : ''}</div>
   <div class="subcards">${keys.map(k => `<div class="mini-card"><small>${k.toUpperCase()}</small><b>${(db[k]||[]).length} baris</b><div class="actions" style="margin-top:10px"><button class="btn" onclick="exportCSV('${k}')">⇩ CSV</button><button class="btn primary" onclick="printReport('${k}')">▣ Cetak / PDF</button></div></div>`).join('')}</div>
   <div id="docPreview">${buildDocHTML(previewDocKey)}</div>`;
@@ -1264,10 +1295,9 @@ function exportCSV(key) {
   const rows = db[key] || [];
   if (!rows.length) { toast('Tidak ada data untuk diekspor'); return; }
   const cols = Object.keys(rows[0]);
-  const csv = [cols.join(','), ...rows.map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g,'""') + '"').join(','))].join('
-');
+  const csv = [cols.join(','), ...rows.map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g,'""') + '"').join(','))].join('\n');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type:'text/csv;charset=utf-8;' }));
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8;' }));
   a.download = `kbi-${key}-${today()}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
