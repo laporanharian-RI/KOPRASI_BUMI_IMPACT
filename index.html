@@ -489,17 +489,37 @@ async function logoutUser() {
 }
 
 async function loadProfileAndData(silent = true) {
-  if (!sb || !authSession?.user) return;
-  const uid = authSession.user.id;
+    if (!lRes.error && lRes.data) {
+    db.loans = lRes.data.map(r => {
+      const mem = db.members.find(m => String(m.id) === String(r.member_id));
+      const loanNo = r.no || r.loan_number || r.loan_code || r.code || '-';
+      return {
+        ...r,
+        no: loanNo,
+        member: r.member_name || r.member || mem?.name || mem?.full_name || r.member_id || '-',
+        amount: r.amount ?? r.principal ?? r.principal_amount ?? 0,
+        tenor: r.tenor ?? r.term_months ?? r.tenor_months ?? 12,
+        rate: r.rate ?? r.interest_rate ?? 0,
+        status: r.status || 'Menunggu Persetujuan'
+      };
+    });
+  }
 
-  const { data: prof, error: profErr } = await sb
-    .from('profiles')
-    .select('id, full_name, role, member_no')
-    .eq('id', uid)
-    .maybeSingle();
-
-  if (profErr && !silent) toast('Gagal baca profil: ' + profErr.message);
-  currentProfile = prof || { id: uid, full_name: authSession.user.email, role: 'Anggota', member_no: '' };
+  if (!pRes.error && pRes.data) {
+    db.payments = pRes.data.map(r => {
+      const ln = db.loans.find(l => String(l.id) === String(r.loan_id));
+      const mem = db.members.find(m => String(m.id) === String(r.member_id || ln?.member_id));
+      return {
+        ...r,
+        no: r.no || r.payment_number || r.payment_code || r.installment_no || '-',
+        member: r.member_name || r.member || mem?.name || mem?.full_name || ln?.member || '-',
+        loan: r.loan_no || r.loan_code || ln?.no || r.loan_id || '-',
+        date: r.date || r.payment_date || r.paid_at || '-',
+        amount: r.amount ?? r.paid_amount ?? 0,
+        status: r.status || 'Terverifikasi'
+      };
+    });
+  }
 
   const [mRes, sRes, lRes, pRes, cRes, aRes, stRes] = await Promise.all([
     sb.from('members').select('*').order('created_at', { ascending: false }),
