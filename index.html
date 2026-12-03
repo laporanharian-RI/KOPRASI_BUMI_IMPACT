@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="#07543d">
-<title>KOPERASI BUMI IMPACT </title>
+<title>KOPERASI BUMI IMPACT — Integrated Cooperative Management</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--green:#07543d;--green2:#087b56;--mint:#e8f5ee;--bg:#f4f7f5;--white:#fff;--ink:#172820;--muted:#77857d;--line:#e5ece7;--amber:#a66b13;--red:#b83b42;--shadow:0 12px 34px #173d2a0b}
@@ -170,7 +170,7 @@ td b{font-size:10.5px}
       <p class="sub-login">Autentikasi terhubung ke Supabase Auth (atau mode lokal jika belum dikonfigurasi).</p>
       <div class="login-error" id="loginError">Email atau password tidak sesuai.</div>
 
-      <form id="loginForm" action="javascript:void(0)" onsubmit="handleLogin(event)">
+      <form id="loginForm" action="javascript:void(0)" onsubmit="return handleLogin(event)">
         <div class="field" style="margin-bottom:12px">
           <label for="loginIdentifier">Email (Supabase Auth) / Username Lokal</label>
           <input id="loginIdentifier" type="text" placeholder="contoh: admin@koperasi.id atau admin" required autocomplete="username">
@@ -247,9 +247,9 @@ const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
 document.getElementById('heroLogo').innerHTML = LOGO_SVG;
 document.getElementById('sideLogo').innerHTML = LOGO_SVG;
 
-const DEFAULT_SUPABASE_URL = 'https://xxxx.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGci...';
-
+// Opsional: isi DEFAULT_SUPABASE_URL dan DEFAULT_SUPABASE_ANON_KEY jika ingin langsung terhubung tanpa simpan lokal dulu
+const DEFAULT_SUPABASE_URL = '';
+const DEFAULT_SUPABASE_ANON_KEY = '';
 
 let sbConfig = { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
 try {
@@ -461,7 +461,7 @@ async function handleLogin(e) {
 
   const found = db.localUsers.find(u => u.email.toLowerCase() === idVal.toLowerCase() && u.password === pwVal);
   if (!found) {
-    errEl.textContent = 'Username atau password lokal tidak sesuai.';
+    errEl.textContent = 'Username atau password lokal tidak sesuai (gunakan admin / admin123 atau hubungkan Supabase di Pengaturan).';
     errEl.style.display = 'block';
     return false;
   }
@@ -490,37 +490,17 @@ async function logoutUser() {
 }
 
 async function loadProfileAndData(silent = true) {
-    if (!lRes.error && lRes.data) {
-    db.loans = lRes.data.map(r => {
-      const mem = db.members.find(m => String(m.id) === String(r.member_id));
-      const loanNo = r.no || r.loan_number || r.loan_code || r.code || '-';
-      return {
-        ...r,
-        no: loanNo,
-        member: r.member_name || r.member || mem?.name || mem?.full_name || r.member_id || '-',
-        amount: r.amount ?? r.principal ?? r.principal_amount ?? 0,
-        tenor: r.tenor ?? r.term_months ?? r.tenor_months ?? 12,
-        rate: r.rate ?? r.interest_rate ?? 0,
-        status: r.status || 'Menunggu Persetujuan'
-      };
-    });
-  }
+  if (!sb || !authSession?.user) return;
+  const uid = authSession.user.id;
 
-  if (!pRes.error && pRes.data) {
-    db.payments = pRes.data.map(r => {
-      const ln = db.loans.find(l => String(l.id) === String(r.loan_id));
-      const mem = db.members.find(m => String(m.id) === String(r.member_id || ln?.member_id));
-      return {
-        ...r,
-        no: r.no || r.payment_number || r.payment_code || r.installment_no || '-',
-        member: r.member_name || r.member || mem?.name || mem?.full_name || ln?.member || '-',
-        loan: r.loan_no || r.loan_code || ln?.no || r.loan_id || '-',
-        date: r.date || r.payment_date || r.paid_at || '-',
-        amount: r.amount ?? r.paid_amount ?? 0,
-        status: r.status || 'Terverifikasi'
-      };
-    });
-  }
+  const { data: prof, error: profErr } = await sb
+    .from('profiles')
+    .select('id, full_name, role, member_no')
+    .eq('id', uid)
+    .maybeSingle();
+
+  if (profErr && !silent) toast('Gagal baca profil: ' + profErr.message);
+  currentProfile = prof || { id: uid, full_name: authSession.user.email, role: 'Anggota', member_no: '' };
 
   const [mRes, sRes, lRes, pRes, cRes, aRes, stRes] = await Promise.all([
     sb.from('members').select('*').order('created_at', { ascending: false }),
@@ -541,31 +521,44 @@ async function loadProfileAndData(silent = true) {
     }));
   }
   if (!sRes.error && sRes.data) {
-    db.savings = sRes.data.map(r => ({
-      ...r,
-      member: r.member_name || r.member_id,
-      type: r.type || r.transaction_type || r.savings_type || 'Setoran'
-    }));
+    db.savings = sRes.data.map(r => {
+      const mem = db.members.find(m => String(m.id) === String(r.member_id));
+      return {
+        ...r,
+        member: r.member_name || r.member || mem?.name || mem?.full_name || '-',
+        type: r.type || r.transaction_type || r.savings_type || 'Setoran'
+      };
+    });
   }
   if (!lRes.error && lRes.data) {
-    db.loans = lRes.data.map(r => ({
-      ...r,
-      no: r.no || r.loan_number || '-',
-      member: r.member_name || r.member_id,
-      amount: r.amount ?? r.principal ?? r.principal_amount ?? 0,
-      tenor: r.tenor ?? r.term_months ?? r.tenor_months ?? 12,
-      rate: r.rate ?? r.interest_rate ?? 0
-    }));
+    db.loans = lRes.data.map(r => {
+      const mem = db.members.find(m => String(m.id) === String(r.member_id));
+      const loanNo = r.no || r.loan_number || r.loan_code || r.code || '-';
+      return {
+        ...r,
+        no: loanNo,
+        member: r.member_name || r.member || mem?.name || mem?.full_name || '-',
+        amount: r.amount ?? r.principal ?? r.principal_amount ?? 0,
+        tenor: r.tenor ?? r.term_months ?? r.tenor_months ?? 12,
+        rate: r.rate ?? r.interest_rate ?? 0,
+        status: r.status || 'Menunggu Persetujuan'
+      };
+    });
   }
   if (!pRes.error && pRes.data) {
-    db.payments = pRes.data.map(r => ({
-      ...r,
-      no: r.no || r.payment_number || '-',
-      member: r.member_name || r.member_id,
-      loan: r.loan_no || r.loan_id,
-      date: r.date || r.payment_date || '-',
-      amount: r.amount ?? r.paid_amount ?? 0
-    }));
+    db.payments = pRes.data.map(r => {
+      const ln = db.loans.find(l => String(l.id) === String(r.loan_id));
+      const mem = db.members.find(m => String(m.id) === String(r.member_id || ln?.member_id));
+      return {
+        ...r,
+        no: r.no || r.payment_number || r.payment_code || r.installment_no || '-',
+        member: r.member_name || r.member || mem?.name || mem?.full_name || ln?.member || '-',
+        loan: r.loan_no || r.loan_code || ln?.no || '-',
+        date: r.date || r.payment_date || r.paid_at || '-',
+        amount: r.amount ?? r.paid_amount ?? 0,
+        status: r.status || 'Terverifikasi'
+      };
+    });
   }
   if (!cRes.error && cRes.data) {
     db.cash = cRes.data.map(r => ({
@@ -575,8 +568,16 @@ async function loadProfileAndData(silent = true) {
       direction: r.direction || r.type || 'Masuk'
     }));
   }
-  if (!aRes.error && aRes.data) db.approvals = aRes.data.map(r => ({ ...r, member: r.member_name || r.member_id }));
-  if (!stRes.error && stRes.data) db.settings = stRes.data;
+  if (!aRes.error && aRes.data) {
+    db.approvals = aRes.data.map(r => ({
+      ...r,
+      member: r.member_name || r.member || '-',
+      status: r.status || 'Menunggu'
+    }));
+  }
+  if (!stRes.error && stRes.data) {
+    db.settings = { ...db.settings, ...stRes.data };
+  }
 
   saveLocal();
   if (!silent) toast('Data tersinkronisasi dari Supabase');
@@ -617,10 +618,11 @@ function syncUserShell() {
 }
 
 function badge(s) {
-  const c = ['Aktif','Terverifikasi','Disetujui','Berjalan','Lunas','Masuk'].includes(s)
+  const val = s || 'Menunggu';
+  const c = ['Aktif','Terverifikasi','Disetujui','Berjalan','Lunas','Masuk'].includes(val)
     ? ''
-    : (['Ditolak','Nonaktif','Keluar'].includes(s) ? 'bad' : 'wait');
-  return `<span class="status ${c}">${s}</span>`;
+    : (['Ditolak','Nonaktif','Keluar'].includes(val) ? 'bad' : 'wait');
+  return `<span class="status ${c}">${val}</span>`;
 }
 function table(headers, rows) {
   if (!rows.length) return '<div class="empty">Belum ada data untuk ditampilkan.</div>';
@@ -678,7 +680,7 @@ function members() {
   ]))}</div>`;
 }
 function memberForm() {
-  openModal('Tambah Anggota', `<form action="javascript:void(0)" onsubmit="saveMember(event)"><div class="form-grid">${field('Nama lengkap','name','','text',true)}${field('NIK','nik')}${field('Telepon','phone')}${field('Email','email','','email')}${field('Tanggal gabung','joined',today(),'date')}${field('Status','status','Aktif','select',false,['Aktif','Nonaktif'])}${field('Alamat','address','','text',false,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
+  openModal('Tambah Anggota', `<form action="javascript:void(0)" onsubmit="return saveMember(event)"><div class="form-grid">${field('Nama lengkap','name','','text',true)}${field('NIK','nik')}${field('Telepon','phone')}${field('Email','email','','email')}${field('Tanggal gabung','joined',today(),'date')}${field('Status','status','Aktif','select',false,['Aktif','Nonaktif'])}${field('Alamat','address','','text',false,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
 }
 async function saveMember(e) {
   e.preventDefault();
@@ -717,7 +719,7 @@ function savings() {
 }
 function savingsForm() {
   const opts = db.members.map(m => `<option value="${m.id}">${m.no} - ${m.name}</option>`).join('');
-  openModal('Catat Transaksi Simpanan', `<form action="javascript:void(0)" onsubmit="saveSavings(event)"><div class="form-grid"><div class="field"><label>Anggota</label><select name="member_id" required>${opts}</select></div>${field('Jenis','kind','Wajib','select',true,['Pokok','Wajib','Sukarela'])}${field('Tipe','type','Setoran','select',true,['Setoran','Penarikan'])}${field('Nominal (Rp)','amount','','number',true)}${field('Tanggal','date',today(),'date',true)}${field('Status','status','Menunggu','select',true,['Menunggu','Terverifikasi'])}${field('Keterangan','note','','text',false,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
+  openModal('Catat Transaksi Simpanan', `<form action="javascript:void(0)" onsubmit="return saveSavings(event)"><div class="form-grid"><div class="field"><label>Anggota</label><select name="member_id" required>${opts}</select></div>${field('Jenis','kind','Wajib','select',true,['Pokok','Wajib','Sukarela'])}${field('Tipe','type','Setoran','select',true,['Setoran','Penarikan'])}${field('Nominal (Rp)','amount','','number',true)}${field('Tanggal','date',today(),'date',true)}${field('Status','status','Menunggu','select',true,['Menunggu','Terverifikasi'])}${field('Keterangan','note','','text',false,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
 }
 async function saveSavings(e) {
   e.preventDefault();
@@ -762,7 +764,7 @@ function loans() {
 }
 function loanForm() {
   const opts = db.members.map(m => `<option value="${m.id}">${m.no} - ${m.name}</option>`).join('');
-  openModal('Pengajuan Pinjaman', `<form action="javascript:void(0)" onsubmit="saveLoan(event)"><div class="form-grid"><div class="field"><label>Anggota</label><select name="member_id" required>${opts}</select></div>${field('Nominal (Rp)','amount','','number',true)}${field('Tenor (bulan)','tenor','12','number',true)}${field('Jasa / bln (%)','rate','1','number',true)}${field('Tanggal','date',today(),'date',true)}${field('Tujuan','purpose','','text',true,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Kirim</button></div></form>`);
+  openModal('Pengajuan Pinjaman', `<form action="javascript:void(0)" onsubmit="return saveLoan(event)"><div class="form-grid"><div class="field"><label>Anggota</label><select name="member_id" required>${opts}</select></div>${field('Nominal (Rp)','amount','','number',true)}${field('Tenor (bulan)','tenor','12','number',true)}${field('Jasa / bln (%)','rate','1','number',true)}${field('Tanggal','date',today(),'date',true)}${field('Tujuan','purpose','','text',true,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Kirim</button></div></form>`);
 }
 async function saveLoan(e) {
   e.preventDefault();
@@ -856,7 +858,7 @@ function installments() {
 }
 function paymentForm() {
   const loanOpts = db.loans.map(l => `<option value="${l.id}">${l.no} - ${l.member}</option>`).join('');
-  openModal('Catat Pembayaran Angsuran', `<form action="javascript:void(0)" onsubmit="savePayment(event)"><div class="form-grid"><div class="field full"><label>Pinjaman</label><select name="loan_id" required>${loanOpts}</select></div>${field('Nominal (Rp)','amount','','number',true)}${field('Tanggal','date',today(),'date',true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
+  openModal('Catat Pembayaran Angsuran', `<form action="javascript:void(0)" onsubmit="return savePayment(event)"><div class="form-grid"><div class="field full"><label>Pinjaman</label><select name="loan_id" required>${loanOpts}</select></div>${field('Nominal (Rp)','amount','','number',true)}${field('Tanggal','date',today(),'date',true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
 }
 async function savePayment(e) {
   e.preventDefault();
@@ -895,7 +897,7 @@ function cash() {
   <div class="panel">${table(['No','Tanggal','Arah','Kategori','Keterangan','Nominal'], db.cash.map(c => [c.no, c.date, badge(c.direction), c.category, c.description, money(c.amount)]))}</div>`;
 }
 function cashForm() {
-  openModal('Catat Kas', `<form action="javascript:void(0)" onsubmit="saveCash(event)"><div class="form-grid">${field('Tanggal','date',today(),'date',true)}${field('Arah','direction','Masuk','select',true,['Masuk','Keluar'])}${field('Kategori','category','Operasional','text',true)}${field('Nominal (Rp)','amount','','number',true)}${field('Keterangan','description','','text',true,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
+  openModal('Catat Kas', `<form action="javascript:void(0)" onsubmit="return saveCash(event)"><div class="form-grid">${field('Tanggal','date',today(),'date',true)}${field('Arah','direction','Masuk','select',true,['Masuk','Keluar'])}${field('Kategori','category','Operasional','text',true)}${field('Nominal (Rp)','amount','','number',true)}${field('Keterangan','description','','text',true,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
 }
 async function saveCash(e) {
   e.preventDefault();
@@ -943,7 +945,7 @@ function shu() {
   <div class="panel"><div class="notice-box">Gunakan tombol <b>Hitung & Simpan SHU</b> untuk menghitung alokasi dan menyimpannya ke database Supabase (bila terhubung).</div></div>`;
 }
 function shuForm() {
-  openModal('Simulasi SHU', `<form action="javascript:void(0)" onsubmit="saveShu(event)"><div class="form-grid">${field('Total SHU (Rp)','total','','number',true)}${field('Jasa modal (%)','capital','25','number',true)}${field('Jasa usaha (%)','business','20','number',true)}${field('Tahun buku','fiscal',db.settings.fiscal||'2025','text',true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
+  openModal('Simulasi SHU', `<form action="javascript:void(0)" onsubmit="return saveShu(event)"><div class="form-grid">${field('Total SHU (Rp)','total','','number',true)}${field('Jasa modal (%)','capital','25','number',true)}${field('Jasa usaha (%)','business','20','number',true)}${field('Tahun buku','fiscal',db.settings.fiscal||'2025','text',true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
 }
 async function saveShu(e) {
   e.preventDefault();
@@ -1010,7 +1012,7 @@ function openCreateUserModal() {
     return;
   }
   openModal('Buat Akun Baru (Edge Function Create-user)', `
-    <form action="javascript:void(0)" onsubmit="submitCreateUser(event)">
+    <form action="javascript:void(0)" onsubmit="return submitCreateUser(event)">
       <div class="form-grid">
         ${field('Nama Lengkap', 'full_name', '', 'text', true)}
         ${field('Role / Jabatan', 'role', 'Anggota', 'select', true, ['Super Admin','Ketua','Bendahara','Sekretaris','Anggota'])}
@@ -1078,7 +1080,7 @@ function settings() {
         <div><h3>Koneksi Supabase</h3><p>Project URL & Anon Public Key disembunyikan secara default</p></div>
         <button type="button" class="btn" id="toggleSbSecretBtn" onclick="toggleSupabaseSecretFields()">${sbConfigVisible ? 'Sembunyikan URL & Key' : 'Tampilkan & Edit URL / Key'}</button>
       </div>
-      <form action="javascript:void(0)" onsubmit="saveSbCfg(event)">
+      <form action="javascript:void(0)" onsubmit="return saveSbCfg(event)">
         <div id="sbSecretFields" class="form-grid" style="display:${sbConfigVisible ? 'grid' : 'none'}">
           ${field('Project URL','url',sbConfig.url,sbConfigVisible ? 'text' : 'password',true)}
           ${field('Anon Public Key','key',sbConfig.key,sbConfigVisible ? 'text' : 'password',true)}
@@ -1096,7 +1098,7 @@ function settings() {
   ${supabaseCard}
   <div class="panel">
     <div class="panel-head"><div><h3>Identitas Koperasi</h3><p>Tabel <code>public.cooperative_settings</code></p></div></div>
-    <form action="javascript:void(0)" onsubmit="saveCoopSettings(event)">
+    <form action="javascript:void(0)" onsubmit="return saveCoopSettings(event)">
       <div class="form-grid">
         ${field('Nama Koperasi','name',db.settings.name,'text',true)}
         ${field('Telepon','phone',db.settings.phone)}
