@@ -1273,7 +1273,7 @@ function members() {
     <div><h2>Manajemen Anggota</h2><p>Tabel <code>public.members</code>${admin ? ' · Admin dapat menonaktifkan & menghapus anggota nonaktif' : ''}</p></div>
     <div class="actions">
       ${admin && inactiveCount ? `<button class="btn danger" onclick="purgeAllRecords('inactive_members')">🗑 Hapus Semua Nonaktif (${inactiveCount})</button>` : ''}
-      <button class="btn" onclick="exportCSV('members')">⇩ CSV</button>
+      <button class="btn" onclick="exportXLS('members')">⇩ XLS</button>
       <button class="btn primary" onclick="memberForm()">＋ Tambah Anggota</button>
     </div>
   </div>
@@ -1339,7 +1339,7 @@ function savings() {
   const headers = admin
     ? ['No','Anggota','Jenis','Tipe','Tanggal','Nominal','Status','Aksi']
     : ['No','Anggota','Jenis','Tipe','Tanggal','Nominal','Status'];
-  return `<div class="section-head"><div><h2>Simpanan</h2><p>Tabel <code>public.savings_transactions</code></p></div><div class="actions">${admin && db.savings.length ? `<button class="btn danger" onclick="purgeAllRecords('savings')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportCSV('savings')">⇩ CSV</button><button class="btn primary" onclick="savingsForm()">＋ Catat Simpanan</button></div></div>
+  return `<div class="section-head"><div><h2>Simpanan</h2><p>Tabel <code>public.savings_transactions</code></p></div><div class="actions">${admin && db.savings.length ? `<button class="btn danger" onclick="purgeAllRecords('savings')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportXLS('savings')">⇩ XLS</button><button class="btn primary" onclick="savingsForm()">＋ Catat Simpanan</button></div></div>
   <div class="panel">${table(headers, db.savings.map(x => {
     const row = [x.no, `<b>${x.member}</b>`, x.kind, x.type, x.date, money(x.amount), badge(x.status)];
     if (!admin) return row;
@@ -1800,7 +1800,7 @@ function shu() {
   const pctLabel = latest ? `${latest.capPct ?? latest.capital_pct ?? 0}% Modal · ${latest.busPct ?? latest.business_pct ?? 0}% Usaha` : 'Belum ada simulasi';
 
   const admin = isSuperAdmin();
-  return `<div class="section-head"><div><h2>Dashboard &amp; Manajemen SHU</h2><p>Ringkasan alokasi &amp; distribusi <code>public.shu_distributions</code></p></div><div class="actions">${admin && list.length ? `<button class="btn danger" onclick="purgeAllRecords('shu')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportCSV('shu')">⇩ CSV</button><button class="btn primary" onclick="shuForm()">＋ Hitung &amp; Simpan SHU</button></div></div>
+  return `<div class="section-head"><div><h2>Dashboard &amp; Manajemen SHU</h2><p>Ringkasan alokasi &amp; distribusi <code>public.shu_distributions</code></p></div><div class="actions">${admin && list.length ? `<button class="btn danger" onclick="purgeAllRecords('shu')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportCSV('shu')">⇩ XLS</button><button class="btn primary" onclick="shuForm()">＋ Hitung &amp; Simpan SHU</button></div></div>
   <div class="subcards">
     <div class="mini-card">
       <small>TOTAL SHU (TAHUN ${yearLabel})</small>
@@ -2143,7 +2143,7 @@ function reports() {
       <div class="rep-shell-head">
         <div>
           <h3>Laporan &amp; Ekspor Resmi</h3>
-          <p>Unduh data terstruktur dalam format CSV atau cetak dokumen resmi siap simpan PDF (${sourceLabel})</p>
+          <p>Unduh data terstruktur dalam format XLS atau cetak dokumen resmi siap simpan PDF (${sourceLabel})</p>
         </div>
         ${sb ? `<button type="button" class="btn" onclick="loadProfileAndData(false).then(()=>render())">↻ Sinkronkan</button>` : ''}
       </div>
@@ -2160,7 +2160,7 @@ function reports() {
                 <div class="rep-item-count">${count} baris data</div>
               </div>
               <div class="rep-item-btns" onclick="event.stopPropagation()">
-                <button type="button" class="rep-btn-csv" onclick="exportCSV('${k}')">⇩ CSV</button>
+                <button type="button" class="rep-btn-csv" onclick="exportXLS('${k}')">⇩ XLS</button>
                 <button type="button" class="rep-btn-pdf" onclick="printReport('${k}')">▣ Cetak /<br>PDF</button>
               </div>
             </div>
@@ -2305,7 +2305,7 @@ function printReport(key) {
   setTimeout(() => window.print(), 150);
 }
 
-function exportCSV(key) {
+function exportXLS(key) {
   const schema = REPORT_SCHEMAS[key];
   const raw = db[key] || [];
   const formattedRows = getFormattedReportRows(key);
@@ -2323,107 +2323,134 @@ function exportCSV(key) {
   const cityLabel = (s.address || 'Jakarta, Indonesia').split(',')[0].trim() || 'Jakarta';
   const sourceLabel = sb ? 'Database Supabase (Cloud)' : 'Penyimpanan Lokal';
 
-  // Pemisah titik koma (;) agar Excel regional Indonesia otomatis memecah kolom dengan bersih
-  const SEP = ';';
-  const cleanText = (val, colName = '') => {
-    let str = String(val ?? '')
-      .replace(/\u00a0/g, ' ')
-      .replace(/[\r\n]+/g, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
+  const esc = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
-    if (/nominal|total|saldo|plafon|bagian shu|angsuran/i.test(colName) && /^Rp\s+/i.test(str)) {
-      str = str.replace(/^Rp\s+/i, 'Rp');
-    }
-    if (/^[=+\-@]/.test(str)) {
-      str = "'" + str;
-    }
-    return str;
-  };
+  const cleanText = (v) => String(v ?? '')
+    .replace(/\u00a0/g, ' ')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 
-  const formatCsvCell = (val, colName = '') => {
-    const str = cleanText(val, colName);
-    return '"' + str.replace(/"/g, '""') + '"';
-  };
+  const summaryRowsHTML = summaries.map(item => `
+    <tr>
+      <td class="sum-label">${esc(cleanText(item.label))}</td>
+      <td class="sum-val" colspan="${Math.max(1, cols.length - 1)}">${esc(cleanText(item.value))}</td>
+    </tr>
+  `).join('');
 
-  const makeRow = (cells, colNames = []) =>
-    cells.map((cell, idx) => formatCsvCell(cell, colNames[idx] || '')).join(SEP);
+  const headerCellsHTML = cols.map(c => `<th class="tbl-head">${esc(cleanText(c))}</th>`).join('');
 
-  const lines = [];
+  const bodyRowsHTML = formattedRows.map((r, rIdx) => {
+    const zebraClass = rIdx % 2 === 1 ? ' class="zebra"' : '';
+    const cellsHTML = cols.map(c => {
+      const val = cleanText(r[c] ?? '-');
+      const isNumCol = /^(No|Nominal|Total|Saldo|Plafon|Bagian SHU|Angsuran|Tahun Buku)$/i.test(c) || /^Rp/i.test(val);
+      const alignClass = isNumCol ? ' class="num"' : '';
+      return `<td${alignClass}>${esc(val)}</td>`;
+    }).join('');
+    return `<tr${zebraClass}>${cellsHTML}</tr>`;
+  }).join('');
 
-  // 1. KOP & IDENTITAS DOKUMEN
-  lines.push(makeRow([String(s.name || 'KOPERASI BUMI IMPACT').toUpperCase()]));
-  lines.push(makeRow([`${s.address || 'Jakarta, Indonesia'} | Telp: ${s.phone || '-'} | Email: ${s.email || '-'}`]));
-  lines.push(makeRow([`No. Dokumen: ${schema.docCode}/${s.fiscal || '2025'}/004`, `Tahun Buku: ${s.fiscal || '2025'}`, `Tanggal: ${printDate}`, `Sumber: ${sourceLabel}`]));
-  lines.push('');
-
-  // 2. JUDUL LAPORAN
-  lines.push(makeRow([schema.docTitle]));
-  lines.push(makeRow([schema.docSubtitle]));
-  lines.push('');
-
-  // 3. RINGKASAN LAPORAN (2 KOLOM RAPI)
-  if (summaries.length) {
-    lines.push(makeRow(['RINGKASAN LAPORAN', 'NILAI / KETERANGAN']));
-    summaries.forEach(item => {
-      lines.push(makeRow([item.label, item.value]));
-    });
-    lines.push('');
-  }
-
-  // 4. TABEL DATA UTAMA
-  lines.push(makeRow(cols, cols));
-  formattedRows.forEach(r => {
-    lines.push(makeRow(cols.map(c => r[c] ?? '-'), cols));
-  });
-
-  // 5. BARIS TOTAL DI KOLOM YANG SESUAI
+  let footerRowHTML = '';
   if (footerInfo) {
-    const totalCells = new Array(cols.length).fill('');
-    const targetIdx = Math.min(footerInfo.colIndex, cols.length - 1);
-    const labelIdx = Math.max(0, targetIdx - 1);
-    totalCells[labelIdx] = footerInfo.label;
-    totalCells[targetIdx] = footerInfo.value;
-    lines.push(makeRow(totalCells, cols));
+    const targetIdx = Math.min(Math.max(1, footerInfo.colIndex), cols.length - 1);
+    const labelSpan = targetIdx;
+    const valSpan = Math.max(1, cols.length - targetIdx);
+    footerRowHTML = `
+      <tr class="total-row">
+        <td colspan="${labelSpan}" class="total-label">${esc(cleanText(footerInfo.label))}</td>
+        <td colspan="${valSpan}" class="total-val">${esc(cleanText(footerInfo.value))}</td>
+      </tr>
+    `;
   }
 
-  // 6. BLOK TANDA TANGAN SEJAJAR (KIRI & KANAN)
-  lines.push('');
-  const leftCol = 1;
-  const rightCol = Math.max(leftCol + 1, cols.length - 2);
+  const leftSpan = Math.max(1, Math.floor(cols.length / 2));
+  const rightSpan = Math.max(1, cols.length - leftSpan);
 
-  const r1 = new Array(cols.length).fill('');
-  r1[leftCol] = 'Mengetahui,';
-  r1[rightCol] = `${cityLabel}, ${printDate}`;
-  lines.push(makeRow(r1, cols));
+  const xlsHTML = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta http-equiv="content-type" content="application/vnd.ms-excel; charset=UTF-8">
+<!--[if gte mso 9]><xml>
+<x:ExcelWorkbook>
+  <x:ExcelWorksheets>
+    <x:ExcelWorksheet>
+      <x:Name>${esc(cleanText(schema.cardLabel).slice(0, 31))}</x:Name>
+      <x:WorksheetOptions>
+        <x:DisplayGridlines/>
+      </x:WorksheetOptions>
+    </x:ExcelWorksheet>
+  </x:ExcelWorksheets>
+</x:ExcelWorkbook>
+</xml><![endif]-->
+<style>
+  body { font-family: Calibri, Arial, sans-serif; color: #172820; font-size: 11pt; }
+  table { border-collapse: collapse; width: 100%; }
+  .kop-title { font-size: 15pt; font-weight: bold; color: #07543d; text-align: left; padding: 4px 6px; }
+  .kop-sub { font-size: 9.5pt; color: #4b5d53; text-align: left; padding: 2px 6px; }
+  .doc-title { font-size: 12.5pt; font-weight: bold; color: #07543d; text-align: center; padding: 8px 6px 2px; border-top: 2px solid #07543d; }
+  .doc-sub { font-size: 9.5pt; color: #68786f; text-align: center; padding: 0 6px 10px; }
+  .sec-head { background-color: #e8f5ee; color: #07543d; font-weight: bold; border: 1px solid #c9dfd3; padding: 6px 8px; }
+  .sum-label { border: 1px solid #dce5df; padding: 6px 8px; font-weight: bold; background-color: #f9fbfa; }
+  .sum-val { border: 1px solid #dce5df; padding: 6px 8px; font-weight: bold; color: #07543d; text-align: right; }
+  th.tbl-head { background-color: #07543d; color: #ffffff; font-weight: bold; border: 1px solid #07543d; padding: 7px 8px; text-align: left; }
+  td { border: 1px solid #dce5df; padding: 6px 8px; vertical-align: middle; }
+  tr.zebra td { background-color: #f7faf8; }
+  td.num { text-align: right; }
+  tr.total-row td { background-color: #e8f5ee; color: #07543d; font-weight: bold; border-top: 1.5px solid #07543d; border-bottom: 1.5px solid #07543d; }
+  td.total-label { text-align: right; }
+  td.total-val { text-align: right; }
+  .sign-cell { text-align: center; padding: 8px 10px; vertical-align: top; }
+  .sign-space { height: 48px; }
+  .sign-name { font-weight: bold; text-decoration: underline; }
+</style>
+</head>
+<body>
+  <table>
+    <tr><td class="kop-title" colspan="${cols.length}">${esc(cleanText(s.name || 'KOPERASI BUMI IMPACT').toUpperCase())}</td></tr>
+    <tr><td class="kop-sub" colspan="${cols.length}">${esc(cleanText(`${s.address || 'Jakarta, Indonesia'} | Telp: ${s.phone || '-'} | Email: ${s.email || '-'}`))}</td></tr>
+    <tr><td class="kop-sub" colspan="${cols.length}">${esc(cleanText(`No. Dokumen: ${schema.docCode}/${s.fiscal || '2025'}/004 | Tahun Buku: ${s.fiscal || '2025'} | Tanggal: ${printDate} | ${sourceLabel}`))}</td></tr>
+    <tr><td colspan="${cols.length}">&nbsp;</td></tr>
+    <tr><td class="doc-title" colspan="${cols.length}">${esc(cleanText(schema.docTitle))}</td></tr>
+    <tr><td class="doc-sub" colspan="${cols.length}">${esc(cleanText(schema.docSubtitle))}</td></tr>
+    ${summaries.length ? `
+      <tr><td class="sec-head" colspan="${cols.length}">RINGKASAN LAPORAN</td></tr>
+      ${summaryRowsHTML}
+      <tr><td colspan="${cols.length}">&nbsp;</td></tr>
+    ` : ''}
+    <tr>${headerCellsHTML}</tr>
+    ${bodyRowsHTML}
+    ${footerRowHTML}
+    <tr><td colspan="${cols.length}">&nbsp;</td></tr>
+    <tr>
+      <td class="sign-cell" colspan="${leftSpan}">Mengetahui,<br><b>Ketua Pengurus</b></td>
+      <td class="sign-cell" colspan="${rightSpan}">${esc(cleanText(`${cityLabel}, ${printDate}`))}<br><b>Bendahara / Admin Koperasi</b></td>
+    </tr>
+    <tr>
+      <td class="sign-space" colspan="${leftSpan}"></td>
+      <td class="sign-space" colspan="${rightSpan}"></td>
+    </tr>
+    <tr>
+      <td class="sign-cell" colspan="${leftSpan}"><span class="sign-name">${esc(cleanText(signNames.ketuaName))}</span><br>Ketua Koperasi</td>
+      <td class="sign-cell" colspan="${rightSpan}"><span class="sign-name">${esc(cleanText(signNames.bendaharaName))}</span><br>Administrasi &amp; Keuangan</td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
-  const r2 = new Array(cols.length).fill('');
-  r2[leftCol] = 'Ketua Pengurus';
-  r2[rightCol] = 'Bendahara / Admin Koperasi';
-  lines.push(makeRow(r2, cols));
-
-  lines.push('');
-  lines.push('');
-
-  const r3 = new Array(cols.length).fill('');
-  r3[leftCol] = signNames.ketuaName;
-  r3[rightCol] = signNames.bendaharaName;
-  lines.push(makeRow(r3, cols));
-
-  const r4 = new Array(cols.length).fill('');
-  r4[leftCol] = 'Ketua Koperasi';
-  r4[rightCol] = 'Administrasi & Keuangan';
-  lines.push(makeRow(r4, cols));
-
-  // Gunakan UTF-8 BOM + CRLF standar agar rapi di Excel maupun penampil teks
-  const csvContent = '\ufeff' + lines.join('\r\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\ufeff' + xlsHTML], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `KBI-Laporan-${key.toUpperCase()}-${today()}.csv`;
+  a.download = `KBI-Laporan-${key.toUpperCase()}-${today()}.xls`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`Ekspor CSV "${schema.cardLabel}" berhasil diunduh`);
+  toast(`Ekspor XLS "${schema.cardLabel}" berhasil diunduh`);
 }
 function accountModal() {
   const u = getActiveUser();
