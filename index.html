@@ -611,7 +611,23 @@ async function saveMember(e) {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
   const no = (db.settings.prefix || 'KBI') + '-' + String(db.members.length + 1).padStart(4, '0');
-  const payload = { no, name: d.name, nik: d.nik || null, phone: d.phone || null, email: d.email || null, joined: d.joined || today(), status: d.status || 'Aktif', address: d.address || null };
+    const payload = {
+    member_id: d.member_id,
+    member_name: mem?.name || '',
+    no,
+    loan_number: no,
+    amount: amt,
+    principal: amt,
+    principal_amount: amt,
+    tenor: ten,
+    tenor_months: ten,
+    term_months: ten,
+    rate: rt,
+    interest_rate: rt,
+    status: 'Menunggu Persetujuan',
+    date: d.date,
+    purpose: d.purpose
+  };
   if (sb) {
     const { error } = await sb.from('members').insert([payload]);
     if (error) { toast('Gagal simpan anggota: ' + error.message); return false; }
@@ -677,38 +693,6 @@ async function insertWithSchemaFallback(tableName, payload, requiredCols = []) {
   }
   return res;
 }
-
-async function saveMember(e) {
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target));
-  const no = (db.settings.prefix || 'KBI') + '-' + String(db.members.length + 1).padStart(4, '0');
-  const joinedDate = d.joined || today();
-  const payload = {
-    no,
-    member_number: no,
-    name: d.name,
-    full_name: d.name,
-    nik: d.nik || null,
-    phone: d.phone || null,
-    email: d.email || null,
-    joined: joinedDate,
-    joined_at: joinedDate,
-    status: d.status || 'Aktif',
-    address: d.address || null
-  };
-
-  if (sb) {
-    const { error } = await insertWithSchemaFallback('members', payload, ['no']);
-    if (error) { toast('Gagal simpan anggota: ' + error.message); return false; }
-    await writeAudit('INSERT_MEMBER', no + ' - ' + d.name);
-    await loadProfileAndData(true);
-  } else {
-    db.members.unshift({ id: crypto.randomUUID(), ...payload });
-    saveLocal();
-  }
-  closeModal(); render(); toast('Anggota tersimpan'); return false;
-}
-
 async function saveSavings(e) {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
