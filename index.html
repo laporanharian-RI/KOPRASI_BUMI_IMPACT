@@ -185,7 +185,6 @@ td b{font-size:10.5px}
 .doc-table tbody tr:nth-child(even){background:#fafcfb}
 .doc-table tfoot td{background:#eef6f1;font-weight:800;color:#07543d;border-top:1.5px solid #07543d;border-bottom:1.5px solid #07543d}
 
-/* Formal 2-column signature table: always side-by-side in preview & print, aligned cleanly */
 .doc-sign-table{width:100%;border-collapse:collapse;margin-top:24px;table-layout:fixed;min-width:0}
 .doc-sign-table td{width:50%;border:0!important;padding:4px 12px;text-align:center;vertical-align:top;font-size:10px;color:#3f5148;line-height:1.5;white-space:normal;background:transparent!important}
 .doc-sign-role{min-height:32px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
@@ -483,6 +482,198 @@ async function insertWithSchemaFallback(tableName, payload, requiredCols = []) {
   return res;
 }
 
+async function deleteRecordFromTable(tableName, id, label) {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat menghapus berkas/data');
+    return false;
+  }
+  if (!confirm(`Hapus ${label} secara permanen?`)) return false;
+
+  if (sb) {
+    const { error } = await sb.from(tableName).delete().eq('id', id);
+    if (error) {
+      toast('Gagal menghapus dari database: ' + error.message);
+      return false;
+    }
+    await writeAudit('DELETE_' + tableName.toUpperCase(), label);
+    await loadProfileAndData(true);
+  } else {
+    const mapKey = {
+      members: 'members',
+      savings_transactions: 'savings',
+      loans: 'loans',
+      installment_payments: 'payments',
+      cash_transactions: 'cash',
+      approvals: 'approvals',
+      shu_distributions: 'shu',
+      profiles: 'users'
+    }[tableName];
+    if (mapKey && Array.isArray(db[mapKey])) {
+      db[mapKey] = db[mapKey].filter(x => String(x.id) !== String(id));
+    }
+    saveLocal();
+  }
+  render();
+  toast(`${label} berhasil dihapus`);
+  return true;
+}
+
+async function toggleMemberStatus(id, currentStatus) {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengubah status anggota');
+    return;
+  }
+  const nextStatus = currentStatus === 'Aktif' ? 'Nonaktif' : 'Aktif';
+  if (sb) {
+    const { error } = await sb.from('members').update({ status: nextStatus }).eq('id', id);
+    if (error) {
+      toast('Gagal ubah status anggota: ' + error.message);
+      return;
+    }
+    await writeAudit('UPDATE_MEMBER_STATUS', `${id} -> ${nextStatus}`);
+    await loadProfileAndData(true);
+  } else {
+    const m = db.members.find(x => String(x.id) === String(id));
+    if (m) m.status = nextStatus;
+    saveLocal();
+  }
+  render();
+  toast('Status anggota diubah menjadi ' + nextStatus);
+}
+
+async function deleteInactiveMember(id, name, status) {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat menghapus anggota');
+    return;
+  }
+  if (status === 'Aktif') {
+    toast('Ubah status anggota menjadi Nonaktif terlebih dahulu sebelum menghapus');
+    return;
+  }
+  await deleteRecordFromTable('members', id, `anggota nonaktif "${name}"`);
+}
+
+async function toggleStaffStatus(userId, currentStatus) {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengubah status karyawan/pengurus');
+    return;
+  }
+  const me = getActiveUser();
+  if (me && String(me.id) === String(userId)) {
+    toast('Tidak dapat menonaktifkan akun Anda sendiri yang sedang login');
+    return;
+  }
+  const nextStatus = (currentStatus || 'Aktif') === 'Aktif' ? 'Nonaktif' : 'Aktif';
+  if (sb) {
+    const { error } = await sb.from('profiles').update({ status: nextStatus }).eq('id', userId);
+    if (error) {
+      db.staffStatuses = db.staffStatuses || {};
+      db.staffStatuses[userId] = nextStatus;
+      saveLocal();
+      render();
+      toast('Status akun karyawan/pengurus diubah menjadi ' + nextStatus);
+      return;
+    }
+    await writeAudit('UPDATE_STAFF_STATUS', `${userId} -> ${nextStatus}`);
+    await loadProfileAndData(true);
+  } else {
+    const u = (db.users || []).find(x => String(x.id) === String(userId));
+    if (u) u.status = nextStatus;
+    db.staffStatuses = db.staffStatuses || {};
+    db.staffStatuses[userId] = nextStatus;
+    saveLocal();
+  }
+  render();
+  toast('Status karyawan/pengurus diubah menjadi ' + nextStatus);
+}
+
+async function deleteInactiveStaff(userId, fullName, status) {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat menghapus akun karyawan/pengurus');
+    return;
+  }
+  const me = getActiveUser();
+  if (me && String(me.id) === String(userId)) {
+    toast('Tidak dapat menghapus akun Anda sendiri yang sedang aktif');
+    return;
+  }
+  if ((status || 'Aktif') === 'Aktif') {
+    toast('Ubah status karyawan/pengurus menjadi Nonaktif terlebih dahulu sebelum menghapus');
+    return;
+  }
+  if (!confirm(`Hapus permanen akun karyawan/pengurus nonaktif "${fullName}"?`)) return;
+
+  if (sb) {
+    const { error } = await sb.from('profiles').delete().eq('id', userId);
+    if (error) {
+      toast('Gagal menghapus profil karyawan: ' + error.message);
+      return;
+    }
+    await writeAudit('DELETE_INACTIVE_STAFF', `${fullName} (${userId})`);
+    await loadProfileAndData(true);
+  }
+  db.users = (db.users || []).filter(x => String(x.id) !== String(userId));
+  db.localUsers = (db.localUsers || []).filter(x => String(x.id) !== String(userId));
+  if (db.staffStatuses) delete db.staffStatuses[userId];
+  saveLocal();
+  render();
+  toast(`Akun karyawan/pengurus nonaktif "${fullName}" berhasil dihapus`);
+}
+
+async function purgeAllRecords(scope = 'all') {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat menghapus semua berkas');
+    return;
+  }
+  const labels = {
+    all: 'SEMUA BERKAS & TRANSAKSI (Simpanan, Pinjaman, Angsuran, Kas, Approval, SHU) serta Anggota Nonaktif',
+    savings: 'SEMUA berkas Transaksi Simpanan',
+    loans: 'SEMUA berkas Pengajuan Pinjaman',
+    payments: 'SEMUA berkas Pembayaran Angsuran',
+    cash: 'SEMUA berkas Kas & Akuntansi',
+    approvals: 'SEMUA berkas Approval Center',
+    shu: 'SEMUA berkas Distribusi SHU',
+    inactive_members: 'SEMUA data Anggota Koperasi yang berstatus Nonaktif'
+  };
+  const desc = labels[scope] || labels.all;
+  if (!confirm(`PERINGATAN: Anda akan menghapus ${desc}. Tindakan ini tidak dapat dibatalkan. Lanjutkan?`)) return;
+
+  if (sb) {
+    const ops = [];
+    if (scope === 'all' || scope === 'payments') ops.push(sb.from('installment_payments').delete().not('id', 'is', null));
+    if (scope === 'all' || scope === 'approvals') ops.push(sb.from('approvals').delete().not('id', 'is', null));
+    if (scope === 'all' || scope === 'shu') ops.push(sb.from('shu_distributions').delete().not('id', 'is', null));
+    if (scope === 'all' || scope === 'savings') ops.push(sb.from('savings_transactions').delete().not('id', 'is', null));
+    if (scope === 'all' || scope === 'loans') ops.push(sb.from('loans').delete().not('id', 'is', null));
+    if (scope === 'all' || scope === 'cash') ops.push(sb.from('cash_transactions').delete().not('id', 'is', null));
+    if (scope === 'all' || scope === 'inactive_members') ops.push(sb.from('members').delete().eq('status', 'Nonaktif'));
+
+    const results = await Promise.all(ops);
+    const firstErr = results.find(r => r && r.error)?.error;
+    if (firstErr) {
+      toast('Sebagian berkas gagal dihapus: ' + firstErr.message);
+      await loadProfileAndData(true);
+      render();
+      return;
+    }
+    await writeAudit('PURGE_RECORDS', scope);
+    await loadProfileAndData(true);
+  } else {
+    if (scope === 'all' || scope === 'payments') db.payments = [];
+    if (scope === 'all' || scope === 'approvals') db.approvals = [];
+    if (scope === 'all' || scope === 'shu') db.shu = [];
+    if (scope === 'all' || scope === 'savings') db.savings = [];
+    if (scope === 'all' || scope === 'loans') db.loans = [];
+    if (scope === 'all' || scope === 'cash') db.cash = [];
+    if (scope === 'all' || scope === 'inactive_members') {
+      db.members = (db.members || []).filter(m => (m.status || 'Aktif') === 'Aktif');
+    }
+    saveLocal();
+  }
+  render();
+  toast('Berkas berhasil dibersihkan');
+}
+
 function initSupabaseClient() {
   if (window.supabase && sbConfig.url && sbConfig.key && sbConfig.url.startsWith('http')) {
     try {
@@ -623,7 +814,7 @@ async function loadProfileAndData(silent = true) {
     sb.from('cash_transactions').select('*').order('created_at', { ascending: false }),
     sb.from('approvals').select('*').order('created_at', { ascending: false }),
     sb.from('cooperative_settings').select('*').eq('id', 1).maybeSingle(),
-    sb.from('profiles').select('id, full_name, role, member_no'),
+    sb.from('profiles').select('*'),
     sb.from('shu_distributions').select('*').order('created_at', { ascending: false })
   ]);
 
@@ -1072,10 +1263,41 @@ function dashboard() {
 
 function members() {
   title('Manajemen Anggota');
-  return `<div class="section-head"><div><h2>Manajemen Anggota</h2><p>Tabel <code>public.members</code></p></div><div class="actions"><button class="btn" onclick="exportCSV('members')">⇩ CSV</button><button class="btn primary" onclick="memberForm()">＋ Tambah Anggota</button></div></div>
-  <div class="panel">${table(['No','Nama','NIK','Kontak','Bergabung','Status'], db.members.map(m => [
-    `<b>${m.no}</b>`, `<b>${m.name}</b><span class="sub">${m.address||'-'}</span>`, m.nik||'-', `${m.phone||'-'}<span class="sub">${m.email||''}</span>`, m.joined, badge(m.status)
-  ]))}</div>`;
+  const admin = isSuperAdmin();
+  const inactiveCount = (db.members || []).filter(m => m.status === 'Nonaktif').length;
+  const headers = admin
+    ? ['No','Nama','NIK','Kontak','Bergabung','Status','Aksi Admin']
+    : ['No','Nama','NIK','Kontak','Bergabung','Status'];
+  return `<div class="section-head">
+    <div><h2>Manajemen Anggota</h2><p>Tabel <code>public.members</code>${admin ? ' · Admin dapat menonaktifkan & menghapus anggota nonaktif' : ''}</p></div>
+    <div class="actions">
+      ${admin && inactiveCount ? `<button class="btn danger" onclick="purgeAllRecords('inactive_members')">🗑 Hapus Semua Nonaktif (${inactiveCount})</button>` : ''}
+      <button class="btn" onclick="exportCSV('members')">⇩ CSV</button>
+      <button class="btn primary" onclick="memberForm()">＋ Tambah Anggota</button>
+    </div>
+  </div>
+  <div class="panel">${table(headers, db.members.map(m => {
+    const st = m.status || 'Aktif';
+    const baseCols = [
+      `<b>${m.no}</b>`,
+      `<b>${m.name}</b><span class="sub">${m.address||'-'}</span>`,
+      m.nik||'-',
+      `${m.phone||'-'}<span class="sub">${m.email||''}</span>`,
+      m.joined,
+      badge(st)
+    ];
+    if (!admin) return baseCols;
+    const safeName = String(m.name || '').replace(/'/g, "\\'");
+    const actionBtns = st === 'Nonaktif'
+      ? `<div class="actions">
+          <button type="button" class="tiny" onclick="toggleMemberStatus('${m.id}','${st}')">Aktifkan</button>
+          <button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteInactiveMember('${m.id}','${safeName}','${st}')">Hapus</button>
+        </div>`
+      : `<div class="actions">
+          <button type="button" class="tiny" onclick="toggleMemberStatus('${m.id}','${st}')">Nonaktifkan</button>
+        </div>`;
+    return [...baseCols, actionBtns];
+  }))}</div>`;
 }
 function memberForm() {
   openModal('Tambah Anggota', `<form action="javascript:void(0)" onsubmit="return saveMember(event)"><div class="form-grid">${field('Nama lengkap','name','','text',true)}${field('NIK','nik')}${field('Telepon','phone')}${field('Email','email','','email')}${field('Tanggal gabung','joined',today(),'date')}${field('Status','status','Aktif','select',false,['Aktif','Nonaktif'])}${field('Alamat','address','','text',false,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
@@ -1112,8 +1334,16 @@ async function saveMember(e) {
 
 function savings() {
   title('Simpanan');
-  return `<div class="section-head"><div><h2>Simpanan</h2><p>Tabel <code>public.savings_transactions</code></p></div><div class="actions"><button class="btn" onclick="exportCSV('savings')">⇩ CSV</button><button class="btn primary" onclick="savingsForm()">＋ Catat Simpanan</button></div></div>
-  <div class="panel">${table(['No','Anggota','Jenis','Tipe','Tanggal','Nominal','Status'], db.savings.map(x => [x.no, `<b>${x.member}</b>`, x.kind, x.type, x.date, money(x.amount), badge(x.status)]))}</div>`;
+  const admin = isSuperAdmin();
+  const headers = admin
+    ? ['No','Anggota','Jenis','Tipe','Tanggal','Nominal','Status','Aksi']
+    : ['No','Anggota','Jenis','Tipe','Tanggal','Nominal','Status'];
+  return `<div class="section-head"><div><h2>Simpanan</h2><p>Tabel <code>public.savings_transactions</code></p></div><div class="actions">${admin && db.savings.length ? `<button class="btn danger" onclick="purgeAllRecords('savings')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportCSV('savings')">⇩ CSV</button><button class="btn primary" onclick="savingsForm()">＋ Catat Simpanan</button></div></div>
+  <div class="panel">${table(headers, db.savings.map(x => {
+    const row = [x.no, `<b>${x.member}</b>`, x.kind, x.type, x.date, money(x.amount), badge(x.status)];
+    if (!admin) return row;
+    return [...row, `<button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteRecordFromTable('savings_transactions','${x.id}','berkas simpanan ${x.no}')">Hapus</button>`];
+  }))}</div>`;
 }
 function savingsForm() {
   const opts = db.members.map(m => `<option value="${m.id}">${m.no} - ${m.name}</option>`).join('');
@@ -1152,13 +1382,20 @@ async function saveSavings(e) {
 function loans() {
   title('Pinjaman');
   const isKetua = canApprove();
-  return `<div class="section-head"><div><h2>Pinjaman</h2><p>Tabel <code>public.loans</code> · Approval pinjaman khusus role <b>Ketua</b></p></div><button class="btn primary" onclick="loanForm()">＋ Ajukan Pinjaman</button></div>
-  <div class="panel">${table(['No','Anggota','Nominal','Tenor','Jasa','Tanggal','Status','Aksi Approval'], db.loans.map(l => [
-    l.no, `<b>${l.member}</b><span class="sub">${l.purpose||''}</span>`, money(l.amount), l.tenor+' bln', l.rate+'%', l.date, badge(l.status),
-    (l.status === 'Menunggu Persetujuan' && isKetua)
+  const admin = isSuperAdmin();
+  return `<div class="section-head"><div><h2>Pinjaman</h2><p>Tabel <code>public.loans</code> · Approval pinjaman khusus role <b>Ketua</b></p></div><div class="actions">${admin && db.loans.length ? `<button class="btn danger" onclick="purgeAllRecords('loans')">🗑 Hapus Semua</button>` : ''}<button class="btn primary" onclick="loanForm()">＋ Ajukan Pinjaman</button></div></div>
+  <div class="panel">${table(['No','Anggota','Nominal','Tenor','Jasa','Tanggal','Status','Aksi'], db.loans.map(l => {
+    const approvalAction = (l.status === 'Menunggu Persetujuan' && isKetua)
       ? `<button class="tiny" onclick="decideLoan('${l.id}','${l.no}','Disetujui')">Setujui</button> <button class="tiny" onclick="decideLoan('${l.id}','${l.no}','Ditolak')">Tolak</button>`
-      : (l.status === 'Menunggu Persetujuan' ? '<span class="sub">Menunggu Ketua</span>' : '—')
-  ]))}</div>`;
+      : (l.status === 'Menunggu Persetujuan' ? '<span class="sub">Menunggu Ketua</span>' : '');
+    const delAction = admin
+      ? `<button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteRecordFromTable('loans','${l.id}','berkas pinjaman ${l.no}')">Hapus</button>`
+      : '';
+    return [
+      l.no, `<b>${l.member}</b><span class="sub">${l.purpose||''}</span>`, money(l.amount), l.tenor+' bln', l.rate+'%', l.date, badge(l.status),
+      `<div class="actions">${approvalAction}${delAction || (!approvalAction ? '—' : '')}</div>`
+    ];
+  }))}</div>`;
 }
 function loanForm() {
   const opts = db.members.map(m => `<option value="${m.id}">${m.no} - ${m.name}</option>`).join('');
@@ -1252,7 +1489,8 @@ async function decideLoanByRef(refNo, status) {
 
 function installments() {
   title('Pembayaran Angsuran');
-  return `<div class="section-head"><div><h2>Pembayaran Angsuran</h2><p>Tabel <code>public.installment_payments</code> · Klik <b>Masuk Kas</b> untuk mencatat ke kas</p></div><button class="btn primary" onclick="paymentForm()">＋ Catat Angsuran</button></div>
+  const admin = isSuperAdmin();
+  return `<div class="section-head"><div><h2>Pembayaran Angsuran</h2><p>Tabel <code>public.installment_payments</code> · Klik <b>Masuk Kas</b> untuk mencatat ke kas</p></div><div class="actions">${admin && db.payments.length ? `<button class="btn danger" onclick="purgeAllRecords('payments')">🗑 Hapus Semua</button>` : ''}<button class="btn primary" onclick="paymentForm()">＋ Catat Angsuran</button></div></div>
   <div class="panel">${table(
     ['No','Anggota','Pinjaman','Tanggal','Nominal','Status','Aksi'],
     db.payments.map((p, idx) => {
@@ -1262,6 +1500,7 @@ function installments() {
       const loanNo = p.loan || p.loan_no || '-';
       const payDate = p.date || p.payment_date || today();
       const encoded = encodeURIComponent(JSON.stringify({ payNo, memberName, loanNo, amt, payDate }));
+      const delBtn = admin ? `<button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteRecordFromTable('installment_payments','${p.id}','berkas angsuran ${payNo}')">Hapus</button>` : '';
       return [
         payNo,
         memberName,
@@ -1269,7 +1508,7 @@ function installments() {
         payDate,
         money(amt),
         badge(p.status || 'Terverifikasi'),
-        `<button type="button" class="tiny" onclick="syncPaymentToCash('${encoded}')">Masuk Kas</button>`
+        `<div class="actions"><button type="button" class="tiny" onclick="syncPaymentToCash('${encoded}')">Masuk Kas</button>${delBtn}</div>`
       ];
     })
   )}</div>`;
@@ -1403,8 +1642,16 @@ async function savePayment(e) {
 
 function cash() {
   title('Kas & Akuntansi');
-  return `<div class="section-head"><div><h2>Kas & Akuntansi</h2><p>Tabel <code>public.cash_transactions</code></p></div><button class="btn primary" onclick="cashForm()">＋ Catat Kas</button></div>
-  <div class="panel">${table(['No','Tanggal','Arah','Kategori','Keterangan','Nominal'], db.cash.map(c => [c.no, c.date, badge(c.direction), c.category, c.description, money(c.amount)]))}</div>`;
+  const admin = isSuperAdmin();
+  const headers = admin
+    ? ['No','Tanggal','Arah','Kategori','Keterangan','Nominal','Aksi']
+    : ['No','Tanggal','Arah','Kategori','Keterangan','Nominal'];
+  return `<div class="section-head"><div><h2>Kas & Akuntansi</h2><p>Tabel <code>public.cash_transactions</code></p></div><div class="actions">${admin && db.cash.length ? `<button class="btn danger" onclick="purgeAllRecords('cash')">🗑 Hapus Semua</button>` : ''}<button class="btn primary" onclick="cashForm()">＋ Catat Kas</button></div></div>
+  <div class="panel">${table(headers, db.cash.map(c => {
+    const row = [c.no, c.date, badge(c.direction), c.category, c.description, money(c.amount)];
+    if (!admin) return row;
+    return [...row, `<button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteRecordFromTable('cash_transactions','${c.id}','berkas kas ${c.no}')">Hapus</button>`];
+  }))}</div>`;
 }
 function cashForm() {
   openModal('Catat Kas', `<form action="javascript:void(0)" onsubmit="return saveCash(event)"><div class="form-grid">${field('Tanggal','date',today(),'date',true)}${field('Arah','direction','Masuk','select',true,['Masuk','Keluar'])}${field('Kategori','category','Operasional','text',true)}${field('Nominal (Rp)','amount','','number',true)}${field('Keterangan','description','','text',true,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
@@ -1442,22 +1689,29 @@ async function saveCash(e) {
 function approvals() {
   title('Approval Center');
   const isKetua = canApprove();
+  const admin = isSuperAdmin();
   const list = db.approvals || [];
   const waitCount = list.filter(a => (a.status || 'Menunggu') === 'Menunggu').length;
   const okCount = list.filter(a => a.status === 'Disetujui').length;
   const rejCount = list.filter(a => a.status === 'Ditolak').length;
-  return `<div class="section-head"><div><h2>Approval Center</h2><p>Tabel <code>public.approvals</code> · Persetujuan pinjaman hanya oleh <b>Ketua</b></p></div></div>
+  return `<div class="section-head"><div><h2>Approval Center</h2><p>Tabel <code>public.approvals</code> · Persetujuan pinjaman hanya oleh <b>Ketua</b></p></div>${admin && list.length ? `<button class="btn danger" onclick="purgeAllRecords('approvals')">🗑 Hapus Semua Log</button>` : ''}</div>
   <div class="subcards">
     <div class="mini-card"><small>MENUNGGU APPROVAL KETUA</small><b>${waitCount} pengajuan</b></div>
     <div class="mini-card"><small>DISETUJUI KETUA</small><b>${okCount} pengajuan</b></div>
     <div class="mini-card"><small>DITOLAK KETUA</small><b>${rejCount} pengajuan</b></div>
   </div>
-  <div class="panel">${table(['Jenis','Ref','Pemohon','Nominal','Tanggal','Status','Aksi'], list.map(a => [
-    a.type, a.ref, a.member, money(a.amount), a.date, badge(a.status),
-    (a.status === 'Menunggu' && isKetua)
+  <div class="panel">${table(['Jenis','Ref','Pemohon','Nominal','Tanggal','Status','Aksi'], list.map(a => {
+    const ketuaAct = (a.status === 'Menunggu' && isKetua)
       ? `<button class="tiny" onclick="decideLoanByRef('${a.ref}','Disetujui')">Setujui</button> <button class="tiny" onclick="decideLoanByRef('${a.ref}','Ditolak')">Tolak</button>`
-      : (a.status === 'Menunggu' ? '<span class="sub">Khusus Ketua</span>' : '—')
-  ]))}</div>`;
+      : (a.status === 'Menunggu' ? '<span class="sub">Khusus Ketua</span>' : '');
+    const delAct = (admin && !String(a.id).startsWith('loan-ref-'))
+      ? `<button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteRecordFromTable('approvals','${a.id}','log approval ${a.ref}')">Hapus</button>`
+      : '';
+    return [
+      a.type, a.ref, a.member, money(a.amount), a.date, badge(a.status),
+      `<div class="actions">${ketuaAct}${delAct || (!ketuaAct ? '—' : '')}</div>`
+    ];
+  }))}</div>`;
 }
 
 function shu() {
@@ -1469,7 +1723,8 @@ function shu() {
   const yearLabel = latest ? (latest.year ?? latest.period_year ?? latest.fiscal_year ?? (db.settings.fiscal || '2025')) : (db.settings.fiscal || '2025');
   const pctLabel = latest ? `${latest.capPct ?? latest.capital_pct ?? 0}% Modal · ${latest.busPct ?? latest.business_pct ?? 0}% Usaha` : 'Belum ada simulasi';
 
-  return `<div class="section-head"><div><h2>Dashboard &amp; Manajemen SHU</h2><p>Ringkasan alokasi &amp; distribusi <code>public.shu_distributions</code></p></div><div class="actions"><button class="btn" onclick="exportCSV('shu')">⇩ CSV</button><button class="btn primary" onclick="shuForm()">＋ Hitung &amp; Simpan SHU</button></div></div>
+  const admin = isSuperAdmin();
+  return `<div class="section-head"><div><h2>Dashboard &amp; Manajemen SHU</h2><p>Ringkasan alokasi &amp; distribusi <code>public.shu_distributions</code></p></div><div class="actions">${admin && list.length ? `<button class="btn danger" onclick="purgeAllRecords('shu')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportCSV('shu')">⇩ CSV</button><button class="btn primary" onclick="shuForm()">＋ Hitung &amp; Simpan SHU</button></div></div>
   <div class="subcards">
     <div class="mini-card">
       <small>TOTAL SHU (TAHUN ${yearLabel})</small>
@@ -1495,14 +1750,20 @@ function shu() {
       </div>
     </div>
     ${table(
-      ['Anggota', 'Tahun Buku', 'Total SHU', 'Jasa Modal / Usaha', 'Bagian SHU Diterima'],
-      list.map(x => [
-        `<b>${x.member || x.member_name || '-'}</b>`,
-        x.year ?? x.period_year ?? x.fiscal_year ?? '-',
-        money(x.total ?? x.total_shu ?? 0),
-        `${x.capPct ?? x.capital_pct ?? 0}% / ${x.busPct ?? x.business_pct ?? 0}%`,
-        `<b>${money(x.amount ?? 0)}</b>`
-      ])
+      admin
+        ? ['Anggota', 'Tahun Buku', 'Total SHU', 'Jasa Modal / Usaha', 'Bagian SHU Diterima', 'Aksi']
+        : ['Anggota', 'Tahun Buku', 'Total SHU', 'Jasa Modal / Usaha', 'Bagian SHU Diterima'],
+      list.map(x => {
+        const row = [
+          `<b>${x.member || x.member_name || '-'}</b>`,
+          x.year ?? x.period_year ?? x.fiscal_year ?? '-',
+          money(x.total ?? x.total_shu ?? 0),
+          `${x.capPct ?? x.capital_pct ?? 0}% / ${x.busPct ?? x.business_pct ?? 0}%`,
+          `<b>${money(x.amount ?? 0)}</b>`
+        ];
+        if (!admin) return row;
+        return [...row, `<button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteRecordFromTable('shu_distributions','${x.id}','data SHU ${x.member || ''}')">Hapus</button>`];
+      })
     )}
   </div>`;
 }
@@ -2053,11 +2314,57 @@ function settings() {
   title('Pengaturan');
   const u = getActiveUser();
   const superAdmin = isSuperAdmin();
+  const allStaffUsers = (db.users && db.users.length) ? db.users : (db.localUsers || []);
+  const staffTableHTML = allStaffUsers.length ? table(
+    ['Nama Karyawan / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status', 'Aksi Admin'],
+    allStaffUsers.map(usr => {
+      const st = usr.status || (db.staffStatuses && db.staffStatuses[usr.id]) || 'Aktif';
+      const isSelf = u && String(u.id) === String(usr.id);
+      const safeFullName = String(usr.full_name || usr.email || 'Akun').replace(/'/g, "\\'");
+      const act = isSelf
+        ? '<span class="sub">Akun Sedang Login</span>'
+        : (st === 'Nonaktif'
+          ? `<div class="actions">
+              <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">Aktifkan</button>
+              <button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteInactiveStaff('${usr.id}','${safeFullName}','${st}')">Hapus</button>
+            </div>`
+          : `<div class="actions">
+              <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">Nonaktifkan</button>
+            </div>`);
+      return [
+        `<b>${usr.full_name || '-'}</b>`,
+        usr.role || 'Anggota',
+        `${usr.member_no || '-'}<span class="sub">${usr.email || ''}</span>`,
+        badge(st),
+        act
+      ];
+    })
+  ) : '<div class="empty">Belum ada akun karyawan/pengurus terdaftar.</div>';
+
   const createUserCard = superAdmin ? `
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
-        <div><h3>Manajemen Akun Pengguna</h3><p>Buat akun baru (Edge Function <code>Create-user</code> saat terhubung Supabase).</p></div>
+        <div><h3>Manajemen Akun Karyawan &amp; Pengurus Koperasi</h3><p>Buat akun baru, nonaktifkan karyawan/pengurus yang tidak aktif, dan hapus akun nonaktif.</p></div>
         <button type="button" class="btn primary" onclick="openCreateUserModal()">＋ Buat Akun Baru</button>
+      </div>
+      ${staffTableHTML}
+    </div>
+
+    <div class="panel" style="margin-bottom:14px;border-color:#f0d6d7;background:#fffafa">
+      <div class="panel-head">
+        <div>
+          <h3 style="color:#b83b42">Manajemen Penghapusan Berkas &amp; Data Nonaktif (Admin)</h3>
+          <p>Hapus semua berkas transaksi yang sudah dimasukkan atau bersihkan data anggota yang sudah tidak aktif.</p>
+        </div>
+        <button type="button" class="btn danger" onclick="purgeAllRecords('all')">🗑 Hapus Semua Berkas &amp; Anggota Nonaktif</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn danger" onclick="purgeAllRecords('inactive_members')">Hapus Anggota Nonaktif (${(db.members||[]).filter(m=>m.status==='Nonaktif').length})</button>
+        <button type="button" class="btn" onclick="purgeAllRecords('savings')">Hapus Berkas Simpanan (${(db.savings||[]).length})</button>
+        <button type="button" class="btn" onclick="purgeAllRecords('loans')">Hapus Berkas Pinjaman (${(db.loans||[]).length})</button>
+        <button type="button" class="btn" onclick="purgeAllRecords('payments')">Hapus Berkas Angsuran (${(db.payments||[]).length})</button>
+        <button type="button" class="btn" onclick="purgeAllRecords('cash')">Hapus Berkas Kas (${(db.cash||[]).length})</button>
+        <button type="button" class="btn" onclick="purgeAllRecords('shu')">Hapus Berkas SHU (${(db.shu||[]).length})</button>
       </div>
     </div>
   ` : '';
