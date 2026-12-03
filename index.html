@@ -1032,18 +1032,48 @@ async function syncPaymentToCash(encodedPayload) {
 }
 
 
+function paymentForm() {
+  const loanOpts = db.loans.length
+    ? db.loans.map(l => `<option value="${l.id}">${l.no || '-'} - ${l.member || '-'}</option>`).join('')
+    : '<option value="">-- Belum ada pinjaman (opsional) --</option>';
+
+  openModal('Catat Pembayaran Angsuran', `
+    <form action="javascript:void(0)" onsubmit="return savePayment(event)">
+      <div class="form-grid">
+        <div class="field full">
+          <label>Pinjaman</label>
+          <select name="loan_id">${loanOpts}</select>
+        </div>
+        ${field('Nominal (Rp)', 'amount', '', 'number', true)}
+        ${field('Tanggal', 'date', today(), 'date', true)}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn primary">Simpan</button>
+      </div>
+    </form>
+  `);
+}
+
 async function savePayment(e) {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
+  const amt = Number(d.amount || 0);
+  if (!amt || amt <= 0) {
+    toast('Nominal angsuran harus lebih dari 0');
+    return false;
+  }
+
   const ln = db.loans.find(l => String(l.id) === String(d.loan_id));
   const no = 'BYR-' + String(db.payments.length + 1).padStart(4, '0');
-  const amt = Number(d.amount);
   const payDate = d.date || today();
+  const validLoanId = d.loan_id && String(d.loan_id).trim() !== '' ? d.loan_id : null;
+
   const payload = {
-    loan_id: d.loan_id,
+    loan_id: validLoanId,
     member_id: ln?.member_id || null,
-    member_name: ln?.member || '',
-    loan_no: ln?.no || '',
+    member_name: ln?.member || ln?.member_name || '',
+    loan_no: ln?.no || ln?.loan_number || '',
     no,
     payment_number: no,
     amount: amt,
@@ -1052,37 +1082,30 @@ async function savePayment(e) {
     payment_date: payDate,
     status: 'Terverifikasi'
   };
+
   if (sb) {
-    const { error } = await insertWithSchemaFallback('installment_payments', payload, ['loan_id']);
-    if (error) { toast('Gagal simpan angsuran: ' + error.message); return false; }
-    await insertWithSchemaFallback('cash_transactions', {
-      no: 'KAS-' + String(db.cash.length + 1).padStart(4, '0'),
-      transaction_no: 'KAS-' + String(db.cash.length + 1).padStart(4, '0'),
-      date: payDate,
-      transaction_date: payDate,
-      direction: 'Masuk',
-      type: 'Masuk',
-      transaction_type: 'Masuk',
-      category: 'Angsuran Pinjaman',
-      description: `Angsuran ${no} (${ln?.no || '-'}) - ${ln?.member || '-'}`,
-      amount: amt
-    }, ['amount']);
+    const { error } = await insertWithSchemaFallback('installment_payments', payload, []);
+    if (error) {
+      toast('Gagal simpan angsuran: ' + error.message);
+      return false;
+    }
     await loadProfileAndData(true);
   } else {
-    db.payments.unshift({ id: crypto.randomUUID(), ...payload, member: payload.member_name, loan: payload.loan_no });
-    db.cash.unshift({
+    db.payments.unshift({
       id: crypto.randomUUID(),
-      no: 'KAS-' + String(db.cash.length + 1).padStart(4, '0'),
-      date: payDate,
-      direction: 'Masuk',
-      category: 'Angsuran Pinjaman',
-      description: `Angsuran ${no} (${ln?.no || '-'}) - ${ln?.member || '-'}`,
-      amount: amt
+      ...payload,
+      member: payload.member_name || '-',
+      loan: payload.loan_no || '-'
     });
     saveLocal();
   }
-  closeModal(); render(); toast('Angsuran terverifikasi & masuk ke kas'); return false;
+
+  closeModal();
+  render();
+  toast('Angsuran tersimpan');
+  return false;
 }
+
 
 
 function cash() {
