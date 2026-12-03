@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laporan Pembayaran — KOPERASI BUMI I</title>
+  <title>KOPERASI BUMI I — Sistem Manajemen Koperasi</title>
   <style>
     :root {
-      --bg: #f4f7f5;
+      --bg: #f3f7f4;
       --surface: #ffffff;
       --surface-soft: #f8faf9;
       --primary: #15803d;
@@ -16,85 +16,104 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --success-bg: #dcfce7;
-      --success-text: #166534;
-      --neutral-bg: #f1f5f9;
-      --neutral-text: #475569;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
       --radius: 14px;
-      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-      background: linear-gradient(180deg, #eaf4ee 0%, var(--bg) 220px);
+      background: linear-gradient(180deg, #e3f1e8 0%, var(--bg) 240px);
       color: var(--text);
       line-height: 1.45;
-      padding: 16px;
+      min-height: 100vh;
     }
 
-    .app-container {
-      max-width: 1120px;
-      margin: 0 auto;
+    .hidden { display: none !important; }
+
+    /* Login View */
+    .login-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
     }
 
-    /* Header */
-    .topbar {
+    .login-card {
+      width: 100%;
+      max-width: 420px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
+      border-radius: 18px;
+      padding: 24px;
       box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 16px;
     }
 
-    .brand {
+    .brand-row {
       display: flex;
       align-items: center;
       gap: 12px;
+      margin-bottom: 18px;
     }
 
-    .brand-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+    .logo-emblem {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
       background: linear-gradient(135deg, var(--primary), var(--accent));
       color: #fff;
       display: grid;
       place-items: center;
-      font-weight: 700;
-      font-size: 16px;
       flex-shrink: 0;
     }
 
-    .brand-title {
-      font-size: 18px;
-      font-weight: 700;
+    .brand-name { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-desc { font-size: 12.5px; color: var(--muted); }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13.5px;
+      background: var(--surface);
       color: var(--text);
     }
 
-    .brand-sub {
-      font-size: 13px;
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 44px; }
+    .pw-toggle {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
       color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 6px;
+      cursor: pointer;
     }
 
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    button, .btn-label {
+    button {
       appearance: none;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -106,30 +125,80 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      transition: all 0.15s ease;
+      transition: 0.15s ease;
     }
 
-    button:hover, .btn-label:hover {
-      background: var(--surface-soft);
-      border-color: #cbd5e1;
+    button:hover { background: var(--surface-soft); border-color: #cbd5e1; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .w-full { width: 100%; }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .alert-err { background: var(--danger-bg); color: var(--danger); }
+    .alert-ok { background: var(--primary-light); color: var(--primary-dark); }
+
+    /* Main App Layout */
+    .app-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
     }
 
-    .btn-primary {
+    .header-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .role-badge {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .nav-btn.active {
       background: var(--primary);
       border-color: var(--primary);
       color: #fff;
     }
 
-    .btn-primary:hover {
-      background: var(--primary-dark);
-      border-color: var(--primary-dark);
-    }
-
-    /* KPI Summary */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
     }
@@ -143,499 +212,903 @@
     }
 
     .kpi-label {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.4px;
       margin-bottom: 6px;
     }
 
-    .kpi-value {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text);
+    .kpi-val { font-size: 20px; font-weight: 800; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
     }
 
-    .kpi-note {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    /* Filter & Table Card */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
       overflow: hidden;
+      margin-bottom: 16px;
     }
 
-    .toolbar {
+    .card-head {
       padding: 14px 18px;
       border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: var(--surface-soft);
     }
 
-    .search-box {
-      flex: 1 1 240px;
-      max-width: 380px;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 13px;
-      background: var(--surface);
-      color: var(--text);
-    }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .card-body { padding: 16px 18px; }
 
-    .search-box:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-
-    .meta-info {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 760px;
-      font-size: 13.5px;
-    }
-
-    thead th {
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 13px; }
+    th {
       background: #f1f5f9;
       color: #334155;
       font-weight: 700;
       text-align: left;
-      padding: 12px 14px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-
-    thead th.num, tbody td.num {
-      text-align: right;
-    }
-
-    thead th.center, tbody td.center {
-      text-align: center;
-    }
-
-    tbody td {
-      padding: 12px 14px;
+    td {
+      padding: 11px 12px;
       border-bottom: 1px solid #f1f5f9;
       vertical-align: middle;
       white-space: nowrap;
     }
+    th.num, td.num { text-align: right; }
+    th.center, td.center { text-align: center; }
 
-    tbody tr:hover {
-      background: #f8fafc;
-    }
-
-    tfoot td {
-      padding: 13px 14px;
-      background: #f8fafc;
-      font-weight: 700;
-      border-top: 2px solid var(--border);
-      white-space: nowrap;
-    }
-
-    .code-pill {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      background: #f1f5f9;
-      padding: 3px 7px;
-      border-radius: 6px;
-      color: #1e293b;
-    }
-
-    .status-badge {
+    .badge {
       display: inline-block;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .status-verified {
-      background: var(--success-bg);
-      color: var(--success-text);
-    }
-
-    .status-other {
-      background: var(--neutral-bg);
-      color: var(--neutral-text);
-    }
-
-    /* Mobile Card View Option */
-    .mobile-cards {
-      display: none;
-      padding: 12px;
-      gap: 10px;
-    }
-
-    .tx-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      background: var(--surface);
-    }
-
-    .tx-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .tx-nominal {
-      font-size: 16px;
+      font-size: 11.5px;
       font-weight: 700;
-      color: var(--primary-dark);
     }
-
-    .tx-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    .tx-grid strong {
-      display: block;
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    @media (max-width: 640px) {
-      body {
-        padding: 10px;
-      }
-      .table-wrap {
-        display: none;
-      }
-      .mobile-cards {
-        display: grid;
-      }
-    }
+    .b-ok { background: var(--primary-light); color: var(--primary-dark); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .b-err { background: var(--danger-bg); color: var(--danger); }
 
     @media print {
-      body {
-        background: #fff;
-        padding: 0;
-      }
-      .actions, .toolbar .search-box, input[type="file"] {
-        display: none !important;
-      }
-      .card, .kpi-card, .topbar {
-        box-shadow: none;
-        border-color: #cbd5e1;
-      }
-      .table-wrap {
-        display: block !important;
-      }
-      .mobile-cards {
-        display: none !important;
-      }
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .card, .kpi-card, .header-bar { box-shadow: none; }
     }
   </style>
 </head>
 <body>
-  <div class="app-container">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-badge">KBI</div>
+
+  <!-- HALAMAN LOGIN -->
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="logo-emblem" aria-hidden="true">
+          <!-- Emblem Daun Hijau & Bumi -->
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3c2.5 3 2.5 15 0 18"></path>
+            <path d="M4 12h16"></path>
+            <path d="M15 7c3 0 4 2 3 5-2 1-4 0-5-2"></path>
+          </svg>
+        </div>
         <div>
-          <div class="brand-title">KOPERASI BUMI I</div>
-          <div class="brand-sub">Laporan Pembayaran Angsuran / Transaksi</div>
+          <div class="brand-name">KOPERASI BUMI I</div>
+          <div class="brand-desc">Portal Manajemen Simpanan, Pinjaman &amp; Laporan</div>
         </div>
       </div>
 
-      <div class="actions">
-        <label class="btn-label" for="csvFileInput">
-          Import CSV
-          <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden />
-        </label>
-        <button type="button" onclick="exportCleanCsv()">Export CSV Rapi</button>
-        <button type="button" class="btn-primary" onclick="window.print()">Cetak / PDF</button>
+      <div id="loginAlert" class="alert alert-err hidden"></div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginUser">Username atau USER ID</label>
+          <input id="loginUser" type="text" placeholder="Contoh: KBI-0001 atau username" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="loginPass">Password</label>
+          <div class="pw-wrap">
+            <input id="loginPass" type="password" placeholder="Masukkan password" autocomplete="current-password" required />
+            <button type="button" class="pw-toggle" onclick="togglePass('loginPass', this)">Lihat</button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary w-full">Masuk ke Sistem</button>
+      </form>
+
+      <div id="bootstrapArea" class="hidden" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          Belum ada akun terdaftar. Buat akun <strong>Super Admin</strong> pertama untuk memulai:
+        </p>
+        <button type="button" class="w-full" onclick="openBootstrapModal()">+ Buat Akun Super Admin Awal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL / FORM BUAT SUPER ADMIN AWAL -->
+  <section id="bootstrapView" class="login-shell hidden">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="logo-emblem">KBI</div>
+        <div>
+          <div class="brand-name">Inisialisasi Super Admin</div>
+          <div class="brand-desc">KOPERASI BUMI I</div>
+        </div>
+      </div>
+      <form id="bootstrapForm">
+        <div class="field">
+          <label for="bootUserId">USER ID</label>
+          <input id="bootUserId" type="text" placeholder="Contoh: KBI-0001" required />
+        </div>
+        <div class="field">
+          <label for="bootNama">Nama Lengkap</label>
+          <input id="bootNama" type="text" placeholder="Nama Super Admin" required />
+        </div>
+        <div class="field">
+          <label for="bootUsername">Username Login</label>
+          <input id="bootUsername" type="text" placeholder="Username unik" required />
+        </div>
+        <div class="field">
+          <label for="bootPassword">Password</label>
+          <input id="bootPassword" type="password" placeholder="Minimal 6 karakter" minlength="6" required />
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="closeBootstrapModal()">Kembali</button>
+          <button type="submit" class="btn-primary" style="flex:1;">Simpan Super Admin</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="appView" class="app-shell hidden">
+    <header class="header-bar">
+      <div class="brand-row" style="margin-bottom:0;">
+        <div class="logo-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3c2.5 3 2.5 15 0 18"></path>
+            <path d="M4 12h16"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">KOPERASI BUMI I</div>
+          <div class="brand-desc" id="headerSub">Dashboard Operasional Koperasi</div>
+        </div>
+      </div>
+
+      <div class="user-pill no-print">
+        <div>
+          <strong id="currentUserName">-</strong>
+          <span id="currentUserId" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+        <span id="currentUserRole" class="role-badge">-</span>
+        <button type="button" class="btn-sm" onclick="logout()">Keluar</button>
       </div>
     </header>
 
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Total Nominal</div>
-        <div class="kpi-value" id="kpiTotalNominal">Rp 0</div>
-        <div class="kpi-note" id="kpiCountNote">0 transaksi tercatat</div>
+    <nav class="nav-tabs no-print" id="navTabs">
+      <button type="button" class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+      <button type="button" class="nav-btn" data-tab="pinjaman" onclick="switchTab('pinjaman')">Pinjaman &amp; Persetujuan</button>
+      <button type="button" class="nav-btn" data-tab="laporan" onclick="switchTab('laporan')">Laporan Pembayaran</button>
+      <button type="button" class="nav-btn" data-tab="pengaturan" onclick="switchTab('pengaturan')">Pengaturan &amp; Anggota</button>
+    </nav>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Pembayaran Terverifikasi</div>
+          <div class="kpi-val" id="dashVerifiedTotal">Rp 0</div>
+          <div class="kpi-sub" id="dashVerifiedCount">0 pembayaran</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Pinjaman Diajukan</div>
+          <div class="kpi-val" id="dashLoanTotal">Rp 0</div>
+          <div class="kpi-sub" id="dashLoanPending">0 menunggu persetujuan Ketua</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Jumlah Anggota Terdaftar</div>
+          <div class="kpi-val" id="dashMemberCount">0</div>
+          <div class="kpi-sub">Aktif di KOPERASI BUMI I</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Peran Aktif</div>
+          <div class="kpi-val" id="dashRoleTitle">-</div>
+          <div class="kpi-sub" id="dashRoleDesc">-</div>
+        </div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Terverifikasi</div>
-        <div class="kpi-value" id="kpiVerifiedCount">0</div>
-        <div class="kpi-note" id="kpiVerifiedNominal">Rp 0</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Periode / Tanggal</div>
-        <div class="kpi-value" id="kpiDateRange">-</div>
-        <div class="kpi-note">Sumber: kbi-laporan-payments</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Fokus Tugas Peran Anda</div>
+          </div>
+          <div class="card-body" id="roleFocusBox" style="font-size:13.5px;color:#334155;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Ringkasan Antrean Persetujuan Ketua</div>
+          </div>
+          <div class="card-body" id="chairmanQueueBox" style="font-size:13.5px;"></div>
+        </div>
       </div>
     </section>
 
-    <main class="card">
-      <div class="toolbar">
-        <input
-          id="searchInput"
-          class="search-box"
-          type="search"
-          placeholder="Cari nama anggota, USER ID, No. Pinjaman, atau kwitansi..."
-        />
-        <div class="meta-info" id="metaInfo">Menampilkan data pembayaran</div>
+    <!-- TAB 2: PINJAMAN & PERSETUJUAN (APPROVAL KHUSUS KETUA) -->
+    <section id="tab-pinjaman" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Ajukan Pinjaman Baru</div></div>
+          <div class="card-body">
+            <form id="loanForm">
+              <div class="field">
+                <label for="loanNo">No. Pinjaman</label>
+                <input id="loanNo" type="text" placeholder="Contoh: PJM-0003" required />
+              </div>
+              <div class="field">
+                <label for="loanAnggota">Nama Anggota</label>
+                <input id="loanAnggota" type="text" placeholder="Nama lengkap anggota" required />
+              </div>
+              <div class="field">
+                <label for="loanNominal">Nominal Pinjaman (Rp)</label>
+                <input id="loanNominal" type="number" min="1000" step="1000" placeholder="Contoh: 1000000" required />
+              </div>
+              <div class="field">
+                <label for="loanTenor">Tenor Angsuran (Bulan)</label>
+                <input id="loanTenor" type="number" min="1" max="60" value="6" required />
+              </div>
+              <button type="submit" class="btn-primary w-full">Kirim Pengajuan Pinjaman</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">Aturan Persetujuan Pinjaman</div></div>
+          <div class="card-body" style="font-size:13.5px;color:#334155;">
+            <p style="margin-bottom:8px;">
+              Sesuai tata kelola <strong>KOPERASI BUMI I</strong>, tombol <strong>Setujui</strong> dan <strong>Tolak</strong> pinjaman hanya aktif untuk peran <strong>Ketua</strong>.
+            </p>
+            <p style="color:var(--muted);">
+              Peran lain (Super Admin, Bendahara, Sekertaris, Anggota) dapat melihat status pengajuan dan mengajukan pinjaman baru.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="center">No</th>
-              <th>USER ID</th>
-              <th>No. Kwitansi</th>
-              <th>No. Pinjaman</th>
-              <th>Nama Anggota</th>
-              <th>Tanggal</th>
-              <th class="num">Nominal</th>
-              <th class="center">Status</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody"></tbody>
-          <tfoot>
-            <tr>
-              <td colspan="6">Total Keseluruhan (Data Tersaring)</td>
-              <td class="num" id="footerTotal">Rp 0</td>
-              <td class="center" id="footerCount">0 baris</td>
-            </tr>
-          </tfoot>
-        </table>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Daftar Pinjaman</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Pinjaman</th>
+                <th>USER ID</th>
+                <th>Nama Anggota</th>
+                <th class="num">Nominal</th>
+                <th class="center">Tenor</th>
+                <th class="center">Status</th>
+                <th class="center">Aksi Ketua</th>
+              </tr>
+            </thead>
+            <tbody id="loanTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LAPORAN PEMBAYARAN -->
+    <section id="tab-laporan" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Laporan Pembayaran Angsuran / Transaksi</div>
+          <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label class="btn-sm" style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;font-weight:600;">
+              Import CSV
+              <input id="csvImportInput" type="file" accept=".csv,text/csv" hidden />
+            </label>
+            <button type="button" class="btn-sm" onclick="exportCleanCsv()">Export CSV Rapi</button>
+            <button type="button" class="btn-primary btn-sm" onclick="window.print()">Cetak / PDF</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <form id="paymentForm" class="no-print" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;">
+            <input id="payUserId" type="text" placeholder="USER ID (mis. KBI-0001)" required />
+            <input id="payKwitansi" type="text" placeholder="No. Kwitansi (mis. BYR-0005)" />
+            <input id="payPinjaman" type="text" placeholder="No. Pinjaman (mis. PJM-0002)" required />
+            <input id="payNama" type="text" placeholder="Nama Anggota" required />
+            <input id="payTanggal" type="date" required />
+            <input id="payNominal" type="number" min="100" step="100" placeholder="Nominal (Rp)" required />
+            <button type="submit" class="btn-primary">+ Catat Pembayaran</button>
+          </form>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+            <input id="reportSearch" type="search" placeholder="Cari nama, USER ID, No. Pinjaman, atau kwitansi..." style="max-width:360px;" />
+            <div id="reportSummary" style="font-size:13px;font-weight:700;color:var(--primary-dark);">Total: Rp 0</div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="center">No</th>
+                  <th>USER ID</th>
+                  <th>No. Kwitansi</th>
+                  <th>No. Pinjaman</th>
+                  <th>Nama Anggota</th>
+                  <th>Tanggal</th>
+                  <th class="num">Nominal</th>
+                  <th class="center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="paymentTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PENGATURAN & ANGGOTA -->
+    <section id="tab-pengaturan" class="tab-panel hidden">
+      <div class="grid-2">
+        <!-- Ubah Username & Password Pribadi (Semua Peran) -->
+        <div class="card">
+          <div class="card-head"><div class="card-title">Ubah Username &amp; Password Saya</div></div>
+          <div class="card-body">
+            <div id="selfAlert" class="alert alert-ok hidden"></div>
+            <form id="selfCredForm">
+              <div class="field">
+                <label for="selfUsername">Username Baru</label>
+                <input id="selfUsername" type="text" required />
+              </div>
+              <div class="field">
+                <label for="selfPassword">Password Baru (kosongkan jika tidak diubah)</label>
+                <input id="selfPassword" type="password" placeholder="Minimal 6 karakter" minlength="6" />
+              </div>
+              <button type="submit" class="btn-primary w-full">Simpan Perubahan Akun</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Tambah Anggota Baru (Khusus Super Admin) -->
+        <div class="card" id="superAdminMemberCard">
+          <div class="card-head"><div class="card-title">Tambah Anggota / Pengurus (Super Admin)</div></div>
+          <div class="card-body">
+            <div id="memberAlert" class="alert alert-ok hidden"></div>
+            <form id="addMemberForm">
+              <div class="field">
+                <label for="newUserId">USER ID</label>
+                <input id="newUserId" type="text" placeholder="Contoh: KBI-0002" required />
+              </div>
+              <div class="field">
+                <label for="newNama">Nama Lengkap</label>
+                <input id="newNama" type="text" placeholder="Nama anggota" required />
+              </div>
+              <div class="field">
+                <label for="newUsername">Username</label>
+                <input id="newUsername" type="text" placeholder="Username login" required />
+              </div>
+              <div class="field">
+                <label for="newRole">Peran (Role)</label>
+                <select id="newRole" required>
+                  <option value="Anggota">Anggota</option>
+                  <option value="Sekertaris">Sekertaris</option>
+                  <option value="Bendahara">Bendahara</option>
+                  <option value="Ketua">Ketua</option>
+                  <option value="Super Admin">Super Admin</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newPassword">Password Awal</label>
+                <input id="newPassword" type="password" placeholder="Minimal 6 karakter" minlength="6" required />
+              </div>
+              <button type="submit" class="btn-primary w-full">Daftarkan Anggota</button>
+            </form>
+          </div>
+        </div>
       </div>
 
-      <div class="mobile-cards" id="mobileCards"></div>
-    </main>
+      <div class="card" id="memberListCard">
+        <div class="card-head"><div class="card-title">Daftar Anggota &amp; Pengurus</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>USER ID</th>
+                <th>Nama</th>
+                <th>Username</th>
+                <th class="center">Peran</th>
+                <th class="center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="memberTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
-    const INITIAL_CSV = `No,USER ID,No. Kwitansi,No. Pinjaman,Nama Anggota,Tanggal,Nominal,Status
-"1","KBI-0001","BYR-0004","PJM-0002","Matege","2026-12-03","Rp 300.000","Terverifikasi"
-"2","KBI-0001","-","PJM-0002","Matege","2026-12-03","Rp 200.000","Terverifikasi"
-"3","KBI-0001","-","PJM-0002","Matege","2026-12-03","Rp 200.000","Terverifikasi"
-"4","KBI-0001","-","PJM-0002","Matege","2026-12-03","Rp 200.000","Terverifikasi"`;
+    const STORAGE_KEY = "KOPERASI_BUMI_I_STATE_V1";
 
-    let rowsData = [];
+    const ROLE_META = {
+      "Super Admin": {
+        title: "Super Admin",
+        desc: "Kelola akun anggota/pengurus, struktur peran, dan akses sistem",
+        focus: "Mengelola pendaftaran anggota/pengurus baru, memantau seluruh data koperasi, serta menjaga kredensial akun."
+      },
+      "Ketua": {
+        title: "Ketua",
+        desc: "Memiliki kewenangan penuh menyetujui atau menolak pengajuan pinjaman",
+        focus: "Meninjau pengajuan pinjaman anggota pada menu Pinjaman & Persetujuan, lalu memberikan keputusan Setujui atau Tolak."
+      },
+      "Bendahara": {
+        title: "Bendahara",
+        desc: "Mengelola arus kas, pembayaran angsuran, dan rekap laporan keuangan",
+        focus: "Mencatat pembayaran angsuran, memeriksa nominal transaksi, dan mengekspor laporan CSV atau cetak PDF."
+      },
+      "Sekertaris": {
+        title: "Sekertaris",
+        desc: "Menata administrasi anggota, dokumen pinjaman, dan rekap data",
+        focus: "Memastikan kelengkapan nomor pinjaman, kwitansi, tanggal transaksi, dan keteraturan administrasi."
+      },
+      "Anggota": {
+        title: "Anggota",
+        desc: "Mengajukan pinjaman, memantau status pembayaran, dan mengatur akun pribadi",
+        focus: "Mengajukan pinjaman baru, mengecek status verifikasi pembayaran, dan memperbarui username/password sendiri."
+      }
+    };
 
-    function parseCSV(text) {
-      const lines = text
-        .replace(/\r\n/g, "\n")
-        .replace(/\r/g, "\n")
-        .split("\n")
-        .filter((l) => l.trim().length > 0);
+    let state = loadState();
+    let currentUser = null;
 
-      if (lines.length < 2) return [];
-
-      const splitLine = (line) => {
-        const result = [];
-        let current = "";
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') {
-            if (inQuotes && line[i + 1] === '"') {
-              current += '"';
-              i++;
-            } else {
-              inQuotes = !inQuotes;
-            }
-          } else if (ch === "," && !inQuotes) {
-            result.push(current.trim());
-            current = "";
-          } else {
-            current += ch;
-          }
-        }
-        result.push(current.trim());
-        return result;
-      };
-
-      const headers = splitLine(lines[0]);
-      return lines.slice(1).map((line, idx) => {
-        const cols = splitLine(line);
-        const obj = {};
-        headers.forEach((h, i) => {
-          obj[h] = cols[i] ?? "";
-        });
-        return {
-          no: obj["No"] || String(idx + 1),
-          userId: obj["USER ID"] || "-",
-          kwitansi: obj["No. Kwitansi"] || "-",
-          pinjaman: obj["No. Pinjaman"] || "-",
-          nama: obj["Nama Anggota"] || "-",
-          tanggal: obj["Tanggal"] || "-",
-          nominalRaw: obj["Nominal"] || "Rp 0",
-          nominalNum: parseRupiah(obj["Nominal"]),
-          status: obj["Status"] || "-",
-        };
-      });
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { users: [], loans: [], payments: [] };
     }
 
-    function parseRupiah(str) {
-      const digits = String(str || "").replace(/[^\d-]/g, "");
-      return digits ? Number(digits) : 0;
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function formatRupiah(num) {
+    function formatRp(num) {
       return "Rp " + Number(num || 0).toLocaleString("id-ID");
     }
 
-    function getFilteredRows() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      if (!q) return rowsData;
-      return rowsData.filter((r) =>
-        [r.no, r.userId, r.kwitansi, r.pinjaman, r.nama, r.tanggal, r.nominalRaw, r.status]
-          .join(" ")
-          .toLowerCase()
-          .includes(q)
-      );
-    }
-
-    function render() {
-      const filtered = getFilteredRows();
-      const tbody = document.getElementById("tableBody");
-      const mobileCards = document.getElementById("mobileCards");
-
-      const totalNominal = filtered.reduce((sum, r) => sum + r.nominalNum, 0);
-      const verifiedRows = filtered.filter((r) => r.status.toLowerCase().includes("verif"));
-      const verifiedNominal = verifiedRows.reduce((sum, r) => sum + r.nominalNum, 0);
-
-      const dates = [...new Set(filtered.map((r) => r.tanggal).filter((d) => d && d !== "-"))].sort();
-      const dateRange =
-        dates.length === 0 ? "-" : dates.length === 1 ? dates[0] : `${dates[0]} s/d ${dates[dates.length - 1]}`;
-
-      document.getElementById("kpiTotalNominal").textContent = formatRupiah(totalNominal);
-      document.getElementById("kpiCountNote").textContent = `${filtered.length} transaksi tercatat`;
-      document.getElementById("kpiVerifiedCount").textContent = String(verifiedRows.length);
-      document.getElementById("kpiVerifiedNominal").textContent = formatRupiah(verifiedNominal);
-      document.getElementById("kpiDateRange").textContent = dateRange;
-
-      document.getElementById("footerTotal").textContent = formatRupiah(totalNominal);
-      document.getElementById("footerCount").textContent = `${filtered.length} baris`;
-      document.getElementById("metaInfo").textContent = `Menampilkan ${filtered.length} dari ${rowsData.length} data`;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="center" style="padding:24px;color:#64748b;">Tidak ada data yang cocok.</td></tr>`;
-        mobileCards.innerHTML = `<div class="tx-card" style="text-align:center;color:#64748b;">Tidak ada data yang cocok.</div>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered
-        .map((r) => {
-          const isVerif = r.status.toLowerCase().includes("verif");
-          const badgeClass = isVerif ? "status-verified" : "status-other";
-          return `
-            <tr>
-              <td class="center">${escapeHtml(r.no)}</td>
-              <td><span class="code-pill">${escapeHtml(r.userId)}</span></td>
-              <td>${escapeHtml(r.kwitansi)}</td>
-              <td><span class="code-pill">${escapeHtml(r.pinjaman)}</span></td>
-              <td><strong>${escapeHtml(r.nama)}</strong></td>
-              <td>${escapeHtml(r.tanggal)}</td>
-              <td class="num"><strong>${escapeHtml(formatRupiah(r.nominalNum))}</strong></td>
-              <td class="center"><span class="status-badge ${badgeClass}">${escapeHtml(r.status)}</span></td>
-            </tr>
-          `;
-        })
-        .join("");
-
-      mobileCards.innerHTML = filtered
-        .map((r) => {
-          const isVerif = r.status.toLowerCase().includes("verif");
-          const badgeClass = isVerif ? "status-verified" : "status-other";
-          return `
-            <div class="tx-card">
-              <div class="tx-top">
-                <div>
-                  <strong>${escapeHtml(r.nama)}</strong>
-                  <span class="code-pill">${escapeHtml(r.userId)}</span>
-                </div>
-                <span class="status-badge ${badgeClass}">${escapeHtml(r.status)}</span>
-              </div>
-              <div class="tx-nominal" style="margin-bottom:10px;">${escapeHtml(formatRupiah(r.nominalNum))}</div>
-              <div class="tx-grid">
-                <div>No. Pinjaman<strong>${escapeHtml(r.pinjaman)}</strong></div>
-                <div>No. Kwitansi<strong>${escapeHtml(r.kwitansi)}</strong></div>
-                <div>Tanggal<strong>${escapeHtml(r.tanggal)}</strong></div>
-                <div>Urutan<strong>#${escapeHtml(r.no)}</strong></div>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-    }
-
-    function escapeHtml(str) {
-      return String(str)
+    function esc(str) {
+      return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function exportCleanCsv() {
-      const filtered = getFilteredRows();
-      const headers = ["No", "USER ID", "No. Kwitansi", "No. Pinjaman", "Nama Anggota", "Tanggal", "Nominal", "Status"];
-      const lines = [
-        headers.join(","),
-        ...filtered.map((r) =>
-          [r.no, r.userId, r.kwitansi, r.pinjaman, r.nama, r.tanggal, formatRupiah(r.nominalNum), r.status]
-            .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-            .join(",")
-        ),
-      ];
-      // UTF-8 BOM agar Excel / aplikasi pembaca CSV mengenali karakter & format dengan bersih
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `kbi-laporan-payments-rapi-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+    function togglePass(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (inp.type === "password") {
+        inp.type = "text";
+        btn.textContent = "Sembunyi";
+      } else {
+        inp.type = "password";
+        btn.textContent = "Lihat";
+      }
     }
 
-    document.getElementById("searchInput").addEventListener("input", render);
+    function refreshLoginBootstrapState() {
+      const hasUsers = Array.isArray(state.users) && state.users.length > 0;
+      document.getElementById("bootstrapArea").classList.toggle("hidden", hasUsers);
+    }
 
-    document.getElementById("csvFileInput").addEventListener("change", (e) => {
+    function openBootstrapModal() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("bootstrapView").classList.remove("hidden");
+    }
+
+    function closeBootstrapModal() {
+      document.getElementById("bootstrapView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    document.getElementById("bootstrapForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const userId = document.getElementById("bootUserId").value.trim();
+      const nama = document.getElementById("bootNama").value.trim();
+      const username = document.getElementById("bootUsername").value.trim();
+      const password = document.getElementById("bootPassword").value;
+
+      if (state.users.some((u) => u.username.toLowerCase() === username.toLowerCase() || u.userId.toLowerCase() === userId.toLowerCase())) {
+        alert("USER ID atau Username sudah digunakan.");
+        return;
+      }
+
+      const adminUser = { userId, nama, username, password, role: "Super Admin" };
+      state.users.push(adminUser);
+      saveState();
+      currentUser = adminUser;
+      closeBootstrapModal();
+      enterApp();
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const idOrUser = document.getElementById("loginUser").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value;
+      const alertBox = document.getElementById("loginAlert");
+
+      const found = state.users.find(
+        (u) => (u.username.toLowerCase() === idOrUser || u.userId.toLowerCase() === idOrUser) && u.password === pass
+      );
+
+      if (!found) {
+        alertBox.textContent = "Username/USER ID atau password tidak sesuai.";
+        alertBox.classList.remove("hidden");
+        return;
+      }
+
+      alertBox.classList.add("hidden");
+      document.getElementById("loginForm").reset();
+      currentUser = found;
+      enterApp();
+    });
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      refreshLoginBootstrapState();
+    }
+
+    function enterApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+
+      document.getElementById("currentUserName").textContent = currentUser.nama;
+      document.getElementById("currentUserId").textContent = `(${currentUser.userId})`;
+      document.getElementById("currentUserRole").textContent = currentUser.role;
+      document.getElementById("selfUsername").value = currentUser.username;
+      document.getElementById("selfPassword").value = "";
+
+      const isSuperAdmin = currentUser.role === "Super Admin";
+      document.getElementById("superAdminMemberCard").classList.toggle("hidden", !isSuperAdmin);
+      document.getElementById("memberListCard").classList.toggle("hidden", !isSuperAdmin);
+
+      renderAll();
+      switchTab("dashboard");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+      });
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderLoans();
+      renderPayments();
+      renderMembers();
+    }
+
+    function renderDashboard() {
+      const verifiedPayments = state.payments.filter((p) => String(p.status).toLowerCase().includes("verif"));
+      const verifiedSum = verifiedPayments.reduce((s, p) => s + Number(p.nominal || 0), 0);
+
+      const loanSum = state.loans.reduce((s, l) => s + Number(l.nominal || 0), 0);
+      const pendingLoans = state.loans.filter((l) => l.status === "Menunggu Persetujuan Ketua");
+
+      document.getElementById("dashVerifiedTotal").textContent = formatRp(verifiedSum);
+      document.getElementById("dashVerifiedCount").textContent = `${verifiedPayments.length} pembayaran terverifikasi`;
+      document.getElementById("dashLoanTotal").textContent = formatRp(loanSum);
+      document.getElementById("dashLoanPending").textContent = `${pendingLoans.length} menunggu persetujuan Ketua`;
+      document.getElementById("dashMemberCount").textContent = String(state.users.length);
+
+      const meta = ROLE_META[currentUser.role] || { title: currentUser.role, desc: "", focus: "" };
+      document.getElementById("dashRoleTitle").textContent = meta.title;
+      document.getElementById("dashRoleDesc").textContent = meta.desc;
+      document.getElementById("roleFocusBox").innerHTML = `<p>${esc(meta.focus)}</p>`;
+
+      if (pendingLoans.length === 0) {
+        document.getElementById("chairmanQueueBox").innerHTML = `<p style="color:var(--muted);">Tidak ada pengajuan pinjaman yang menunggu persetujuan.</p>`;
+      } else {
+        document.getElementById("chairmanQueueBox").innerHTML = pendingLoans
+          .map(
+            (l) => `<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;gap:8px;">
+              <div><strong>${esc(l.nama)}</strong> <span style="color:var(--muted);font-size:12px;">(${esc(l.noPinjaman)})</span></div>
+              <strong>${esc(formatRp(l.nominal))}</strong>
+            </div>`
+          )
+          .join("");
+      }
+    }
+
+    document.getElementById("loanForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.loans.unshift({
+        id: "LN-" + Date.now(),
+        noPinjaman: document.getElementById("loanNo").value.trim(),
+        userId: currentUser.userId,
+        nama: document.getElementById("loanAnggota").value.trim(),
+        nominal: Number(document.getElementById("loanNominal").value || 0),
+        tenor: Number(document.getElementById("loanTenor").value || 1),
+        status: "Menunggu Persetujuan Ketua"
+      });
+      saveState();
+      e.target.reset();
+      document.getElementById("loanTenor").value = "6";
+      renderAll();
+    });
+
+    function decideLoan(loanId, decision) {
+      if (!currentUser || currentUser.role !== "Ketua") {
+        alert("Hanya Ketua yang berwenang menyetujui atau menolak pinjaman.");
+        return;
+      }
+      const target = state.loans.find((l) => l.id === loanId);
+      if (!target) return;
+      target.status = decision === "approve" ? "Disetujui Ketua" : "Ditolak Ketua";
+      saveState();
+      renderAll();
+    }
+
+    function renderLoans() {
+      const tbody = document.getElementById("loanTableBody");
+      const isKetua = currentUser && currentUser.role === "Ketua";
+
+      if (state.loans.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="center" style="color:var(--muted);padding:20px;">Belum ada data pinjaman.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.loans
+        .map((l) => {
+          let badgeClass = "b-warn";
+          if (l.status.includes("Disetujui")) badgeClass = "b-ok";
+          else if (l.status.includes("Ditolak")) badgeClass = "b-err";
+
+          const actionHtml = isKetua && l.status === "Menunggu Persetujuan Ketua"
+            ? `<button type="button" class="btn-primary btn-sm" onclick="decideLoan('${l.id}','approve')">Setujui</button>
+               <button type="button" class="btn-danger btn-sm" onclick="decideLoan('${l.id}','reject')">Tolak</button>`
+            : `<span style="font-size:12px;color:var(--muted);">${isKetua ? "Selesai" : "Khusus Ketua"}</span>`;
+
+          return `<tr>
+            <td><strong>${esc(l.noPinjaman)}</strong></td>
+            <td>${esc(l.userId)}</td>
+            <td>${esc(l.nama)}</td>
+            <td class="num"><strong>${esc(formatRp(l.nominal))}</strong></td>
+            <td class="center">${esc(l.tenor)} bln</td>
+            <td class="center"><span class="badge ${badgeClass}">${esc(l.status)}</span></td>
+            <td class="center">${actionHtml}</td>
+          </tr>`;
+        })
+        .join("");
+    }
+
+    document.getElementById("paymentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.payments.push({
+        no: state.payments.length + 1,
+        userId: document.getElementById("payUserId").value.trim(),
+        kwitansi: document.getElementById("payKwitansi").value.trim() || "-",
+        pinjaman: document.getElementById("payPinjaman").value.trim(),
+        nama: document.getElementById("payNama").value.trim(),
+        tanggal: document.getElementById("payTanggal").value,
+        nominal: Number(document.getElementById("payNominal").value || 0),
+        status: "Terverifikasi"
+      });
+      saveState();
+      e.target.reset();
+      renderAll();
+    });
+
+    function getFilteredPayments() {
+      const q = (document.getElementById("reportSearch").value || "").trim().toLowerCase();
+      if (!q) return state.payments;
+      return state.payments.filter((p) =>
+        [p.no, p.userId, p.kwitansi, p.pinjaman, p.nama, p.tanggal, formatRp(p.nominal), p.status]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      );
+    }
+
+    function renderPayments() {
+      const list = getFilteredPayments();
+      const tbody = document.getElementById("paymentTableBody");
+      const total = list.reduce((s, p) => s + Number(p.nominal || 0), 0);
+      document.getElementById("reportSummary").textContent = `Total (${list.length} baris): ${formatRp(total)}`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="center" style="color:var(--muted);padding:20px;">Belum ada data pembayaran.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (p, idx) => `<tr>
+            <td class="center">${idx + 1}</td>
+            <td>${esc(p.userId)}</td>
+            <td>${esc(p.kwitansi)}</td>
+            <td>${esc(p.pinjaman)}</td>
+            <td><strong>${esc(p.nama)}</strong></td>
+            <td>${esc(p.tanggal)}</td>
+            <td class="num"><strong>${esc(formatRp(p.nominal))}</strong></td>
+            <td class="center"><span class="badge b-ok">${esc(p.status)}</span></td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    document.getElementById("reportSearch").addEventListener("input", renderPayments);
+
+    document.getElementById("csvImportInput").addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        rowsData = parseCSV(String(ev.target?.result || ""));
-        render();
+        const text = String(ev.target?.result || "");
+        const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim());
+        if (lines.length < 2) return;
+        const parseLine = (line) => {
+          const out = [];
+          let cur = "", q = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              if (q && line[i + 1] === '"') { cur += '"'; i++; }
+              else q = !q;
+            } else if (ch === "," && !q) {
+              out.push(cur.trim()); cur = "";
+            } else cur += ch;
+          }
+          out.push(cur.trim());
+          return out;
+        };
+        const headers = parseLine(lines[0]);
+        const imported = lines.slice(1).map((line, i) => {
+          const cols = parseLine(line);
+          const row = {};
+          headers.forEach((h, idx) => { row[h] = cols[idx] ?? ""; });
+          const digits = String(row["Nominal"] || "").replace(/[^\d-]/g, "");
+          return {
+            no: i + 1,
+            userId: row["USER ID"] || "-",
+            kwitansi: row["No. Kwitansi"] || "-",
+            pinjaman: row["No. Pinjaman"] || "-",
+            nama: row["Nama Anggota"] || "-",
+            tanggal: row["Tanggal"] || "-",
+            nominal: digits ? Number(digits) : 0,
+            status: row["Status"] || "Terverifikasi"
+          };
+        });
+        state.payments = imported;
+        saveState();
+        renderAll();
       };
       reader.readAsText(file, "UTF-8");
     });
 
-    rowsData = parseCSV(INITIAL_CSV);
-    render();
+    function exportCleanCsv() {
+      const list = getFilteredPayments();
+      const headers = ["No", "USER ID", "No. Kwitansi", "No. Pinjaman", "Nama Anggota", "Tanggal", "Nominal", "Status"];
+      const lines = [
+        headers.join(","),
+        ...list.map((p, idx) =>
+          [idx + 1, p.userId, p.kwitansi, p.pinjaman, p.nama, p.tanggal, formatRp(p.nominal), p.status]
+            .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+            .join(",")
+        )
+      ];
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `kbi-laporan-payments-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    document.getElementById("selfCredForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const newUsername = document.getElementById("selfUsername").value.trim();
+      const newPassword = document.getElementById("selfPassword").value;
+      const alertBox = document.getElementById("selfAlert");
+
+      if (state.users.some((u) => u.userId !== currentUser.userId && u.username.toLowerCase() === newUsername.toLowerCase())) {
+        alertBox.className = "alert alert-err";
+        alertBox.textContent = "Username sudah dipakai pengguna lain.";
+        alertBox.classList.remove("hidden");
+        return;
+      }
+
+      const target = state.users.find((u) => u.userId === currentUser.userId);
+      target.username = newUsername;
+      if (newPassword) target.password = newPassword;
+      currentUser = target;
+      saveState();
+      document.getElementById("selfPassword").value = "";
+
+      alertBox.className = "alert alert-ok";
+      alertBox.textContent = "Username dan/atau password berhasil diperbarui.";
+      alertBox.classList.remove("hidden");
+      renderMembers();
+    });
+
+    document.getElementById("addMemberForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentUser || currentUser.role !== "Super Admin") return;
+
+      const userId = document.getElementById("newUserId").value.trim();
+      const nama = document.getElementById("newNama").value.trim();
+      const username = document.getElementById("newUsername").value.trim();
+      const role = document.getElementById("newRole").value;
+      const password = document.getElementById("newPassword").value;
+      const alertBox = document.getElementById("memberAlert");
+
+      if (state.users.some((u) => u.userId.toLowerCase() === userId.toLowerCase() || u.username.toLowerCase() === username.toLowerCase())) {
+        alertBox.className = "alert alert-err";
+        alertBox.textContent = "USER ID atau Username sudah terdaftar.";
+        alertBox.classList.remove("hidden");
+        return;
+      }
+
+      state.users.push({ userId, nama, username, role, password });
+      saveState();
+      e.target.reset();
+      alertBox.className = "alert alert-ok";
+      alertBox.textContent = `Anggota ${nama} (${role}) berhasil ditambahkan.`;
+      alertBox.classList.remove("hidden");
+      renderAll();
+    });
+
+    function deleteMember(userId) {
+      if (!currentUser || currentUser.role !== "Super Admin") return;
+      if (userId === currentUser.userId) {
+        alert("Tidak dapat menghapus akun Super Admin yang sedang aktif.");
+        return;
+      }
+      state.users = state.users.filter((u) => u.userId !== userId);
+      saveState();
+      renderAll();
+    }
+
+    function renderMembers() {
+      const tbody = document.getElementById("memberTableBody");
+      tbody.innerHTML = state.users
+        .map(
+          (u) => `<tr>
+            <td><strong>${esc(u.userId)}</strong></td>
+            <td>${esc(u.nama)}</td>
+            <td>${esc(u.username)}</td>
+            <td class="center"><span class="badge b-ok">${esc(u.role)}</span></td>
+            <td class="center">
+              ${u.userId === currentUser?.userId
+                ? `<span style="font-size:12px;color:var(--muted);">Akun Aktif</span>`
+                : `<button type="button" class="btn-danger btn-sm" onclick="deleteMember('${esc(u.userId)}')">Hapus</button>`}
+            </td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    refreshLoginBootstrapState();
   </script>
 </body>
 </html>
