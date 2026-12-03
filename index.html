@@ -525,7 +525,7 @@ async function loadProfileAndData(silent = true) {
   if (profErr && !silent) toast('Gagal baca profil: ' + profErr.message);
   currentProfile = prof || { id: uid, full_name: authSession.user.email, role: 'Anggota', member_no: '' };
 
-  const [mRes, sRes, lRes, pRes, cRes, aRes, stRes, uRes] = await Promise.all([
+  const [mRes, sRes, lRes, pRes, cRes, aRes, stRes, uRes, shuRes] = await Promise.all([
     sb.from('members').select('*').order('created_at', { ascending: false }),
     sb.from('savings_transactions').select('*').order('created_at', { ascending: false }),
     sb.from('loans').select('*').order('created_at', { ascending: false }),
@@ -533,7 +533,8 @@ async function loadProfileAndData(silent = true) {
     sb.from('cash_transactions').select('*').order('created_at', { ascending: false }),
     sb.from('approvals').select('*').order('created_at', { ascending: false }),
     sb.from('cooperative_settings').select('*').eq('id', 1).maybeSingle(),
-    sb.from('profiles').select('id, full_name, role')
+    sb.from('profiles').select('id, full_name, role'),
+    sb.from('shu_distributions').select('*').order('created_at', { ascending: false })
   ]);
 
   if (!mRes.error && mRes.data) {
@@ -604,6 +605,20 @@ async function loadProfileAndData(silent = true) {
   }
   if (!uRes.error && uRes.data && uRes.data.length) {
     db.users = uRes.data;
+  }
+  if (!shuRes.error && shuRes.data) {
+    db.shu = shuRes.data.map(r => {
+      const mem = db.members.find(m => String(m.id) === String(r.member_id));
+      return {
+        ...r,
+        member: r.member_name || r.member || mem?.name || mem?.full_name || '-',
+        year: r.period_year ?? r.fiscal_year ?? '-',
+        total: r.total_shu ?? 0,
+        capPct: r.capital_pct ?? 0,
+        busPct: r.business_pct ?? 0,
+        amount: r.amount ?? 0
+      };
+    });
   }
 
   saveLocal();
@@ -1161,7 +1176,19 @@ function approvals() {
 function shu() {
   title('Manajemen SHU');
   return `<div class="section-head"><div><h2>Manajemen SHU</h2><p>Simulasi & distribusi ke <code>public.shu_distributions</code></p></div><button class="btn primary" onclick="shuForm()">＋ Hitung & Simpan SHU</button></div>
-  <div class="panel"><div class="notice-box">Gunakan tombol <b>Hitung & Simpan SHU</b> untuk menghitung alokasi dan menyimpannya ke database Supabase (bila terhubung).</div></div>`;
+  <div class="panel">
+    <div class="notice-box">Gunakan tombol <b>Hitung &amp; Simpan SHU</b> untuk menghitung alokasi dan menyimpannya ke database Supabase (bila terhubung).</div>
+    ${table(
+      ['Anggota', 'Tahun Buku', 'Total SHU', 'Modal / Usaha', 'Bagian SHU'],
+      (db.shu || []).map(x => [
+        `<b>${x.member || x.member_name || '-'}</b>`,
+        x.year ?? x.period_year ?? x.fiscal_year ?? '-',
+        money(x.total ?? x.total_shu ?? 0),
+        `${x.capPct ?? x.capital_pct ?? 0}% / ${x.busPct ?? x.business_pct ?? 0}%`,
+        `<b>${money(x.amount ?? 0)}</b>`
+      ])
+    )}
+  </div>`;
 }
 function shuForm() {
   openModal('Simulasi SHU', `<form action="javascript:void(0)" onsubmit="return saveShu(event)"><div class="form-grid">${field('Total SHU (Rp)','total','','number',true)}${field('Jasa modal (%)','capital','25','number',true)}${field('Jasa usaha (%)','business','20','number',true)}${field('Tahun buku','fiscal',db.settings.fiscal||'2025','text',true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Simpan</button></div></form>`);
@@ -1196,6 +1223,17 @@ async function saveShu(e) {
       return false;
     }
     await loadProfileAndData(true);
+  } else if (!sb && rows.length) {
+    db.shu = rows.map(r => ({
+      id: crypto.randomUUID(),
+      ...r,
+      member: r.member_name || '-',
+      year: r.period_year,
+      total: r.total_shu,
+      capPct: r.capital_pct,
+      busPct: r.business_pct
+    }));
+    saveLocal();
   }
 
   closeModal();
@@ -1226,9 +1264,10 @@ function exportCSV(key) {
   const rows = db[key] || [];
   if (!rows.length) { toast('Tidak ada data untuk diekspor'); return; }
   const cols = Object.keys(rows[0]);
-  const csv = [cols.join(','), ...rows.map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g,'""') + '"').join(','))].join('\n');
+  const csv = [cols.join(','), ...rows.map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g,'""') + '"').join(','))].join('
+');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8;' }));
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type:'text/csv;charset=utf-8;' }));
   a.download = `kbi-${key}-${today()}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
