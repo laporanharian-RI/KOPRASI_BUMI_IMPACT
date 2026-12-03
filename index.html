@@ -957,54 +957,80 @@ async function decideLoanByRef(refNo, status) {
 
 function installments() {
   title('Pembayaran Angsuran');
-  return `<div class="section-head"><div><h2>Pembayaran Angsuran</h2><p>Tabel <code>public.installment_payments</code> · Terverifikasi otomatis masuk ke kas</p></div><button class="btn primary" onclick="paymentForm()">＋ Catat Angsuran</button></div>
+  return `<div class="section-head"><div><h2>Pembayaran Angsuran</h2><p>Tabel <code>public.installment_payments</code> · Klik <b>Masuk Kas</b> untuk mencatat ke kas</p></div><button class="btn primary" onclick="paymentForm()">＋ Catat Angsuran</button></div>
   <div class="panel">${table(
     ['No','Anggota','Pinjaman','Tanggal','Nominal','Status','Aksi'],
-    db.payments.map(p => [
-      p.no || '-',
-      p.member || '-',
-      p.loan || '-',
-      p.date || '-',
-      money(p.amount),
-      badge(p.status || 'Terverifikasi'),
-      `<button class="tiny" onclick="syncPaymentToCash('${p.no || ''}','${p.member || ''}','${p.loan || ''}',${Number(p.amount||0)},'${p.date || today()}')">Masuk Kas</button>`
-    ])
+    db.payments.map((p, idx) => {
+      const amt = Number(p.amount ?? p.paid_amount ?? 0);
+      const payNo = p.no || p.payment_number || ('BYR-' + String(idx + 1).padStart(4, '0'));
+      const memberName = p.member || p.member_name || '-';
+      const loanNo = p.loan || p.loan_no || '-';
+      const payDate = p.date || p.payment_date || today();
+      const encoded = encodeURIComponent(JSON.stringify({ payNo, memberName, loanNo, amt, payDate }));
+      return [
+        payNo,
+        memberName,
+        loanNo,
+        payDate,
+        money(amt),
+        badge(p.status || 'Terverifikasi'),
+        `<button type="button" class="tiny" onclick="syncPaymentToCash('${encoded}')">Masuk Kas</button>`
+      ];
+    })
   )}</div>`;
 }
 
-async function syncPaymentToCash(payNo, memberName, loanNo, amt, dt) {
-  if (!amt) { toast('Nominal angsuran kosong'); return; }
-  const refCode = payNo && payNo !== '-' ? payNo : 'BYR';
-  const desc = `Angsuran ${refCode} (${loanNo || '-'}) - ${memberName || '-'}`;
-  const alreadyExists = db.cash.some(c => String(c.description || '').includes(refCode));
-  if (alreadyExists) {
-    toast('Angsuran ini sudah tercatat di Kas & Akuntansi');
-    return;
+async function syncPaymentToCash(encodedPayload) {
+  try {
+    const { payNo, memberName, loanNo, amt, payDate } = JSON.parse(decodeURIComponent(encodedPayload));
+    const numAmt = Number(amt || 0);
+    if (!numAmt) {
+      toast('Nominal angsuran Rp 0');
+      return;
+    }
+
+    const refCode = payNo && payNo !== '-' ? payNo : 'BYR';
+    const desc = `Angsuran ${refCode} (${loanNo || '-'}) - ${memberName || '-'}`;
+    const alreadyExists = db.cash.some(c => String(c.description || '').includes(refCode) && Number(c.amount || 0) === numAmt);
+    if (alreadyExists) {
+      toast('Angsuran ' + refCode + ' sudah ada di Kas & Akuntansi');
+      return;
+    }
+
+    const cashNo = 'KAS-' + String(db.cash.length + 1).padStart(4, '0');
+    const dt = payDate && payDate !== '-' ? payDate : today();
+    const payload = {
+      no: cashNo,
+      transaction_no: cashNo,
+      date: dt,
+      transaction_date: dt,
+      direction: 'Masuk',
+      type: 'Masuk',
+      transaction_type: 'Masuk',
+      category: 'Angsuran Pinjaman',
+      description: desc,
+      amount: numAmt
+    };
+
+    if (sb) {
+      const { error } = await insertWithSchemaFallback('cash_transactions', payload, ['amount']);
+      if (error) {
+        toast('Gagal masuk kas: ' + error.message);
+        return;
+      }
+      await loadProfileAndData(true);
+    } else {
+      db.cash.unshift({ id: crypto.randomUUID(), ...payload });
+      saveLocal();
+    }
+
+    render();
+    toast('Angsuran ' + refCode + ' masuk ke Kas & Akuntansi');
+  } catch (err) {
+    toast('Error proses angsuran: ' + (err?.message || err));
   }
-  const cashNo = 'KAS-' + String(db.cash.length + 1).padStart(4, '0');
-  const payload = {
-    no: cashNo,
-    transaction_no: cashNo,
-    date: dt || today(),
-    transaction_date: dt || today(),
-    direction: 'Masuk',
-    type: 'Masuk',
-    transaction_type: 'Masuk',
-    category: 'Angsuran Pinjaman',
-    description: desc,
-    amount: Number(amt)
-  };
-  if (sb) {
-    const { error } = await insertWithSchemaFallback('cash_transactions', payload, ['amount']);
-    if (error) { toast('Gagal catat ke kas: ' + error.message); return; }
-    await loadProfileAndData(true);
-  } else {
-    db.cash.unshift({ id: crypto.randomUUID(), ...payload });
-    saveLocal();
-  }
-  render();
-  toast('Angsuran tercatat sebagai Kas Masuk');
 }
+
 
 async function savePayment(e) {
   e.preventDefault();
