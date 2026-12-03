@@ -41,7 +41,7 @@ button{cursor:pointer}
 .avatar{width:30px;height:30px;border-radius:10px;background:#d9f1e3;color:#08724e;display:grid;place-items:center;font-weight:800;font-size:11px}
 .user-chip b{font-size:11px;display:block}
 .user-chip small{font-size:9px;color:var(--muted)}
-.demo-strip{background:#fff8e9;border:1px solid #f2dfb8;color:#865c1d;padding:9px 13px;border-radius:10px;font-size:10.5px;margin-bottom:16px;display:flex;align-items:flex-start;gap:8px;line-height:1.45}
+.demo-strip{background:#e8f5ee;border:1px solid #b7dfc9;color:#07543d;padding:9px 13px;border-radius:10px;font-size:10.5px;margin-bottom:16px;display:none;align-items:center;gap:8px;line-height:1.45;transition:opacity .35s ease}
 
 .welcome{background:linear-gradient(110deg,#07513a,#0b9566);color:white;border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:16px;overflow:hidden;position:relative;box-shadow:0 12px 28px #07543d18}
 .welcome h2{font-size:22px;margin:5px 0 4px;letter-spacing:-.5px}
@@ -226,7 +226,7 @@ td b{font-size:10.5px}
         <button class="icon-btn" onclick="logoutUser()" title="Logout" style="color:#b83b42">⎋</button>
       </div>
     </header>
-    <div class="demo-strip" id="connectionBanner"></div>
+    <div class="demo-strip" id="connectionBanner" style="display:none"></div>
     <div id="view"></div>
   </main>
 </div>
@@ -259,6 +259,9 @@ try {
 let sb = null;
 let authSession = null;
 let currentProfile = null;
+let sbConfigVisible = false;
+let connBannerTimer = null;
+let connBannerFadeTimer = null;
 
 const ROLE_ACCESS = {
   'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','settings'],
@@ -327,6 +330,10 @@ function getActiveUser() {
   return null;
 }
 
+function isSuperAdmin() {
+  const u = getActiveUser();
+  return !!(u && String(u.role || '').trim() === 'Super Admin');
+}
 function canApprove() {
   const u = getActiveUser();
   return u && ['Ketua', 'Super Admin'].includes(u.role);
@@ -345,6 +352,7 @@ function go(p) {
     toast('Akses halaman dibatasi untuk role Anda');
     p = 'dashboard';
   }
+  if (page !== 'settings') sbConfigVisible = false;
   page = p;
   toggleSidebar(false);
   document.querySelectorAll('.nav').forEach(n => n.classList.toggle('active', n.dataset.page === p));
@@ -368,29 +376,50 @@ function initSupabaseClient() {
   } else {
     sb = null;
   }
-  updateConnectionBanner();
+  updateSidebarConnectionStatus();
 }
 
-function updateConnectionBanner() {
-  const banner = document.getElementById('connectionBanner');
+function updateSidebarConnectionStatus() {
   const foot = document.getElementById('sidebarStatus');
-  if (sb) {
-    if (banner) {
-      banner.style.background = '#e8f5ee';
-      banner.style.borderColor = '#b7dfc9';
-      banner.style.color = '#07543d';
-      banner.innerHTML = '☁ <div><b>TERHUBUNG KE SUPABASE</b> — Data & hak akses RLS aktif sesuai sesi Supabase Auth Anda.</div>';
-    }
-    if (foot) foot.innerHTML = '● Supabase Auth & RLS aktif';
+  if (!foot) return;
+  foot.innerHTML = sb ? '● Supabase Auth & RLS aktif' : '● Mode pratinjau lokal';
+}
+
+function hideConnectionBanner() {
+  clearTimeout(connBannerTimer);
+  clearTimeout(connBannerFadeTimer);
+  const banner = document.getElementById('connectionBanner');
+  if (!banner) return;
+  banner.style.opacity = '0';
+  connBannerFadeTimer = setTimeout(() => {
+    banner.style.display = 'none';
+  }, 350);
+}
+
+function showTemporaryConnectionBanner(isSupabase) {
+  clearTimeout(connBannerTimer);
+  clearTimeout(connBannerFadeTimer);
+  const banner = document.getElementById('connectionBanner');
+  if (!banner) return;
+
+  if (isSupabase) {
+    banner.style.background = '#e8f5ee';
+    banner.style.borderColor = '#b7dfc9';
+    banner.style.color = '#07543d';
+    banner.innerHTML = '☁ <div><b>TERHUBUNG KE SUPABASE</b> — Sesi Supabase Auth aktif.</div>';
   } else {
-    if (banner) {
-      banner.style.background = '#fff8e9';
-      banner.style.borderColor = '#f2dfb8';
-      banner.style.color = '#865c1d';
-      banner.innerHTML = '⚠ <div><b>MODE LOKAL</b> — Belum ada Project URL & Anon Key Supabase. Atur di menu <b>Pengaturan</b> setelah login.</div>';
-    }
-    if (foot) foot.innerHTML = '● Mode pratinjau lokal';
+    banner.style.background = '#fff8e9';
+    banner.style.borderColor = '#f2dfb8';
+    banner.style.color = '#865c1d';
+    banner.innerHTML = '⚠ <div><b>MODE LOKAL</b> — Sesi lokal aktif.</div>';
   }
+
+  banner.style.display = 'flex';
+  banner.style.opacity = '1';
+
+  connBannerTimer = setTimeout(() => {
+    hideConnectionBanner();
+  }, 3500);
 }
 
 async function handleLogin(e) {
@@ -410,6 +439,7 @@ async function handleLogin(e) {
     authSession = data.session;
     await loadProfileAndData(false);
     render();
+    showTemporaryConnectionBanner(true);
     toast('Berhasil masuk ke Supabase');
     return false;
   }
@@ -423,6 +453,7 @@ async function handleLogin(e) {
   db.localUserId = found.id;
   saveLocal();
   render();
+  showTemporaryConnectionBanner(false);
   toast('Masuk mode lokal sebagai ' + found.full_name);
   return false;
 }
@@ -433,8 +464,10 @@ async function logoutUser() {
   }
   authSession = null;
   currentProfile = null;
+  sbConfigVisible = false;
   db.localUserId = null;
   saveLocal();
+  hideConnectionBanner();
   closeModal();
   toggleSidebar(false);
   render();
@@ -476,6 +509,26 @@ async function loadProfileAndData(silent = true) {
   if (!silent) toast('Data tersinkronisasi dari Supabase');
 }
 
+function applySupabaseCardVisibility(role) {
+  const sbCard = document.getElementById('supabaseConnectionCard');
+  if (!sbCard) return;
+  const allowed = String(role || '').trim() === 'Super Admin';
+  sbCard.style.display = allowed ? 'block' : 'none';
+}
+
+function toggleSupabaseSecretFields() {
+  if (!isSuperAdmin()) return;
+  sbConfigVisible = !sbConfigVisible;
+  const fieldsBox = document.getElementById('sbSecretFields');
+  const btn = document.getElementById('toggleSbSecretBtn');
+  const urlInp = document.querySelector('#supabaseConnectionCard input[name="url"]');
+  const keyInp = document.querySelector('#supabaseConnectionCard input[name="key"]');
+  if (fieldsBox) fieldsBox.style.display = sbConfigVisible ? 'grid' : 'none';
+  if (urlInp) urlInp.type = sbConfigVisible ? 'text' : 'password';
+  if (keyInp) keyInp.type = sbConfigVisible ? 'text' : 'password';
+  if (btn) btn.textContent = sbConfigVisible ? 'Sembunyikan URL & Key' : 'Tampilkan & Edit URL / Key';
+}
+
 function syncUserShell() {
   const u = getActiveUser();
   if (!u) return;
@@ -503,7 +556,7 @@ function table(headers, rows) {
 function field(label, name, value='', type='text', required=false, options=null, full=false) {
   const inp = options
     ? `<select name="${name}">${options.map(o=>`<option ${o===value?'selected':''}>${o}</option>`).join('')}</select>`
-    : `<input name="${name}" type="${type}" value="${String(value??'').replace(/"/g,'&quot;')}" ${required?'required':''}>`;
+    : `<input name="${name}" type="${type}" value="${String(value??'').replace(/"/g,'&quot;')}" ${required?'required':''} autocomplete="off">`;
   return `<div class="field ${full?'full':''}"><label>${label}</label>${inp}</div>`;
 }
 function openModal(t, b) {
@@ -798,21 +851,21 @@ async function submitCreateUser(e) {
   }
   const d = Object.fromEntries(new FormData(e.target));
   const { data, error } = await sb.functions.invoke('Create-user', {
-  body: d,
-  headers: { Authorization: `Bearer ${authSession.access_token}` }
-});
+    body: d,
+    headers: { Authorization: `Bearer ${authSession.access_token}` }
+  });
 
-if (error || data?.error) {
-  let msg = data?.error || error?.message || 'Terjadi kesalahan';
-  if (error?.context && typeof error.context.json === 'function') {
-    try {
-      const errBody = await error.context.json();
-      if (errBody?.error) msg = errBody.error;
-    } catch (_) {}
+  if (error || data?.error) {
+    let msg = data?.error || error?.message || 'Terjadi kesalahan';
+    if (error?.context && typeof error.context.json === 'function') {
+      try {
+        const errBody = await error.context.json();
+        if (errBody?.error) msg = errBody.error;
+      } catch (_) {}
+    }
+    toast('Gagal membuat akun: ' + msg);
+    return false;
   }
-  toast('Gagal membuat akun: ' + msg);
-  return false;
-}
 
   closeModal();
   await loadProfileAndData(true);
@@ -824,7 +877,8 @@ if (error || data?.error) {
 function settings() {
   title('Pengaturan');
   const u = getActiveUser();
-  const createUserCard = (u && u.role === 'Super Admin') ? `
+  const superAdmin = isSuperAdmin();
+  const createUserCard = superAdmin ? `
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
         <div><h3>Manajemen Akun Pengguna</h3><p>Buat akun Auth baru melalui Edge Function <code>create-user</code>.</p></div>
@@ -833,21 +887,28 @@ function settings() {
     </div>
   ` : '';
 
-  return `<div class="section-head"><div><h2>Pengaturan</h2><p>Konfigurasi koneksi Supabase & identitas koperasi</p></div></div>
+  const supabaseCard = superAdmin ? `
+    <div id="supabaseConnectionCard" class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div><h3>Koneksi Supabase</h3><p>Project URL & Anon Public Key disembunyikan secara default</p></div>
+        <button type="button" class="btn" id="toggleSbSecretBtn" onclick="toggleSupabaseSecretFields()">${sbConfigVisible ? 'Sembunyikan URL & Key' : 'Tampilkan & Edit URL / Key'}</button>
+      </div>
+      <form action="javascript:void(0)" onsubmit="saveSbCfg(event)">
+        <div id="sbSecretFields" class="form-grid" style="display:${sbConfigVisible ? 'grid' : 'none'}">
+          ${field('Project URL','url',sbConfig.url,sbConfigVisible ? 'text' : 'password',true)}
+          ${field('Anon Public Key','key',sbConfig.key,sbConfigVisible ? 'text' : 'password',true)}
+        </div>
+        <div class="modal-actions">
+          ${sb ? `<button type="button" class="btn danger" onclick="clearSbCfg()">Putuskan</button>` : ''}
+          <button type="submit" class="btn primary">Simpan & Hubungkan</button>
+        </div>
+      </form>
+    </div>
+  ` : `<div id="supabaseConnectionCard" style="display:none"></div>`;
+
+  return `<div class="section-head"><div><h2>Pengaturan</h2><p>Identitas koperasi${superAdmin ? ' & konfigurasi sistem' : ''}</p></div></div>
   ${createUserCard}
-  <div class="panel" style="margin-bottom:14px">
-    <div class="panel-head"><div><h3>Koneksi Supabase</h3><p>Masukkan Project URL & Anon Public Key</p></div></div>
-    <form action="javascript:void(0)" onsubmit="saveSbCfg(event)">
-      <div class="form-grid">
-        ${field('Project URL','url',sbConfig.url,'url',true)}
-        ${field('Anon Public Key','key',sbConfig.key,'text',true)}
-      </div>
-      <div class="modal-actions">
-        ${sb ? `<button type="button" class="btn danger" onclick="clearSbCfg()">Putuskan</button>` : ''}
-        <button type="submit" class="btn primary">Simpan & Hubungkan</button>
-      </div>
-    </form>
-  </div>
+  ${supabaseCard}
   <div class="panel">
     <div class="panel-head"><div><h3>Identitas Koperasi</h3><p>Tabel <code>public.cooperative_settings</code></p></div></div>
     <form action="javascript:void(0)" onsubmit="saveCoopSettings(event)">
@@ -865,20 +926,29 @@ function settings() {
 }
 async function saveSbCfg(e) {
   e.preventDefault();
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengubah konfigurasi Supabase');
+    return false;
+  }
   const d = Object.fromEntries(new FormData(e.target));
   sbConfig = { url: d.url.trim(), key: d.key.trim() };
   localStorage.setItem('kbi_supabase_cfg', JSON.stringify(sbConfig));
+  sbConfigVisible = false;
   initSupabaseClient();
   await setupAuthListenerAndSession();
   render();
+  showTemporaryConnectionBanner(!!sb);
   toast('Konfigurasi Supabase disimpan');
   return false;
 }
 function clearSbCfg() {
+  if (!isSuperAdmin()) return;
   localStorage.removeItem('kbi_supabase_cfg');
   sbConfig = { url: '', key: '' };
+  sbConfigVisible = false;
   sb = null; authSession = null; currentProfile = null;
-  updateConnectionBanner();
+  updateSidebarConnectionStatus();
+  hideConnectionBanner();
   render();
   toast('Koneksi Supabase dihapus');
 }
@@ -933,6 +1003,7 @@ function render() {
   syncUserShell();
   const views = { dashboard, members, savings, loans, installments, cash, approvals, shu, reports, settings };
   document.getElementById('view').innerHTML = (views[page] || dashboard)();
+  applySupabaseCardVisibility(u.role);
   if (page === 'dashboard') setTimeout(drawChart, 30);
 }
 
