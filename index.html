@@ -267,9 +267,12 @@ td b{font-size:10.5px}
           <label for="loginIdentifier">Email (Supabase Auth) / Username Lokal</label>
           <input id="loginIdentifier" type="text" placeholder="contoh: admin@koperasi.id atau admin" required autocomplete="username">
         </div>
-        <div class="field" style="margin-bottom:16px">
+        <div class="field" style="margin-bottom:8px">
           <label for="loginPassword">Password</label>
           <input id="loginPassword" type="password" placeholder="Masukkan password Anda" required autocomplete="current-password">
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+          <button type="button" onclick="openForgotPasswordModal()" style="border:0;background:transparent;color:#087b56;font-size:11px;font-weight:700;padding:0;text-decoration:underline">Lupa password?</button>
         </div>
         <button type="submit" class="btn primary" style="width:100%;justify-content:center;padding:11px;font-size:12px">Masuk ke Workspace →</button>
       </form>
@@ -443,6 +446,11 @@ function isSuperAdmin() {
 function canApprove() {
   const u = getActiveUser();
   return !!(u && String(u.role || '').trim() === 'Ketua');
+}
+function shouldHideCoopIdentityInDashboard() {
+  const u = getActiveUser();
+  const role = String(u?.role || '').trim();
+  return ['Anggota', 'Bendahara', 'Sekretaris', 'Ketua'].includes(role);
 }
 function isFinance() {
   const u = getActiveUser();
@@ -1193,11 +1201,11 @@ function dashboard() {
   const displayLoan = sb ? activeLoanSum : (activeLoanSum || 3600000);
 
   return `
-    <section class="welcome">
+    ${shouldHideCoopIdentityInDashboard() ? '' : `<section class="welcome">
       <div class="eyebrow">SUPER ADMINISTRATOR - KENDALI PENUH SISTEM</div>
       <h2>Selamat datang, ${u.full_name}</h2>
       <p>Kelola struktur akun 5 jabatan pengurus &amp; anggota, konfigurasi sistem, serta pengawasan operasional.</p>
-    </section>
+    </section>`}
 
     <div class="stats-col">
       <div class="stat">
@@ -2602,6 +2610,24 @@ function settings() {
   return `<div class="section-head"><div><h2>Pengaturan</h2><p>Identitas koperasi${superAdmin ? ' & konfigurasi sistem' : ''}</p></div></div>
   ${createUserCard}
   ${supabaseCard}
+  ${superAdmin ? `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Backup &amp; Restore Semua Data (JSON)</h3>
+          <p>Unduh cadangan lengkap seluruh data koperasi (Anggota, Simpanan, Pinjaman, Angsuran, Kas, Approval, SHU, Akun &amp; Pengaturan) atau pulihkan dari file backup.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" onclick="exportAllBackupJSON()">⇩ Unduh Backup Semua Data (.json)</button>
+          <button type="button" class="btn" onclick="document.getElementById('restoreBackupFileInput')?.click()">⇧ Restore dari File JSON</button>
+          <input id="restoreBackupFileInput" type="file" accept=".json,application/json" style="display:none" onchange="handleRestoreBackupFile(event)">
+        </div>
+      </div>
+      <div class="notice-box" style="margin-bottom:0">
+        Ringkasan data siap backup saat ini: <b>${(db.members||[]).length}</b> Anggota · <b>${(db.savings||[]).length}</b> Simpanan · <b>${(db.loans||[]).length}</b> Pinjaman · <b>${(db.payments||[]).length}</b> Angsuran · <b>${(db.cash||[]).length}</b> Kas · <b>${(db.approvals||[]).length}</b> Approval · <b>${(db.shu||[]).length}</b> SHU.
+      </div>
+    </div>
+  ` : ''}
   <div class="panel">
     <div class="panel-head"><div><h3>Identitas Koperasi</h3><p>Tabel <code>public.cooperative_settings</code></p></div></div>
     <form action="javascript:void(0)" onsubmit="return saveCoopSettings(event)">
@@ -2904,12 +2930,400 @@ function setupShortcutIcons() {
   }
 }
 
+
+function openForgotPasswordModal() {
+  const prefillEmail = document.getElementById('loginIdentifier')?.value.trim() || '';
+  const safeEmail = prefillEmail.includes('@') ? prefillEmail : '';
+  const hasSupabase = !!sb;
+
+  openModal('Lupa Password — Kirim Link Reset ke Email', `
+    <div class="notice-box" style="margin-bottom:12px">
+      Masukkan alamat <b>email anggota</b> yang terdaftar. Sistem akan mengirimkan <b>tautan pemulihan (reset link)</b> ke email tersebut terlebih dahulu sebelum password baru dapat diubah melalui link dari email.
+    </div>
+    <form id="forgotPasswordForm" action="javascript:void(0)" onsubmit="return submitForgotPasswordEmail(event)">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="forgotEmailInput">Email Anggota</label>
+          <input id="forgotEmailInput" name="email" type="email" value="${safeEmail.replace(/"/g, '&quot;')}" placeholder="contoh: anggota@koperasi.id" required autocomplete="email">
+        </div>
+      </div>
+      <div id="forgotPasswordStatus" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;font-size:11px;line-height:1.45"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn primary" id="forgotSubmitBtn">${hasSupabase ? 'Kirim Link ke Email' : 'Kirim Link Pemulihan'}</button>
+      </div>
+    </form>
+  `);
+}
+
+async function submitForgotPasswordEmail(e) {
+  e.preventDefault();
+  const form = e.target;
+  const email = String(form.email?.value || '').trim().toLowerCase();
+  const statusEl = document.getElementById('forgotPasswordStatus');
+  const submitBtn = document.getElementById('forgotSubmitBtn');
+
+  if (!email || !email.includes('@')) {
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#fff0f0';
+      statusEl.style.border = '1px solid #f4c7c9';
+      statusEl.style.color = '#b23f45';
+      statusEl.textContent = 'Masukkan alamat email anggota yang valid.';
+    }
+    return false;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Mengirim...';
+  }
+
+  if (sb) {
+    const cleanUrl = window.location.origin + window.location.pathname;
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: cleanUrl
+    });
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Link ke Email';
+    }
+    if (error) {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.style.background = '#fff0f0';
+        statusEl.style.border = '1px solid #f4c7c9';
+        statusEl.style.color = '#b23f45';
+        statusEl.textContent = 'Gagal mengirim link reset ke email: ' + error.message;
+      }
+      return false;
+    }
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#e8f5ee';
+      statusEl.style.border = '1px solid #b7dfc9';
+      statusEl.style.color = '#07543d';
+      statusEl.innerHTML = `<b>Link reset password telah dikirim ke ${email}.</b><br>Buka kotak masuk (atau folder Spam) email tersebut lalu klik tautan pemulihan terlebih dahulu untuk membuka form perubahan password baru.`;
+    }
+    toast('Link reset password dikirim ke ' + email);
+    return false;
+  }
+
+  // Mode pratinjau lokal: kirim link pemulihan ke email anggota dan siapkan token link yang harus dibuka dari tautan email
+  const knownEmails = [
+    ...(db.members || []).map(m => String(m.email || '').trim().toLowerCase()),
+    ...(db.users || []).map(u => String(u.email || '').trim().toLowerCase()),
+    ...(db.localUsers || []).map(u => String(u.email || '').trim().toLowerCase())
+  ].filter(Boolean);
+
+  if (knownEmails.length && !knownEmails.includes(email)) {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Link Pemulihan';
+    }
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = '#fff8e9';
+      statusEl.style.border = '1px solid #f2dfb8';
+      statusEl.style.color = '#865c1d';
+      statusEl.textContent = `Email "${email}" belum terdaftar pada data anggota/pengguna sistem.`;
+    }
+    return false;
+  }
+
+  const token = crypto.randomUUID().replace(/-/g, '').slice(0, 18);
+  const resetLink = `${window.location.origin}${window.location.pathname}?reset_email=${encodeURIComponent(email)}&reset_token=${token}`;
+  db.passwordResetLinks = db.passwordResetLinks || [];
+  db.passwordResetLinks.unshift({
+    id: crypto.randomUUID(),
+    email,
+    token,
+    created_at: new Date().toISOString(),
+    used: false
+  });
+  saveLocal();
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Kirim Link Pemulihan';
+  }
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.style.background = '#e8f5ee';
+    statusEl.style.border = '1px solid #b7dfc9';
+    statusEl.style.color = '#07543d';
+    statusEl.innerHTML = `<b>Link reset password telah dikirim ke email ${email}.</b><br>Password baru hanya dapat diisi setelah membuka link reset dari email tersebut.<br><div style="margin-top:8px;padding:8px;background:#fff;border:1px dashed #8bc7aa;border-radius:8px;word-break:break-all"><span style="color:#52635a;font-size:10px">Simulasi Link di Email Anggota:</span><br><a href="${resetLink}" style="color:#087b56;font-weight:700">${resetLink}</a></div>`;
+  }
+  toast('Link reset password dikirim ke ' + email);
+  return false;
+}
+
+function isRecoveryLinkActive() {
+  const params = new URLSearchParams(window.location.search);
+  const hash = String(window.location.hash || '');
+  const hasSupabaseRecovery = hash.includes('type=recovery') || hash.includes('access_token=');
+  const email = String(params.get('reset_email') || '').trim().toLowerCase();
+  const token = String(params.get('reset_token') || '').trim();
+  if (!email || !token) return { active: hasSupabaseRecovery, email: '', token: '', valid: hasSupabaseRecovery };
+
+  const links = db.passwordResetLinks || [];
+  const match = links.find(x => x.email.toLowerCase() === email && x.token === token && !x.used);
+  return { active: true, email, token, valid: !!match };
+}
+
+function openSetNewPasswordFromEmailModal(recoveryInfo) {
+  const emailLabel = recoveryInfo.email ? ` untuk <b>${recoveryInfo.email}</b>` : '';
+  if (!recoveryInfo.valid) {
+    openModal('Tautan Reset Tidak Valid', `
+      <div class="notice-box" style="border-color:#f4c7c9;background:#fff5f5;color:#b23f45">
+        Tautan reset password tidak valid atau sudah digunakan. Silakan klik <b>Lupa password?</b> di halaman login untuk mengirim link baru ke email anggota.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn primary" onclick="clearResetQueryAndClose()">Kembali ke Login</button>
+      </div>
+    `);
+    return;
+  }
+
+  openModal('Buat Password Baru', `
+    <div class="notice-box" style="margin-bottom:12px">
+      Tautan pemulihan${emailLabel} telah terverifikasi. Silakan masukkan password baru Anda.
+    </div>
+    <form id="newPasswordForm" action="javascript:void(0)" onsubmit="return submitNewPasswordFromLink(event, '${encodeURIComponent(recoveryInfo.email)}', '${encodeURIComponent(recoveryInfo.token)}')">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="newPassInput">Password Baru (minimal 6 karakter)</label>
+          <input id="newPassInput" name="password" type="password" minlength="6" required autocomplete="new-password">
+        </div>
+        <div class="field full">
+          <label for="confirmPassInput">Konfirmasi Password Baru</label>
+          <input id="confirmPassInput" name="confirmPassword" type="password" minlength="6" required autocomplete="new-password">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="clearResetQueryAndClose()">Batal</button>
+        <button type="submit" class="btn primary">Simpan Password Baru</button>
+      </div>
+    </form>
+  `);
+}
+
+function clearResetQueryAndClose() {
+  const cleanUrl = window.location.origin + window.location.pathname;
+  window.history.replaceState({}, document.title, cleanUrl);
+  closeModal();
+}
+
+async function submitNewPasswordFromLink(e, encodedEmail, encodedToken) {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const newPass = String(d.password || '');
+  const confirmPass = String(d.confirmPassword || '');
+  const email = decodeURIComponent(encodedEmail || '').trim().toLowerCase();
+  const token = decodeURIComponent(encodedToken || '').trim();
+
+  if (newPass.length < 6) {
+    toast('Password baru minimal 6 karakter');
+    return false;
+  }
+  if (newPass !== confirmPass) {
+    toast('Konfirmasi password baru tidak cocok');
+    return false;
+  }
+
+  if (sb && authSession?.user) {
+    const { error } = await sb.auth.updateUser({ password: newPass });
+    if (error) {
+      toast('Gagal memperbarui password: ' + error.message);
+      return false;
+    }
+    clearResetQueryAndClose();
+    toast('Password berhasil diperbarui. Silakan masuk dengan password baru.');
+    return false;
+  }
+
+  const links = db.passwordResetLinks || [];
+  const linkObj = links.find(x => x.email.toLowerCase() === email && x.token === token && !x.used);
+  if (!linkObj) {
+    toast('Tautan reset tidak valid atau sudah kedaluwarsa');
+    return false;
+  }
+
+  const targetUser = (db.localUsers || []).find(u => String(u.email || '').trim().toLowerCase() === email);
+  if (targetUser) {
+    targetUser.password = newPass;
+  } else if (email) {
+    db.localUsers = db.localUsers || [];
+    db.localUsers.push({
+      id: 'local-' + crypto.randomUUID().slice(0, 8),
+      email,
+      password: newPass,
+      full_name: email.split('@')[0],
+      role: 'Anggota',
+      member_no: ''
+    });
+  }
+  linkObj.used = true;
+  saveLocal();
+  clearResetQueryAndClose();
+  const idInput = document.getElementById('loginIdentifier');
+  if (idInput && email) idInput.value = email;
+  toast('Password baru berhasil disimpan. Silakan login.');
+  return false;
+}
+
+function checkIncomingResetLink() {
+  const info = isRecoveryLinkActive();
+  if (info.active) {
+    setTimeout(() => openSetNewPasswordFromEmailModal(info), 80);
+  }
+}
+
+
+async function exportAllBackupJSON() {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat melakukan backup seluruh data');
+    return;
+  }
+  if (sb && authSession?.user) {
+    await loadProfileAndData(true);
+  }
+  const activeUser = getActiveUser();
+  const payload = {
+    app: 'KOPERASI BUMI IMPACT',
+    backup_version: '1.0',
+    exported_at: new Date().toISOString(),
+    exported_by: activeUser ? `${activeUser.full_name} (${activeUser.role})` : 'Super Admin',
+    source: sb ? 'supabase' : 'local',
+    counts: {
+      members: (db.members || []).length,
+      savings: (db.savings || []).length,
+      loans: (db.loans || []).length,
+      payments: (db.payments || []).length,
+      cash: (db.cash || []).length,
+      approvals: (db.approvals || []).length,
+      shu: (db.shu || []).length,
+      users: (db.users || []).length
+    },
+    data: {
+      settings: db.settings || {},
+      members: db.members || [],
+      savings: db.savings || [],
+      loans: db.loans || [],
+      payments: db.payments || [],
+      cash: db.cash || [],
+      approvals: db.approvals || [],
+      shu: db.shu || [],
+      users: db.users || [],
+      localUsers: db.localUsers || []
+    }
+  };
+
+  const jsonStr = JSON.stringify(payload, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
+  a.href = URL.createObjectURL(blob);
+  a.download = `KBI-BACKUP-SEMUA-DATA-${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Backup semua data (.json) berhasil diunduh');
+}
+
+function handleRestoreBackupFile(e) {
+  const file = e.target?.files?.[0];
+  if (e.target) e.target.value = '';
+  if (!file) return;
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat memulihkan data backup');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const parsed = JSON.parse(String(ev.target?.result || '{}'));
+      const incoming = parsed.data || parsed;
+      if (!incoming || typeof incoming !== 'object' || (!Array.isArray(incoming.members) && !Array.isArray(incoming.savings) && !Array.isArray(incoming.cash))) {
+        toast('Format file backup JSON tidak valid');
+        return;
+      }
+
+      const summary = [
+        `${(incoming.members || []).length} Anggota`,
+        `${(incoming.savings || []).length} Simpanan`,
+        `${(incoming.loans || []).length} Pinjaman`,
+        `${(incoming.payments || []).length} Angsuran`,
+        `${(incoming.cash || []).length} Kas`,
+        `${(incoming.approvals || []).length} Approval`,
+        `${(incoming.shu || []).length} SHU`
+      ].join(', ');
+
+      if (!confirm(`Pulihkan data dari file "${file.name}"?\nIsi backup: ${summary}.\n\nData saat ini akan diperbarui sesuai isi file backup.`)) {
+        return;
+      }
+
+      if (incoming.settings && typeof incoming.settings === 'object') {
+        db.settings = { ...db.settings, ...incoming.settings };
+      }
+      if (Array.isArray(incoming.members)) db.members = incoming.members;
+      if (Array.isArray(incoming.savings)) db.savings = incoming.savings;
+      if (Array.isArray(incoming.loans)) db.loans = incoming.loans;
+      if (Array.isArray(incoming.payments)) db.payments = incoming.payments;
+      if (Array.isArray(incoming.cash)) db.cash = incoming.cash;
+      if (Array.isArray(incoming.approvals)) db.approvals = incoming.approvals;
+      if (Array.isArray(incoming.shu)) db.shu = incoming.shu;
+      if (Array.isArray(incoming.users) && incoming.users.length) db.users = incoming.users;
+      if (Array.isArray(incoming.localUsers) && incoming.localUsers.length) db.localUsers = incoming.localUsers;
+
+      if (sb && authSession?.user) {
+        if (db.settings) {
+          await sb.from('cooperative_settings').upsert([{ id: 1, ...db.settings }]);
+        }
+        if (db.members.length) {
+          await sb.from('members').upsert(db.members.map(({ user_id, ...rest }) => rest));
+        }
+        if (db.savings.length) {
+          await sb.from('savings_transactions').upsert(db.savings.map(({ user_id, member, ...rest }) => rest));
+        }
+        if (db.loans.length) {
+          await sb.from('loans').upsert(db.loans.map(({ user_id, member, ...rest }) => rest));
+        }
+        if (db.payments.length) {
+          await sb.from('installment_payments').upsert(db.payments.map(({ user_id, member, loan, ...rest }) => rest));
+        }
+        if (db.cash.length) {
+          await sb.from('cash_transactions').upsert(db.cash.map(({ user_id, ...rest }) => rest));
+        }
+        if (db.approvals.length) {
+          const cleanApprovals = db.approvals.filter(a => !String(a.id || '').startsWith('loan-ref-')).map(({ user_id, member, ...rest }) => rest);
+          if (cleanApprovals.length) await sb.from('approvals').upsert(cleanApprovals);
+        }
+        if (db.shu.length) {
+          await sb.from('shu_distributions').upsert(db.shu.map(({ user_id, member, year, total, capPct, busPct, ...rest }) => rest));
+        }
+        await writeAudit('RESTORE_BACKUP_JSON', file.name);
+        await loadProfileAndData(true);
+      } else {
+        saveLocal();
+      }
+
+      render();
+      toast('Data backup berhasil dipulihkan');
+    } catch (err) {
+      toast('Gagal membaca file backup JSON: ' + (err?.message || err));
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
 (async function boot() {
   renderBrandLogos();
   setupShortcutIcons();
   initSupabaseClient();
   await setupAuthListenerAndSession();
   render();
+  checkIncomingResetLink();
 })();
 </script>
 </body>
