@@ -1079,6 +1079,20 @@ function getSystemNotifications() {
     }
   });
 
+  if (isSuperAdmin()) {
+    (db.passwordResetRequests || []).forEach(r => {
+      if (r.status !== 'Selesai Direset') {
+        list.push({
+          id: 'pwd-req-' + r.id,
+          title: 'Permintaan reset password anggota',
+          desc: `${r.full_name} (${r.identifier}) meminta reset password${r.note ? ' — ' + r.note : ''}.`,
+          date: r.requested_at || today(),
+          targetPage: 'settings'
+        });
+      }
+    });
+  }
+
   list.push({
     id: 'welcome-kbi-system',
     title: 'Selamat datang',
@@ -2535,19 +2549,24 @@ function settings() {
   const superAdmin = isSuperAdmin();
   const allStaffUsers = (db.users && db.users.length) ? db.users : (db.localUsers || []);
   const staffTableHTML = allStaffUsers.length ? table(
-    ['Nama Karyawan / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status', 'Aksi Admin'],
+    ['Nama Anggota / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status', 'Aksi Admin'],
     allStaffUsers.map(usr => {
       const st = usr.status || (db.staffStatuses && db.staffStatuses[usr.id]) || 'Aktif';
       const isSelf = u && String(u.id) === String(usr.id);
       const safeFullName = String(usr.full_name || usr.email || 'Akun').replace(/'/g, "\\'");
+      const safeEmail = String(usr.email || '').replace(/'/g, "\\'");
+      const safeRole = String(usr.role || 'Anggota').replace(/'/g, "\\'");
+      const pwdBtn = `<button type="button" class="tiny" style="color:#07543d;border-color:#b7dfc9;background:#e8f5ee" onclick="openAdminResetPasswordModal('${usr.id}','${safeEmail}','${safeFullName}','${safeRole}')">Ubah Password</button>`;
       const act = isSelf
-        ? '<span class="sub">Akun Sedang Login</span>'
+        ? `<div class="actions">${pwdBtn}<span class="sub">Akun Sedang Login</span></div>`
         : (st === 'Nonaktif'
           ? `<div class="actions">
+              ${pwdBtn}
               <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">Aktifkan</button>
               <button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteInactiveStaff('${usr.id}','${safeFullName}','${st}')">Hapus</button>
             </div>`
           : `<div class="actions">
+              ${pwdBtn}
               <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">Nonaktifkan</button>
             </div>`);
       return [
@@ -2558,12 +2577,30 @@ function settings() {
         act
       ];
     })
-  ) : '<div class="empty">Belum ada akun karyawan/pengurus terdaftar.</div>';
+  ) : '<div class="empty">Belum ada akun anggota/pengurus terdaftar.</div>';
+
+  const resetReqs = db.passwordResetRequests || [];
+  const resetReqCard = (superAdmin && resetReqs.length) ? `
+    <div class="panel" style="margin-bottom:14px;border-color:#f2dfb8;background:#fffdf7">
+      <div class="panel-head">
+        <div>
+          <h3 style="color:#865c1d">Permintaan Reset Password Masuk (${resetReqs.length})</h3>
+          <p>Anggota yang mengajukan lupa password dari halaman login. Klik <b>Ubah Password</b> pada tabel akun di bawah untuk mengatur password barunya.</p>
+        </div>
+        <button type="button" class="btn" onclick="clearPasswordResetRequests()">Bersihkan Daftar</button>
+      </div>
+      ${table(
+        ['Waktu', 'Nama Anggota', 'Email / ID', 'Catatan', 'Status'],
+        resetReqs.map(r => [r.requested_at || '-', `<b>${r.full_name}</b>`, r.identifier, r.note || '-', badge(r.status === 'Selesai Direset' ? 'Disetujui' : 'Menunggu')])
+      )}
+    </div>
+  ` : '';
 
   const createUserCard = superAdmin ? `
+    ${resetReqCard}
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
-        <div><h3>Manajemen Akun Karyawan &amp; Pengurus Koperasi</h3><p>Buat akun baru, nonaktifkan karyawan/pengurus yang tidak aktif, dan hapus akun nonaktif.</p></div>
+        <div><h3>Manajemen Akun Anggota &amp; Pengurus Koperasi</h3><p>Buat akun baru, ubah password anggota secara langsung, nonaktifkan akun tidak aktif, dan hapus akun nonaktif.</p></div>
         <button type="button" class="btn primary" onclick="openCreateUserModal()">＋ Buat Akun Baru</button>
       </div>
       ${staffTableHTML}
@@ -2932,44 +2969,52 @@ function setupShortcutIcons() {
 
 
 function openForgotPasswordModal() {
-  const prefillEmail = document.getElementById('loginIdentifier')?.value.trim() || '';
-  const safeEmail = prefillEmail.includes('@') ? prefillEmail : '';
-  const hasSupabase = !!sb;
+  const prefillId = document.getElementById('loginIdentifier')?.value.trim() || '';
 
-  openModal('Lupa Password — Kirim Link Reset ke Email', `
+  openModal('Lupa Password — Ajukan Reset ke Admin', `
     <div class="notice-box" style="margin-bottom:12px">
-      Masukkan alamat <b>email anggota</b> yang terdaftar. Sistem akan mengirimkan <b>tautan pemulihan (reset link)</b> ke email tersebut terlebih dahulu sebelum password baru dapat diubah melalui link dari email.
+      Masukkan <b>Email / No. Anggota</b> dan <b>Nama Lengkap</b> Anda. Permintaan reset password akan langsung masuk ke halaman <b>Pengaturan Super Admin</b> agar password baru segera diatur tanpa perlu menunggu email.
     </div>
-    <form id="forgotPasswordForm" action="javascript:void(0)" onsubmit="return submitForgotPasswordEmail(event)">
+    <form id="forgotPasswordForm" action="javascript:void(0)" onsubmit="return submitForgotPasswordRequest(event)">
       <div class="form-grid">
         <div class="field full">
-          <label for="forgotEmailInput">Email Anggota</label>
-          <input id="forgotEmailInput" name="email" type="email" value="${safeEmail.replace(/"/g, '&quot;')}" placeholder="contoh: anggota@koperasi.id" required autocomplete="email">
+          <label for="forgotEmailInput">Email / Username / No. Anggota</label>
+          <input id="forgotEmailInput" name="identifier" type="text" value="${prefillId.replace(/"/g, '&quot;')}" placeholder="contoh: anggota@koperasi.id atau KBI-0001" required autocomplete="username">
+        </div>
+        <div class="field full">
+          <label for="forgotNameInput">Nama Lengkap Anggota</label>
+          <input id="forgotNameInput" name="full_name" type="text" placeholder="Masukkan nama lengkap Anda" required autocomplete="name">
+        </div>
+        <div class="field full">
+          <label for="forgotNoteInput">Catatan / Kontak WA (Opsional)</label>
+          <input id="forgotNoteInput" name="note" type="text" placeholder="contoh: Nomor WA aktif untuk menerima password baru dari Admin">
         </div>
       </div>
       <div id="forgotPasswordStatus" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;font-size:11px;line-height:1.45"></div>
       <div class="modal-actions">
         <button type="button" class="btn" onclick="closeModal()">Batal</button>
-        <button type="submit" class="btn primary" id="forgotSubmitBtn">${hasSupabase ? 'Kirim Link ke Email' : 'Kirim Link Pemulihan'}</button>
+        <button type="submit" class="btn primary" id="forgotSubmitBtn">Kirim Permintaan ke Admin</button>
       </div>
     </form>
   `);
 }
 
-async function submitForgotPasswordEmail(e) {
+async function submitForgotPasswordRequest(e) {
   e.preventDefault();
   const form = e.target;
-  const email = String(form.email?.value || '').trim().toLowerCase();
+  const identifier = String(form.identifier?.value || '').trim();
+  const fullName = String(form.full_name?.value || '').trim();
+  const note = String(form.note?.value || '').trim();
   const statusEl = document.getElementById('forgotPasswordStatus');
   const submitBtn = document.getElementById('forgotSubmitBtn');
 
-  if (!email || !email.includes('@')) {
+  if (!identifier || !fullName) {
     if (statusEl) {
       statusEl.style.display = 'block';
       statusEl.style.background = '#fff0f0';
       statusEl.style.border = '1px solid #f4c7c9';
       statusEl.style.color = '#b23f45';
-      statusEl.textContent = 'Masukkan alamat email anggota yang valid.';
+      statusEl.textContent = 'Mohon isi Email/No. Anggota dan Nama Lengkap.';
     }
     return false;
   }
@@ -2979,206 +3024,211 @@ async function submitForgotPasswordEmail(e) {
     submitBtn.textContent = 'Mengirim...';
   }
 
-  if (sb) {
-    const cleanUrl = window.location.origin + window.location.pathname;
-    const { error } = await sb.auth.resetPasswordForEmail(email, {
-      redirectTo: cleanUrl
-    });
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Kirim Link ke Email';
-    }
-    if (error) {
-      if (statusEl) {
-        statusEl.style.display = 'block';
-        statusEl.style.background = '#fff0f0';
-        statusEl.style.border = '1px solid #f4c7c9';
-        statusEl.style.color = '#b23f45';
-        statusEl.textContent = 'Gagal mengirim link reset ke email: ' + error.message;
-      }
-      return false;
-    }
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.background = '#e8f5ee';
-      statusEl.style.border = '1px solid #b7dfc9';
-      statusEl.style.color = '#07543d';
-      statusEl.innerHTML = `<b>Link reset password telah dikirim ke ${email}.</b><br>Buka kotak masuk (atau folder Spam) email tersebut lalu klik tautan pemulihan terlebih dahulu untuk membuka form perubahan password baru.`;
-    }
-    toast('Link reset password dikirim ke ' + email);
-    return false;
-  }
+  const reqItem = {
+    id: 'pwdreq-' + crypto.randomUUID(),
+    identifier,
+    full_name: fullName,
+    note,
+    requested_at: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    status: 'Menunggu Admin'
+  };
 
-  // Mode pratinjau lokal: kirim link pemulihan ke email anggota dan siapkan token link yang harus dibuka dari tautan email
-  const knownEmails = [
-    ...(db.members || []).map(m => String(m.email || '').trim().toLowerCase()),
-    ...(db.users || []).map(u => String(u.email || '').trim().toLowerCase()),
-    ...(db.localUsers || []).map(u => String(u.email || '').trim().toLowerCase())
-  ].filter(Boolean);
-
-  if (knownEmails.length && !knownEmails.includes(email)) {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Kirim Link Pemulihan';
-    }
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.background = '#fff8e9';
-      statusEl.style.border = '1px solid #f2dfb8';
-      statusEl.style.color = '#865c1d';
-      statusEl.textContent = `Email "${email}" belum terdaftar pada data anggota/pengguna sistem.`;
-    }
-    return false;
-  }
-
-  const token = crypto.randomUUID().replace(/-/g, '').slice(0, 18);
-  const resetLink = `${window.location.origin}${window.location.pathname}?reset_email=${encodeURIComponent(email)}&reset_token=${token}`;
-  db.passwordResetLinks = db.passwordResetLinks || [];
-  db.passwordResetLinks.unshift({
-    id: crypto.randomUUID(),
-    email,
-    token,
-    created_at: new Date().toISOString(),
-    used: false
-  });
+  db.passwordResetRequests = db.passwordResetRequests || [];
+  db.passwordResetRequests.unshift(reqItem);
   saveLocal();
+
+  if (sb) {
+    try {
+      await sb.from('audit_logs').insert([{
+        action: 'PASSWORD_RESET_REQUEST',
+        detail: `${fullName} (${identifier})${note ? ' - ' + note : ''}`
+      }]);
+    } catch (_) {}
+  }
 
   if (submitBtn) {
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Kirim Link Pemulihan';
+    submitBtn.textContent = 'Kirim Permintaan ke Admin';
   }
   if (statusEl) {
     statusEl.style.display = 'block';
     statusEl.style.background = '#e8f5ee';
     statusEl.style.border = '1px solid #b7dfc9';
     statusEl.style.color = '#07543d';
-    statusEl.innerHTML = `<b>Link reset password telah dikirim ke email ${email}.</b><br>Password baru hanya dapat diisi setelah membuka link reset dari email tersebut.<br><div style="margin-top:8px;padding:8px;background:#fff;border:1px dashed #8bc7aa;border-radius:8px;word-break:break-all"><span style="color:#52635a;font-size:10px">Simulasi Link di Email Anggota:</span><br><a href="${resetLink}" style="color:#087b56;font-weight:700">${resetLink}</a></div>`;
+    statusEl.innerHTML = `<b>Permintaan reset password berhasil dicatat!</b><br>Silakan hubungi <b>Super Admin</b> koperasi agar password akun <b>${identifier}</b> segera diperbarui melalui menu <b>Pengaturan → Manajemen Akun</b>.`;
   }
-  toast('Link reset password dikirim ke ' + email);
+  toast('Permintaan reset password dikirim ke Admin');
   return false;
 }
 
-function isRecoveryLinkActive() {
-  const params = new URLSearchParams(window.location.search);
-  const hash = String(window.location.hash || '');
-  const hasSupabaseRecovery = hash.includes('type=recovery') || hash.includes('access_token=');
-  const email = String(params.get('reset_email') || '').trim().toLowerCase();
-  const token = String(params.get('reset_token') || '').trim();
-  if (!email || !token) return { active: hasSupabaseRecovery, email: '', token: '', valid: hasSupabaseRecovery };
-
-  const links = db.passwordResetLinks || [];
-  const match = links.find(x => x.email.toLowerCase() === email && x.token === token && !x.used);
-  return { active: true, email, token, valid: !!match };
-}
-
-function openSetNewPasswordFromEmailModal(recoveryInfo) {
-  const emailLabel = recoveryInfo.email ? ` untuk <b>${recoveryInfo.email}</b>` : '';
-  if (!recoveryInfo.valid) {
-    openModal('Tautan Reset Tidak Valid', `
-      <div class="notice-box" style="border-color:#f4c7c9;background:#fff5f5;color:#b23f45">
-        Tautan reset password tidak valid atau sudah digunakan. Silakan klik <b>Lupa password?</b> di halaman login untuk mengirim link baru ke email anggota.
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn primary" onclick="clearResetQueryAndClose()">Kembali ke Login</button>
-      </div>
-    `);
+function openAdminResetPasswordModal(userId, emailOrId, fullName, role) {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengubah password anggota');
     return;
   }
+  const safeId = String(userId || '').replace(/"/g, '&quot;');
+  const safeEmail = String(emailOrId || '').replace(/"/g, '&quot;');
+  const safeName = String(fullName || emailOrId || 'Anggota').replace(/"/g, '&quot;');
 
-  openModal('Buat Password Baru', `
+  openModal('Ubah Password Anggota / Pengurus', `
     <div class="notice-box" style="margin-bottom:12px">
-      Tautan pemulihan${emailLabel} telah terverifikasi. Silakan masukkan password baru Anda.
+      Atur password baru untuk akun <b>${safeName}</b> (${safeEmail || '-'} · Role: <b>${role || 'Anggota'}</b>).<br>
+      <small>Password baru akan langsung aktif sehingga anggota dapat segera login tanpa verifikasi email.</small>
     </div>
-    <form id="newPasswordForm" action="javascript:void(0)" onsubmit="return submitNewPasswordFromLink(event, '${encodeURIComponent(recoveryInfo.email)}', '${encodeURIComponent(recoveryInfo.token)}')">
+    <form action="javascript:void(0)" onsubmit="return submitAdminResetPassword(event)">
+      <input type="hidden" name="user_id" value="${safeId}">
+      <input type="hidden" name="email" value="${safeEmail}">
+      <input type="hidden" name="full_name" value="${safeName}">
       <div class="form-grid">
         <div class="field full">
-          <label for="newPassInput">Password Baru (minimal 6 karakter)</label>
-          <input id="newPassInput" name="password" type="password" minlength="6" required autocomplete="new-password">
+          <label for="adminNewPassInput">Password Baru (minimal 6 karakter)</label>
+          <div style="display:flex;gap:6px">
+            <input id="adminNewPassInput" name="new_password" type="text" minlength="6" placeholder="Masukkan password baru untuk anggota" required autocomplete="new-password">
+            <button type="button" class="btn" onclick="generateTempPasswordForAdmin()" title="Buat password acak">Acak</button>
+          </div>
         </div>
         <div class="field full">
-          <label for="confirmPassInput">Konfirmasi Password Baru</label>
-          <input id="confirmPassInput" name="confirmPassword" type="password" minlength="6" required autocomplete="new-password">
+          <label for="adminConfirmPassInput">Konfirmasi Password Baru</label>
+          <input id="adminConfirmPassInput" name="confirm_password" type="text" minlength="6" placeholder="Ulangi password baru" required autocomplete="new-password">
         </div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn" onclick="clearResetQueryAndClose()">Batal</button>
-        <button type="submit" class="btn primary">Simpan Password Baru</button>
+        <button type="button" class="btn" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn primary" id="adminResetPwdSubmitBtn">Simpan Password Baru</button>
       </div>
     </form>
   `);
 }
 
-function clearResetQueryAndClose() {
-  const cleanUrl = window.location.origin + window.location.pathname;
-  window.history.replaceState({}, document.title, cleanUrl);
-  closeModal();
+function generateTempPasswordForAdmin() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let pwd = 'KBI-';
+  for (let i = 0; i < 6; i++) {
+    pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  const inp1 = document.getElementById('adminNewPassInput');
+  const inp2 = document.getElementById('adminConfirmPassInput');
+  if (inp1) inp1.value = pwd;
+  if (inp2) inp2.value = pwd;
 }
 
-async function submitNewPasswordFromLink(e, encodedEmail, encodedToken) {
+async function submitAdminResetPassword(e) {
   e.preventDefault();
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengubah password anggota');
+    return false;
+  }
   const d = Object.fromEntries(new FormData(e.target));
-  const newPass = String(d.password || '');
-  const confirmPass = String(d.confirmPassword || '');
-  const email = decodeURIComponent(encodedEmail || '').trim().toLowerCase();
-  const token = decodeURIComponent(encodedToken || '').trim();
+  const userId = String(d.user_id || '').trim();
+  const email = String(d.email || '').trim();
+  const fullName = String(d.full_name || '').trim();
+  const newPassword = String(d.new_password || '');
+  const confirmPassword = String(d.confirm_password || '');
+  const btn = document.getElementById('adminResetPwdSubmitBtn');
 
-  if (newPass.length < 6) {
+  if (newPassword.length < 6) {
     toast('Password baru minimal 6 karakter');
     return false;
   }
-  if (newPass !== confirmPass) {
-    toast('Konfirmasi password baru tidak cocok');
+  if (newPassword !== confirmPassword) {
+    toast('Konfirmasi password tidak cocok');
     return false;
   }
 
-  if (sb && authSession?.user) {
-    const { error } = await sb.auth.updateUser({ password: newPass });
-    if (error) {
-      toast('Gagal memperbarui password: ' + error.message);
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+  }
+
+  if (sb && authSession?.access_token && userId && !userId.startsWith('local-')) {
+    const { data, error } = await sb.functions.invoke('admin-reset-password', {
+      body: { user_id: userId, email, new_password: newPassword },
+      headers: { Authorization: `Bearer ${authSession.access_token}` }
+    });
+
+    if (error || data?.error) {
+      let msg = data?.error || error?.message || 'Edge Function admin-reset-password belum terpasang';
+      if (error?.context && typeof error.context.json === 'function') {
+        try {
+          const errBody = await error.context.json();
+          if (errBody?.error) msg = errBody.error;
+        } catch (_) {}
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Password Baru';
+      }
+      openModal('Panduan Edge Function Reset Password Supabase', `
+        <div class="notice-box" style="border-color:#f2dfb8;background:#fff8e9;color:#865c1d;margin-bottom:12px">
+          <b>Gagal memperbarui password Supabase Auth:</b> ${msg}<br><br>
+          Agar perubahan password oleh Admin langsung tersimpan ke <b>Supabase Auth</b> tanpa kirim email, deploy Edge Function bernama <b><code>admin-reset-password</code></b> di Supabase dengan kode di bawah ini:
+        </div>
+        <textarea readonly style="width:100%;height:175px;font-family:monospace;font-size:11px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#f8fbf9">import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const { user_id, new_password } = await req.json()
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(user_id, { password: new_password })
+  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, 'Content-Type': 'application/json' } })
+})</textarea>
+        <div class="modal-actions">
+          <button type="button" class="btn primary" onclick="closeModal()">Tutup</button>
+        </div>
+      `);
       return false;
     }
-    clearResetQueryAndClose();
-    toast('Password berhasil diperbarui. Silakan masuk dengan password baru.');
+
+    await writeAudit('ADMIN_RESET_PASSWORD', `${fullName} (${email || userId})`);
+    (db.passwordResetRequests || []).forEach(r => {
+      if (r.identifier.toLowerCase() === email.toLowerCase() || r.full_name.toLowerCase() === fullName.toLowerCase()) {
+        r.status = 'Selesai Direset';
+      }
+    });
+    saveLocal();
+    closeModal();
+    render();
+    toast(`Password untuk ${fullName} berhasil diperbarui!`);
     return false;
   }
 
-  const links = db.passwordResetLinks || [];
-  const linkObj = links.find(x => x.email.toLowerCase() === email && x.token === token && !x.used);
-  if (!linkObj) {
-    toast('Tautan reset tidak valid atau sudah kedaluwarsa');
-    return false;
-  }
-
-  const targetUser = (db.localUsers || []).find(u => String(u.email || '').trim().toLowerCase() === email);
-  if (targetUser) {
-    targetUser.password = newPass;
+  // Mode Lokal
+  const targetLocal = (db.localUsers || []).find(
+    u => String(u.id) === userId || String(u.email || '').toLowerCase() === email.toLowerCase()
+  );
+  if (targetLocal) {
+    targetLocal.password = newPassword;
   } else if (email) {
     db.localUsers = db.localUsers || [];
     db.localUsers.push({
-      id: 'local-' + crypto.randomUUID().slice(0, 8),
+      id: userId || ('local-' + crypto.randomUUID().slice(0, 8)),
       email,
-      password: newPass,
-      full_name: email.split('@')[0],
+      password: newPassword,
+      full_name: fullName || email,
       role: 'Anggota',
       member_no: ''
     });
   }
-  linkObj.used = true;
+  (db.passwordResetRequests || []).forEach(r => {
+    if (r.identifier.toLowerCase() === email.toLowerCase() || r.full_name.toLowerCase() === fullName.toLowerCase()) {
+      r.status = 'Selesai Direset';
+    }
+  });
   saveLocal();
-  clearResetQueryAndClose();
-  const idInput = document.getElementById('loginIdentifier');
-  if (idInput && email) idInput.value = email;
-  toast('Password baru berhasil disimpan. Silakan login.');
+  closeModal();
+  render();
+  toast(`Password lokal untuk ${fullName || email} berhasil diubah!`);
   return false;
 }
 
-function checkIncomingResetLink() {
-  const info = isRecoveryLinkActive();
-  if (info.active) {
-    setTimeout(() => openSetNewPasswordFromEmailModal(info), 80);
-  }
+function clearPasswordResetRequests() {
+  if (!isSuperAdmin()) return;
+  db.passwordResetRequests = [];
+  saveLocal();
+  render();
+  toast('Daftar permintaan reset password dibersihkan');
 }
-
 
 async function exportAllBackupJSON() {
   if (!isSuperAdmin()) {
@@ -3323,7 +3373,6 @@ function handleRestoreBackupFile(e) {
   initSupabaseClient();
   await setupAuthListenerAndSession();
   render();
-  checkIncomingResetLink();
 })();
 </script>
 </body>
