@@ -7,7 +7,7 @@
 <link id="faviconLink" rel="icon" type="image/svg+xml" href="">
 <link id="appleTouchIconLink" rel="apple-touch-icon" href="">
 <link id="manifestLink" rel="manifest" href="">
-<title>KOPERASI BUMI IMPACT</title>
+<title>KOPERASI BUMI IMPACT — Integrated Cooperative Management</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--green:#07543d;--green2:#087b56;--mint:#e8f5ee;--bg:#f4f7f5;--white:#fff;--ink:#172820;--muted:#77857d;--line:#e5ece7;--amber:#e59d38;--red:#b83b42;--shadow:0 12px 34px #173d2a0b}
@@ -248,24 +248,24 @@ td b{font-size:10.5px}
           <div class="brand-mark" id="heroLogo"></div>
           <div>
             <strong style="font-size:13px;letter-spacing:1.1px;display:block">KOPERASI BUMI IMPACT</strong>
-            <small style="color:#9bc5b1;font-size:9px;letter-spacing:1.3px"></small>
+            <small style="color:#9bc5b1;font-size:9px;letter-spacing:1.3px">INTEGRATED MANAGEMENT</small>
           </div>
         </div>
-        <h2>Tata Kelola Koperasi</h2>
-        <p>Masuk menggunakan email dan password akun</p>
+        <h2>Tata Kelola Koperasi Modern & Berkelanjutan</h2>
+        <p>Masuk menggunakan email dan password akun Supabase yang terdaftar pada sistem.</p>
       </div>
       <div style="font-size:9.5px;color:#a7d9c2;margin-top:20px">© Koperasi Bumi Impact</div>
     </div>
 
     <div class="login-form-pane">
       <h3>Masuk ke Akun</h3>
-      <p class="sub-login"></p>
+      <p class="sub-login">Autentikasi terhubung ke Supabase Auth (atau mode lokal jika belum dikonfigurasi).</p>
       <div class="login-error" id="loginError">Email atau password tidak sesuai.</div>
 
       <form id="loginForm" action="javascript:void(0)" onsubmit="return handleLogin(event)">
         <div class="field" style="margin-bottom:12px">
-          <label for="loginIdentifier">Email</label>
-          <input id="loginIdentifier" type="text" placeholder="Masukan Email Anda" required autocomplete="username">
+          <label for="loginIdentifier">Email (Supabase Auth) / Username Lokal</label>
+          <input id="loginIdentifier" type="text" placeholder="contoh: admin@koperasi.id atau admin" required autocomplete="username">
         </div>
         <div class="field" style="margin-bottom:8px">
           <label for="loginPassword">Password</label>
@@ -274,7 +274,7 @@ td b{font-size:10.5px}
         <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
           <button type="button" onclick="openForgotPasswordModal()" style="border:0;background:transparent;color:#087b56;font-size:11px;font-weight:700;padding:0;text-decoration:underline">Lupa password?</button>
         </div>
-        <button type="submit" class="btn primary" style="width:100%;justify-content:center;padding:11px;font-size:12px">Masuk →</button>
+        <button type="submit" class="btn primary" style="width:100%;justify-content:center;padding:11px;font-size:12px">Masuk ke Workspace →</button>
       </form>
     </div>
   </div>
@@ -285,9 +285,9 @@ td b{font-size:10.5px}
   <aside class="sidebar" id="appSidebar">
     <div class="brand">
       <div class="brand-mark" id="sideLogo"></div>
-      <div><strong>KOPERASI BUMI IMPACT</strong><small></small></div>
+      <div><strong>KOPERASI BUMI IMPACT</strong><small>INTEGRATED MANAGEMENT</small></div>
     </div>
-    <div class="nav-label" data-group="workspace"></div>
+    <div class="nav-label" data-group="workspace">WORKSPACE</div>
     <button class="nav active" data-page="dashboard"><span class="ico">⌂</span><span>Dashboard</span></button>
     <button class="nav" data-page="members"><span class="ico">♙</span><span>Manajemen Anggota</span></button>
     <button class="nav" data-page="savings"><span class="ico">▤</span><span>Simpanan</span></button>
@@ -296,7 +296,9 @@ td b{font-size:10.5px}
     <div class="nav-label" data-group="finance">KEUANGAN</div>
     <button class="nav" data-page="cash"><span class="ico">◫</span><span>Kas & Akuntansi</span></button>
     <button class="nav" data-page="shu"><span class="ico">◈</span><span>Manajemen SHU</span></button>
-    <button class="nav" data-page="reports"><span class="ico">▥</span><span>Laporan</span></button>
+    <button class="nav" data-page="neraca"><span class="ico">⚖</span><span>Neraca Keuangan</span></button>
+    <button class="nav" data-page="phu"><span class="ico">◧</span><span>Laporan PHU</span></button>
+    <button class="nav" data-page="reports"><span class="ico">▥</span><span>Laporan &amp; Ekspor</span></button>
     <div class="nav-label" data-group="ops">OPERASIONAL</div>
     <button class="nav" data-page="approvals"><span class="ico">✓</span><span>Approval Center</span></button>
     <button class="nav" data-page="settings"><span class="ico">⚙</span><span>Pengaturan</span></button>
@@ -309,7 +311,7 @@ td b{font-size:10.5px}
       <div class="top-left">
         <button class="menu-btn" onclick="toggleSidebar()" aria-label="Buka menu">☰</button>
         <div style="min-width:0">
-          <div class="crumb">KOPERASI BUMI IMPACT</div>
+          <div class="crumb">KOPERASI BUMI IMPACT / WORKSPACE</div>
           <h1 class="page-title" id="pageTitle">Dashboard</h1>
         </div>
       </div>
@@ -364,10 +366,10 @@ let connBannerFadeTimer = null;
 let chartRangeMonths = 6;
 
 const ROLE_ACCESS = {
-  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','settings','notifications'],
-  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','reports','approvals','settings','notifications'],
-  'Bendahara': ['dashboard','savings','loans','installments','cash','shu','reports','settings','notifications'],
-  'Sekretaris': ['dashboard','members','reports','settings','notifications'],
+  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
+  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
+  'Bendahara': ['dashboard','savings','loans','installments','cash','shu','reports','neraca','phu','settings','notifications'],
+  'Sekretaris': ['dashboard','members','reports','neraca','phu','settings','notifications'],
   'Anggota': ['dashboard','savings','loans','installments','settings','notifications']
 };
 
@@ -2904,7 +2906,481 @@ function render() {
   loginEl.classList.remove('show');
   appEl.style.display = 'block';
   syncUserShell();
-  const views = { dashboard, members, savings, loans, installments, cash, approvals, shu, reports, settings, notifications };
+
+let neracaAsOfDate = today();
+let phuStartDate = `${new Date().getFullYear()}-01-01`;
+let phuEndDate = today();
+
+function parseIsoDateSafe(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : today();
+}
+
+function computeNeracaSnapshot(asOfDate = neracaAsOfDate) {
+  const cutoff = parseIsoDateSafe(asOfDate || today());
+
+  const cashUpTo = (db.cash || []).filter(c => parseIsoDateSafe(c.date || c.transaction_date || c.created_at) <= cutoff);
+  const cashIn = cashUpTo.filter(c => (c.direction || c.type) === 'Masuk').reduce((a, b) => a + Number(b.amount || 0), 0);
+  const cashOut = cashUpTo.filter(c => (c.direction || c.type) === 'Keluar').reduce((a, b) => a + Number(b.amount || 0), 0);
+  const kasBank = Math.max(0, cashIn - cashOut);
+
+  const loansUpTo = (db.loans || []).filter(l => {
+    const dt = parseIsoDateSafe(l.date || l.created_at);
+    return dt <= cutoff && ['Disetujui', 'Berjalan', 'Lunas'].includes(String(l.status || ''));
+  });
+  const totalPinjamanDisalurkan = loansUpTo.reduce((a, b) => a + Number(b.amount || 0), 0);
+
+  const payUpTo = (db.payments || []).filter(p => {
+    const dt = parseIsoDateSafe(p.date || p.payment_date || p.created_at);
+    return dt <= cutoff && (p.status || 'Terverifikasi') !== 'Ditolak';
+  });
+  const totalAngsuranMasuk = payUpTo.reduce((a, b) => a + Number(b.amount ?? b.paid_amount ?? 0), 0);
+  const piutangPinjaman = Math.max(0, totalPinjamanDisalurkan - totalAngsuranMasuk);
+
+  const totalAset = kasBank + piutangPinjaman;
+
+  // Liabilitas (Kewajiban): simpanan sukarela anggota yang belum ditarik + kewajiban operasional/hutang
+  const savUpTo = (db.savings || []).filter(s => {
+    const dt = parseIsoDateSafe(s.date || s.created_at);
+    return dt <= cutoff && (s.status || 'Terverifikasi') === 'Terverifikasi';
+  });
+
+  const sumByKindAndType = (kindName, dirType) => savUpTo
+    .filter(s => String(s.kind || '').toLowerCase() === kindName.toLowerCase() && (s.type || 'Setoran') === dirType)
+    .reduce((a, b) => a + Number(b.amount || 0), 0);
+
+  const simpananPokok = Math.max(0, sumByKindAndType('Pokok', 'Setoran') - sumByKindAndType('Pokok', 'Penarikan'));
+  const simpananWajib = Math.max(0, sumByKindAndType('Wajib', 'Setoran') - sumByKindAndType('Wajib', 'Penarikan'));
+  const simpananSukarela = Math.max(0, sumByKindAndType('Sukarela', 'Setoran') - sumByKindAndType('Sukarela', 'Penarikan'));
+
+  const liabilitasJangkaPendek = simpananSukarela;
+  const liabilitasJangkaPanjang = 0;
+  const totalLiabilitas = liabilitasJangkaPendek + liabilitasJangkaPanjang;
+
+  // Ekuitas: simpanan pokok + simpanan wajib + cadangan/SHU + penyeimbang modal koperasi agar Neraca seimbang (Aset = Liabilitas + Ekuitas)
+  const shuUpTo = (db.shu || []).reduce((a, x) => a + Number(x.amount || 0), 0);
+  const cadanganKoperasi = shuUpTo;
+  const rawEkuitasTanpaModalDasar = simpananPokok + simpananWajib + cadanganKoperasi;
+  const modalKoperasiDasar = Math.max(0, totalAset - totalLiabilitas - rawEkuitasTanpaModalDasar);
+  const totalEkuitas = modalKoperasiDasar + simpananPokok + simpananWajib + cadanganKoperasi;
+
+  return {
+    cutoff,
+    kasBank,
+    piutangPinjaman,
+    totalAset,
+    simpananSukarela,
+    liabilitasJangkaPendek,
+    liabilitasJangkaPanjang,
+    totalLiabilitas,
+    modalKoperasiDasar,
+    simpananPokok,
+    simpananWajib,
+    cadanganKoperasi,
+    totalEkuitas,
+    totalLiabilitasDanEkuitas: totalLiabilitas + totalEkuitas
+  };
+}
+
+function computePHUSnapshot(startDate = phuStartDate, endDate = phuEndDate) {
+  const start = parseIsoDateSafe(startDate);
+  const end = parseIsoDateSafe(endDate);
+  const [fromDt, toDt] = start <= end ? [start, end] : [end, start];
+
+  const inRange = (raw) => {
+    const d = parseIsoDateSafe(raw);
+    return d >= fromDt && d <= toDt;
+  };
+
+  // Pendapatan usaha & perkoperasian dari kas masuk dan/atau jasa pinjaman & angsuran
+  const cashInItems = (db.cash || []).filter(c => (c.direction || c.type) === 'Masuk' && inRange(c.date || c.transaction_date || c.created_at));
+  const cashOutItems = (db.cash || []).filter(c => (c.direction || c.type) === 'Keluar' && inRange(c.date || c.transaction_date || c.created_at));
+
+  const pendapatanJasaPinjaman = (db.loans || [])
+    .filter(l => inRange(l.date || l.created_at) && ['Disetujui', 'Berjalan', 'Lunas'].includes(String(l.status || '')))
+    .reduce((a, b) => a + Math.round(Number(b.amount || 0) * (Number(b.rate || 0) / 100)), 0);
+
+  const pendapatanOperasionalKas = cashInItems
+    .filter(c => !/angsuran/i.test(String(c.category || '')))
+    .reduce((a, b) => a + Number(b.amount || 0), 0);
+
+  const pendapatanAngsuranKas = cashInItems
+    .filter(c => /angsuran/i.test(String(c.category || '')))
+    .reduce((a, b) => a + Number(b.amount || 0), 0);
+
+  const totalPendapatan = pendapatanJasaPinjaman + pendapatanOperasionalKas + pendapatanAngsuranKas;
+
+  const bebanOperasional = cashOutItems
+    .filter(c => !/perkoperasian|rapat|shu|bunga/i.test(String(c.category || '')))
+    .reduce((a, b) => a + Number(b.amount || 0), 0);
+
+  const bebanPerkoperasian = cashOutItems
+    .filter(c => /perkoperasian|rapat|shu|bunga/i.test(String(c.category || '')))
+    .reduce((a, b) => a + Number(b.amount || 0), 0);
+
+  const totalBeban = bebanOperasional + bebanPerkoperasian;
+  const shuSebelumPajak = totalPendapatan - totalBeban;
+  const pajakPenghasilan = 0;
+  const shuBersih = shuSebelumPajak - pajakPenghasilan;
+
+  return {
+    fromDt,
+    toDt,
+    pendapatanJasaPinjaman,
+    pendapatanOperasionalKas,
+    pendapatanAngsuranKas,
+    totalPendapatan,
+    bebanOperasional,
+    bebanPerkoperasian,
+    totalBeban,
+    shuSebelumPajak,
+    pajakPenghasilan,
+    shuBersih
+  };
+}
+
+function buildNeracaDocHTML(asOfDate = neracaAsOfDate) {
+  const n = computeNeracaSnapshot(asOfDate);
+  const s = db.settings || {};
+  const signNames = getSignatureNames();
+  const cityLabel = (s.address || 'Jakarta, Indonesia').split(',')[0].trim() || 'Jakarta';
+  const printDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const formattedCutoff = new Date(n.cutoff + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  return `
+    <div class="doc-preview">
+      <div class="doc-kop">
+        <div class="doc-kop-brand">
+          <div class="doc-kop-logo">${LOGO_SVG}</div>
+          <div>
+            <h1>${s.name || 'KOPERASI BUMI IMPACT'}</h1>
+            <p>${s.address || 'Jakarta, Indonesia'}<br>Telp: ${s.phone || '-'} · Email: ${s.email || '-'}</p>
+          </div>
+        </div>
+        <div class="doc-meta">
+          <b>NERACA/${s.fiscal || '2025'}/01</b>
+          Per Tanggal: ${formattedCutoff}<br>
+          Dicetak: ${printDate}
+        </div>
+      </div>
+
+      <div class="doc-center-head">
+        <h2>NERACA / LAPORAN POSISI KEUANGAN</h2>
+        <p>Per Tanggal ${formattedCutoff} · Tahun Buku ${s.fiscal || '2025'}</p>
+      </div>
+
+      <div class="doc-summary-strip">
+        <div class="doc-sum-box"><small>TOTAL ASET</small><strong>${money(n.totalAset)}</strong></div>
+        <div class="doc-sum-box"><small>TOTAL LIABILITAS</small><strong>${money(n.totalLiabilitas)}</strong></div>
+        <div class="doc-sum-box"><small>TOTAL EKUITAS</small><strong>${money(n.totalEkuitas)}</strong></div>
+      </div>
+
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>POS NERACA</th>
+            <th style="text-align:right">SALDO (RP)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="2" style="background:#eef6f1;font-weight:800;color:#07543d">ASET</td></tr>
+          <tr><td>Kas dan Setara Kas (Kas &amp; Bank)</td><td style="text-align:right">${money(n.kasBank)}</td></tr>
+          <tr><td>Piutang Pinjaman Anggota (Bersih)</td><td style="text-align:right">${money(n.piutangPinjaman)}</td></tr>
+          <tr style="font-weight:700;background:#fafcfb"><td>Jumlah Aset</td><td style="text-align:right">${money(n.totalAset)}</td></tr>
+
+          <tr><td colspan="2" style="background:#eef6f1;font-weight:800;color:#07543d">LIABILITAS (KEWAJIBAN)</td></tr>
+          <tr><td>Simpanan Sukarela Anggota</td><td style="text-align:right">${money(n.simpananSukarela)}</td></tr>
+          <tr><td>Kewajiban Jangka Panjang Lainnya</td><td style="text-align:right">${money(n.liabilitasJangkaPanjang)}</td></tr>
+          <tr style="font-weight:700;background:#fafcfb"><td>Jumlah Liabilitas</td><td style="text-align:right">${money(n.totalLiabilitas)}</td></tr>
+
+          <tr><td colspan="2" style="background:#eef6f1;font-weight:800;color:#07543d">EKUITAS</td></tr>
+          <tr><td>Modal Koperasi / Penyeimbang Modal</td><td style="text-align:right">${money(n.modalKoperasiDasar)}</td></tr>
+          <tr><td>Simpanan Pokok</td><td style="text-align:right">${money(n.simpananPokok)}</td></tr>
+          <tr><td>Simpanan Wajib</td><td style="text-align:right">${money(n.simpananWajib)}</td></tr>
+          <tr><td>Cadangan &amp; Alokasi SHU</td><td style="text-align:right">${money(n.cadanganKoperasi)}</td></tr>
+          <tr style="font-weight:700;background:#fafcfb"><td>Jumlah Ekuitas</td><td style="text-align:right">${money(n.totalEkuitas)}</td></tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>TOTAL LIABILITAS DAN EKUITAS</td>
+            <td style="text-align:right">${money(n.totalLiabilitasDanEkuitas)}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <table class="doc-sign-table" role="presentation">
+        <tr>
+          <td>
+            <div class="doc-sign-role"><div>Mengetahui,</div><div><strong>Ketua Pengurus</strong></div></div>
+            <div class="doc-sign-space"></div>
+            <div class="doc-sign-line">${signNames.ketuaName}<span class="doc-sign-sub">Ketua Koperasi</span></div>
+          </td>
+          <td>
+            <div class="doc-sign-role"><div>${cityLabel}, ${printDate}</div><div><strong>Bendahara / Admin Koperasi</strong></div></div>
+            <div class="doc-sign-space"></div>
+            <div class="doc-sign-line">${signNames.bendaharaName}<span class="doc-sign-sub">Administrasi &amp; Keuangan</span></div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="doc-foot-note">
+        <span>Dokumen resmi diterbitkan melalui Sistem ${s.name || 'KOPERASI BUMI IMPACT'}</span>
+        <span>Neraca Per Tanggal ${formattedCutoff}</span>
+      </div>
+    </div>
+  `;
+}
+
+function buildPHUDocHTML(startDate = phuStartDate, endDate = phuEndDate) {
+  const p = computePHUSnapshot(startDate, endDate);
+  const s = db.settings || {};
+  const signNames = getSignatureNames();
+  const cityLabel = (s.address || 'Jakarta, Indonesia').split(',')[0].trim() || 'Jakarta';
+  const printDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  return `
+    <div class="doc-preview">
+      <div class="doc-kop">
+        <div class="doc-kop-brand">
+          <div class="doc-kop-logo">${LOGO_SVG}</div>
+          <div>
+            <h1>${s.name || 'KOPERASI BUMI IMPACT'}</h1>
+            <p>${s.address || 'Jakarta, Indonesia'}<br>Telp: ${s.phone || '-'} · Email: ${s.email || '-'}</p>
+          </div>
+        </div>
+        <div class="doc-meta">
+          <b>PHU/${s.fiscal || '2025'}/01</b>
+          Periode: ${p.fromDt} s/d ${p.toDt}<br>
+          Dicetak: ${printDate}
+        </div>
+      </div>
+
+      <div class="doc-center-head">
+        <h2>LAPORAN PERHITUNGAN HASIL USAHA (PHU)</h2>
+        <p>Periode ${p.fromDt} s/d ${p.toDt} · Tahun Buku ${s.fiscal || '2025'}</p>
+      </div>
+
+      <div class="doc-summary-strip">
+        <div class="doc-sum-box"><small>TOTAL PENDAPATAN</small><strong>${money(p.totalPendapatan)}</strong></div>
+        <div class="doc-sum-box"><small>TOTAL BEBAN</small><strong>${money(p.totalBeban)}</strong></div>
+        <div class="doc-sum-box"><small>SISA HASIL USAHA (SHU)</small><strong>${money(p.shuBersih)}</strong></div>
+      </div>
+
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>URAIAN PENDAPATAN &amp; BEBAN</th>
+            <th style="text-align:right">JUMLAH (RP)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="2" style="background:#eef6f1;font-weight:800;color:#07543d">PENDAPATAN USAHA &amp; PERKOPERASIAN</td></tr>
+          <tr><td>Pendapatan Jasa Pinjaman Anggota</td><td style="text-align:right">${money(p.pendapatanJasaPinjaman)}</td></tr>
+          <tr><td>Pendapatan Operasional Kas Masuk</td><td style="text-align:right">${money(p.pendapatanOperasionalKas)}</td></tr>
+          <tr><td>Penerimaan Angsuran Tercatat</td><td style="text-align:right">${money(p.pendapatanAngsuranKas)}</td></tr>
+          <tr style="font-weight:700;background:#fafcfb"><td>Jumlah Pendapatan</td><td style="text-align:right">${money(p.totalPendapatan)}</td></tr>
+
+          <tr><td colspan="2" style="background:#eef6f1;font-weight:800;color:#07543d">BEBAN USAHA &amp; PERKOPERASIAN</td></tr>
+          <tr><td>Beban Operasional &amp; Administrasi</td><td style="text-align:right">${money(p.bebanOperasional)}</td></tr>
+          <tr><td>Beban Perkoperasian, Rapat &amp; Lainnya</td><td style="text-align:right">${money(p.bebanPerkoperasian)}</td></tr>
+          <tr style="font-weight:700;background:#fafcfb"><td>Jumlah Beban</td><td style="text-align:right">${money(p.totalBeban)}</td></tr>
+
+          <tr><td>SHU Sebelum Pajak</td><td style="text-align:right">${money(p.shuSebelumPajak)}</td></tr>
+          <tr><td>Taksiran Pajak Penghasilan</td><td style="text-align:right">${money(p.pajakPenghasilan)}</td></tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>SISA HASIL USAHA (SHU BERSIH)</td>
+            <td style="text-align:right">${money(p.shuBersih)}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <table class="doc-sign-table" role="presentation">
+        <tr>
+          <td>
+            <div class="doc-sign-role"><div>Mengetahui,</div><div><strong>Ketua Pengurus</strong></div></div>
+            <div class="doc-sign-space"></div>
+            <div class="doc-sign-line">${signNames.ketuaName}<span class="doc-sign-sub">Ketua Koperasi</span></div>
+          </td>
+          <td>
+            <div class="doc-sign-role"><div>${cityLabel}, ${printDate}</div><div><strong>Bendahara / Admin Koperasi</strong></div></div>
+            <div class="doc-sign-space"></div>
+            <div class="doc-sign-line">${signNames.bendaharaName}<span class="doc-sign-sub">Administrasi &amp; Keuangan</span></div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="doc-foot-note">
+        <span>Dokumen resmi diterbitkan melalui Sistem ${s.name || 'KOPERASI BUMI IMPACT'}</span>
+        <span>Periode ${p.fromDt} s/d ${p.toDt}</span>
+      </div>
+    </div>
+  `;
+}
+
+function neraca() {
+  title('Neraca / Posisi Keuangan');
+  const n = computeNeracaSnapshot(neracaAsOfDate);
+  return `
+    <div class="section-head">
+      <div>
+        <h2>Neraca / Laporan Posisi Keuangan</h2>
+        <p>Posisi Aset, Liabilitas (Kewajiban), dan Ekuitas per tanggal tertentu</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" onclick="exportNeracaXLS()">⇩ XLS Neraca</button>
+        <button type="button" class="btn primary" onclick="printNeraca()">▣ Cetak / PDF</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px">
+      <div class="form-grid">
+        <div class="field">
+          <label for="neracaDateInput">Posisi Per Tanggal</label>
+          <input id="neracaDateInput" type="date" value="${neracaAsOfDate}" onchange="neracaAsOfDate=this.value||today();render()">
+        </div>
+        <div class="field" style="display:flex;align-items:flex-end">
+          <button type="button" class="btn" onclick="neracaAsOfDate=today();render()">Reset ke Hari Ini (${today()})</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="subcards">
+      <div class="mini-card"><small>TOTAL ASET</small><b>${money(n.totalAset)}</b><span class="sub">Kas: ${money(n.kasBank)} · Piutang: ${money(n.piutangPinjaman)}</span></div>
+      <div class="mini-card"><small>TOTAL LIABILITAS</small><b>${money(n.totalLiabilitas)}</b><span class="sub">Simp. Sukarela: ${money(n.simpananSukarela)}</span></div>
+      <div class="mini-card"><small>TOTAL EKUITAS</small><b>${money(n.totalEkuitas)}</b><span class="sub">Pokok + Wajib + Cadangan + Modal</span></div>
+    </div>
+
+    <div class="preview-panel">
+      ${buildNeracaDocHTML(neracaAsOfDate)}
+    </div>
+  `;
+}
+
+function phu() {
+  title('Laporan PHU / Laba Rugi');
+  const p = computePHUSnapshot(phuStartDate, phuEndDate);
+  return `
+    <div class="section-head">
+      <div>
+        <h2>Laporan Perhitungan Hasil Usaha (PHU)</h2>
+        <p>Pendapatan dan beban usaha serta perkoperasian selama satu periode hingga Sisa Hasil Usaha (SHU)</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" onclick="exportPHUXLS()">⇩ XLS PHU</button>
+        <button type="button" class="btn primary" onclick="printPHU()">▣ Cetak / PDF</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px">
+      <div class="form-grid">
+        <div class="field">
+          <label for="phuStartInput">Tanggal Awal Periode</label>
+          <input id="phuStartInput" type="date" value="${p.fromDt}" onchange="phuStartDate=this.value||phuStartDate;render()">
+        </div>
+        <div class="field">
+          <label for="phuEndInput">Tanggal Akhir Periode</label>
+          <input id="phuEndInput" type="date" value="${p.toDt}" onchange="phuEndDate=this.value||phuEndDate;render()">
+        </div>
+      </div>
+    </div>
+
+    <div class="subcards">
+      <div class="mini-card"><small>PENDAPATAN PERIODE</small><b>${money(p.totalPendapatan)}</b><span class="sub">Jasa pinjaman &amp; kas masuk</span></div>
+      <div class="mini-card"><small>BEBAN PERIODE</small><b>${money(p.totalBeban)}</b><span class="sub">Operasional &amp; perkoperasian</span></div>
+      <div class="mini-card"><small>SISA HASIL USAHA (SHU)</small><b>${money(p.shuBersih)}</b><span class="sub">Periode ${p.fromDt} s/d ${p.toDt}</span></div>
+    </div>
+
+    <div class="preview-panel">
+      ${buildPHUDocHTML(p.fromDt, p.toDt)}
+    </div>
+  `;
+}
+
+function printNeraca() {
+  document.getElementById('printSheet').innerHTML = buildNeracaDocHTML(neracaAsOfDate);
+  setTimeout(() => window.print(), 150);
+}
+
+function printPHU() {
+  document.getElementById('printSheet').innerHTML = buildPHUDocHTML(phuStartDate, phuEndDate);
+  setTimeout(() => window.print(), 150);
+}
+
+function downloadSimpleXLS(filename, titleText, subtitleText, rows) {
+  const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+    body{font-family:Calibri,Arial,sans-serif} table{border-collapse:collapse;width:100%}
+    th{background:#07543d;color:#fff;border:1px solid #07543d;padding:7px 9px;text-align:left}
+    td{border:1px solid #dce5df;padding:6px 9px} .num{text-align:right}
+    .sec{background:#eef6f1;font-weight:bold;color:#07543d} .tot{background:#e8f5ee;font-weight:bold;color:#07543d}
+  </style></head><body>
+    <h3>${esc(titleText)}</h3><p>${esc(subtitleText)}</p>
+    <table><thead><tr><th>POS / URAIAN</th><th class="num">NOMINAL (RP)</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="${r.cls || ''}"><td>${esc(r.label)}</td><td class="num">${r.value !== undefined ? esc(money(r.value)) : ''}</td></tr>`).join('')}
+    </tbody></table>
+  </body></html>`;
+  const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('File XLS berhasil diunduh');
+}
+
+function exportNeracaXLS() {
+  const n = computeNeracaSnapshot(neracaAsOfDate);
+  downloadSimpleXLS(
+    `KBI-Neraca-${n.cutoff}.xls`,
+    `${db.settings.name || 'KOPERASI BUMI IMPACT'} — NERACA / POSISI KEUANGAN`,
+    `Per Tanggal: ${n.cutoff}`,
+    [
+      { label: 'ASET', cls: 'sec' },
+      { label: 'Kas dan Setara Kas', value: n.kasBank },
+      { label: 'Piutang Pinjaman Anggota (Bersih)', value: n.piutangPinjaman },
+      { label: 'Jumlah Aset', value: n.totalAset, cls: 'tot' },
+      { label: 'LIABILITAS (KEWAJIBAN)', cls: 'sec' },
+      { label: 'Simpanan Sukarela Anggota', value: n.simpananSukarela },
+      { label: 'Kewajiban Jangka Panjang Lainnya', value: n.liabilitasJangkaPanjang },
+      { label: 'Jumlah Liabilitas', value: n.totalLiabilitas, cls: 'tot' },
+      { label: 'EKUITAS', cls: 'sec' },
+      { label: 'Modal Koperasi / Penyeimbang Modal', value: n.modalKoperasiDasar },
+      { label: 'Simpanan Pokok', value: n.simpananPokok },
+      { label: 'Simpanan Wajib', value: n.simpananWajib },
+      { label: 'Cadangan & Alokasi SHU', value: n.cadanganKoperasi },
+      { label: 'Jumlah Ekuitas', value: n.totalEkuitas, cls: 'tot' },
+      { label: 'TOTAL LIABILITAS DAN EKUITAS', value: n.totalLiabilitasDanEkuitas, cls: 'tot' }
+    ]
+  );
+}
+
+function exportPHUXLS() {
+  const p = computePHUSnapshot(phuStartDate, phuEndDate);
+  downloadSimpleXLS(
+    `KBI-PHU-${p.fromDt}-sd-${p.toDt}.xls`,
+    `${db.settings.name || 'KOPERASI BUMI IMPACT'} — LAPORAN PERHITUNGAN HASIL USAHA (PHU)`,
+    `Periode: ${p.fromDt} s/d ${p.toDt}`,
+    [
+      { label: 'PENDAPATAN USAHA & PERKOPERASIAN', cls: 'sec' },
+      { label: 'Pendapatan Jasa Pinjaman Anggota', value: p.pendapatanJasaPinjaman },
+      { label: 'Pendapatan Operasional Kas Masuk', value: p.pendapatanOperasionalKas },
+      { label: 'Penerimaan Angsuran Tercatat', value: p.pendapatanAngsuranKas },
+      { label: 'Jumlah Pendapatan', value: p.totalPendapatan, cls: 'tot' },
+      { label: 'BEBAN USAHA & PERKOPERASIAN', cls: 'sec' },
+      { label: 'Beban Operasional & Administrasi', value: p.bebanOperasional },
+      { label: 'Beban Perkoperasian, Rapat & Lainnya', value: p.bebanPerkoperasian },
+      { label: 'Jumlah Beban', value: p.totalBeban, cls: 'tot' },
+      { label: 'SHU Sebelum Pajak', value: p.shuSebelumPajak },
+      { label: 'Taksiran Pajak Penghasilan', value: p.pajakPenghasilan },
+      { label: 'SISA HASIL USAHA (SHU BERSIH)', value: p.shuBersih, cls: 'tot' }
+    ]
+  );
+}
+
+  const views = { dashboard, members, savings, loans, installments, cash, approvals, shu, neraca, phu, reports, settings, notifications };
   document.getElementById('view').innerHTML = (views[page] || dashboard)();
   updateNotificationBadge();
   applySupabaseCardVisibility(u.role);
