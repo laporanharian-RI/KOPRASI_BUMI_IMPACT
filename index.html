@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07543d">
-<title>KOPERASI BUMI IMPACT</title>
+<link id="faviconLink" rel="icon" type="image/svg+xml" href="">
+<link id="appleTouchIconLink" rel="apple-touch-icon" href="">
+<link id="manifestLink" rel="manifest" href="">
+<title>KOPERASI BUMI IMPACT — Integrated Cooperative Management</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--green:#07543d;--green2:#087b56;--mint:#e8f5ee;--bg:#f4f7f5;--white:#fff;--ink:#172820;--muted:#77857d;--line:#e5ece7;--amber:#e59d38;--red:#b83b42;--shadow:0 12px 34px #173d2a0b}
@@ -248,21 +251,21 @@ td b{font-size:10.5px}
             <small style="color:#9bc5b1;font-size:9px;letter-spacing:1.3px">INTEGRATED MANAGEMENT</small>
           </div>
         </div>
-        <h2>Tata Kelola Koperasi</h2>
-        <p>Masuk menggunakan email dan password</p>
+        <h2>Tata Kelola Koperasi Modern & Berkelanjutan</h2>
+        <p>Masuk menggunakan email dan password akun Supabase yang terdaftar pada sistem.</p>
       </div>
       <div style="font-size:9.5px;color:#a7d9c2;margin-top:20px">© Koperasi Bumi Impact</div>
     </div>
 
     <div class="login-form-pane">
       <h3>Masuk ke Akun</h3>
-      <p class="sub-login"></p>
+      <p class="sub-login">Autentikasi terhubung ke Supabase Auth (atau mode lokal jika belum dikonfigurasi).</p>
       <div class="login-error" id="loginError">Email atau password tidak sesuai.</div>
 
       <form id="loginForm" action="javascript:void(0)" onsubmit="return handleLogin(event)">
         <div class="field" style="margin-bottom:12px">
-          <label for="loginIdentifier">Email / Username</label>
-          <input id="loginIdentifier" type="text" placeholder="Masukan Email anda" required autocomplete="username">
+          <label for="loginIdentifier">Email (Supabase Auth) / Username Lokal</label>
+          <input id="loginIdentifier" type="text" placeholder="contoh: admin@koperasi.id atau admin" required autocomplete="username">
         </div>
         <div class="field" style="margin-bottom:16px">
           <label for="loginPassword">Password</label>
@@ -279,7 +282,7 @@ td b{font-size:10.5px}
   <aside class="sidebar" id="appSidebar">
     <div class="brand">
       <div class="brand-mark" id="sideLogo"></div>
-      <div><strong>KOPERASI BUMI IMPACT</strong><small></small></div>
+      <div><strong>KOPERASI BUMI IMPACT</strong><small>INTEGRATED MANAGEMENT</small></div>
     </div>
     <div class="nav-label" data-group="workspace">WORKSPACE</div>
     <button class="nav active" data-page="dashboard"><span class="ico">⌂</span><span>Dashboard</span></button>
@@ -303,7 +306,7 @@ td b{font-size:10.5px}
       <div class="top-left">
         <button class="menu-btn" onclick="toggleSidebar()" aria-label="Buka menu">☰</button>
         <div style="min-width:0">
-          <div class="crumb">KOPERASI BUMI IMPACT</div>
+          <div class="crumb">KOPERASI BUMI IMPACT / WORKSPACE</div>
           <h1 class="page-title" id="pageTitle">Dashboard</h1>
         </div>
       </div>
@@ -782,6 +785,7 @@ async function logoutUser() {
   if (sb) {
     await sb.auth.signOut();
   }
+  if (realtimeCashChannel) { try { sb?.removeChannel(realtimeCashChannel); } catch (_) {} realtimeCashChannel = null; }
   authSession = null;
   currentProfile = null;
   sbConfigVisible = false;
@@ -2655,58 +2659,137 @@ async function saveCoopSettings(e) {
   render(); toast('Pengaturan tersimpan'); return false;
 }
 
+let realtimeCashChannel = null;
+
+function subscribeRealtimeCash() {
+  if (!sb || !authSession?.user) return;
+  if (realtimeCashChannel) {
+    try { sb.removeChannel(realtimeCashChannel); } catch (_) {}
+    realtimeCashChannel = null;
+  }
+  try {
+    realtimeCashChannel = sb
+      .channel('kbi-cash-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'cash_transactions' },
+        async () => {
+          await loadProfileAndData(true);
+          if (page === 'cash') {
+            render();
+          } else if (page === 'dashboard') {
+            document.getElementById('view').innerHTML = dashboard();
+            updateNotificationBadge();
+            setTimeout(drawChart, 20);
+          }
+        }
+      )
+      .subscribe();
+  } catch (_) {}
+}
+
+function getCashChartSeries() {
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const parsedItems = [];
+
+  (db.cash || []).forEach(item => {
+    const rawDate = String(item.date || item.transaction_date || item.created_at || '').trim();
+    let dt = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+      dt = new Date(rawDate + 'T00:00:00');
+    } else if (rawDate) {
+      dt = new Date(rawDate);
+    }
+    if (!dt || Number.isNaN(dt.getTime())) return;
+    const yr = dt.getFullYear();
+    const mo = dt.getMonth();
+    const amt = Number(item.amount || 0);
+    const dir = String(item.direction || item.type || item.transaction_type || '').toLowerCase();
+    parsedItems.push({ yr, mo, amt, dir });
+  });
+
+  // Tentukan tahun acuan otomatis dari tanggal kalender data kas terbaru, atau tahun kalender saat ini
+  const now = new Date();
+  const activeYear = parsedItems.length
+    ? parsedItems.reduce((maxY, it) => Math.max(maxY, it.yr), parsedItems[0].yr)
+    : now.getFullYear();
+
+  const monthsInActiveYear = parsedItems
+    .filter(it => it.yr === activeYear)
+    .map(it => it.mo);
+
+  // Tentukan batas bulan akhir pada kalender (maksimal bulan dari data di tahun tersebut atau bulan kalender saat ini)
+  const calendarMonthIdx = activeYear === now.getFullYear()
+    ? Math.max(now.getMonth(), monthsInActiveYear.length ? Math.max(...monthsInActiveYear) : now.getMonth())
+    : (monthsInActiveYear.length ? Math.max(...monthsInActiveYear) : 11);
+
+  const startIdx = Math.max(0, Math.min(12 - chartRangeMonths, calendarMonthIdx - chartRangeMonths + 1));
+  const windowMonths = [];
+  for (let mIdx = startIdx; mIdx < startIdx + chartRangeMonths; mIdx++) {
+    windowMonths.push({
+      key: `${activeYear}-${String(mIdx).padStart(2, '0')}`,
+      yr: activeYear,
+      mo: mIdx,
+      label: `${monthNames[mIdx]}${activeYear !== now.getFullYear() ? ' ' + String(activeYear).slice(-2) : ''}`,
+      inVal: 0,
+      outVal: 0
+    });
+  }
+
+  parsedItems.forEach(it => {
+    const target = windowMonths.find(w => w.yr === it.yr && w.mo === it.mo);
+    if (!target) return;
+    if (it.dir === 'masuk') target.inVal += it.amt;
+    else if (it.dir === 'keluar') target.outVal += it.amt;
+  });
+
+  return windowMonths;
+}
 function drawChart() {
   const c = document.getElementById('cashChart');
   if (!c) return;
   const rect = c.getBoundingClientRect();
   if (!rect.width) return;
   const dpr = window.devicePixelRatio || 1;
-  c.width = rect.width * dpr;
-  c.height = rect.height * dpr;
+  c.width = Math.round(rect.width * dpr);
+  c.height = Math.round(rect.height * dpr);
   const ctx = c.getContext('2d');
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const w = rect.width, h = rect.height;
 
-  const allMonths = [
-    { label: 'Jan', inVal: 7.5, outVal: 4.8 },
-    { label: 'Feb', inVal: 9.2, outVal: 6.2 },
-    { label: 'Mar', inVal: 6.5, outVal: 5.5 },
-    { label: 'Apr', inVal: 13.0, outVal: 6.2 },
-    { label: 'Mei', inVal: 11.4, outVal: 7.8 },
-    { label: 'Jun', inVal: 15.2, outVal: 8.2 }
-  ];
+  const series = getCashChartSeries();
+  const rawMax = Math.max(
+    100000,
+    ...series.map(m => Math.max(m.inVal, m.outVal))
+  );
+  // Bulatkan skala atas agar proporsional dengan nominal Rp yang diinput
+  const step = rawMax <= 1000000 ? 250000 : Math.pow(10, Math.floor(Math.log10(rawMax / 4)));
+  const maxTick = Math.max(step * 4, Math.ceil(rawMax / step) * step);
 
-  if (sb && db.cash.length) {
-    const byMonth = {};
-    db.cash.forEach(item => {
-      const mIdx = item.date ? new Date(item.date).getMonth() : -1;
-      if (mIdx >= 0 && mIdx < 6) {
-        if (!byMonth[mIdx]) byMonth[mIdx] = { inVal: 0, outVal: 0 };
-        const val = Number(item.amount || 0) / 100000;
-        if (item.direction === 'Masuk') byMonth[mIdx].inVal += val;
-        else byMonth[mIdx].outVal += val;
-      }
-    });
-    allMonths.forEach((m, idx) => {
-      if (byMonth[idx]) {
-        m.inVal = Math.max(m.inVal, byMonth[idx].inVal);
-        m.outVal = Math.max(m.outVal, byMonth[idx].outVal);
-      }
-    });
-  }
+  const formatCompactRp = (v) => {
+    if (v === 0) return '0';
+    if (v >= 1000000) {
+      const jt = v / 1000000;
+      return (Number.isInteger(jt) ? jt : jt.toFixed(1).replace('.', ',')) + 'jt';
+    }
+    if (v >= 1000) {
+      const rb = v / 1000;
+      return (Number.isInteger(rb) ? rb : Math.round(rb)) + 'rb';
+    }
+    return String(v);
+  };
 
-  const series = allMonths.slice(-chartRangeMonths);
-  const maxTick = 18;
-  const padLeft = 28, padRight = 10, padTop = 12, padBottom = 26;
+  const padLeft = 42, padRight = 10, padTop = 14, padBottom = 26;
   const plotW = w - padLeft - padRight;
   const plotH = h - padTop - padBottom;
 
   ctx.clearRect(0, 0, w, h);
-  ctx.font = '10.5px system-ui';
+  ctx.font = '10px system-ui';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
 
-  [0, 6, 12, 18].forEach(tick => {
+  const ticks = [0, maxTick * 0.25, maxTick * 0.5, maxTick * 0.75, maxTick];
+  ticks.forEach(tick => {
     const y = padTop + plotH - (tick / maxTick) * plotH;
     ctx.strokeStyle = '#edf1ee';
     ctx.lineWidth = 1;
@@ -2716,11 +2799,11 @@ function drawChart() {
     ctx.stroke();
 
     ctx.fillStyle = '#8b9891';
-    ctx.fillText(String(tick), padLeft - 6, y);
+    ctx.fillText(formatCompactRp(tick), padLeft - 6, y);
   });
 
   const groupW = plotW / series.length;
-  const barW = Math.min(18, Math.max(10, groupW * 0.26));
+  const barW = Math.min(20, Math.max(10, groupW * 0.26));
   const gap = 3;
 
   ctx.textAlign = 'center';
@@ -2744,6 +2827,7 @@ function drawChart() {
     ctx.fillText(m.label, cx, padTop + plotH + 6);
   });
 }
+
 
 function render() {
   const u = getActiveUser();
@@ -2770,11 +2854,13 @@ async function setupAuthListenerAndSession() {
   authSession = data.session;
   if (authSession?.user) {
     await loadProfileAndData(true);
+    subscribeRealtimeCash();
   }
   sb.auth.onAuthStateChange(async (_event, session) => {
     authSession = session;
     if (session?.user) {
       await loadProfileAndData(true);
+      subscribeRealtimeCash();
     } else {
       currentProfile = null;
     }
@@ -2789,8 +2875,38 @@ function renderBrandLogos() {
   if (side) side.innerHTML = LOGO_SVG;
 }
 
+
+function buildAppIconDataUrl() {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG);
+}
+
+function setupShortcutIcons() {
+  const iconUrl = buildAppIconDataUrl();
+  const fav = document.getElementById('faviconLink');
+  const apple = document.getElementById('appleTouchIconLink');
+  const manifest = document.getElementById('manifestLink');
+  if (fav) fav.href = iconUrl;
+  if (apple) apple.href = iconUrl;
+  if (manifest) {
+    const manifestObj = {
+      name: (db?.settings?.name) || 'KOPERASI BUMI IMPACT',
+      short_name: 'Bumi Impact',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#07543d',
+      theme_color: '#07543d',
+      icons: [
+        { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+      ]
+    };
+    manifest.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+  }
+}
+
 (async function boot() {
   renderBrandLogos();
+  setupShortcutIcons();
   initSupabaseClient();
   await setupAuthListenerAndSession();
   render();
