@@ -383,6 +383,7 @@ let chartRangeMonths = 6;
 const ROLE_ACCESS = {
   'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
   'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
+  'Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
   'Bendahara': ['dashboard','savings','loans','installments','cash','shu','reports','neraca','phu','settings','notifications'],
   'Sekretaris': ['dashboard','members','reports','neraca','phu','settings','notifications'],
   'Anggota': ['dashboard','savings','loans','installments','settings','notifications']
@@ -391,6 +392,7 @@ const ROLE_ACCESS = {
 const ROLE_META = [
   { role: 'Super Admin', desc: 'Manajemen akun & sistem', defaultCount: 1 },
   { role: 'Ketua', desc: 'Otoritas approval penuh', defaultCount: 1 },
+  { role: 'Admin', desc: 'Dashboard Ketua & tambah anggota/karyawan (tanpa approval)', defaultCount: 1 },
   { role: 'Bendahara', desc: 'Kas, simpanan & SHU', defaultCount: 1 },
   { role: 'Sekretaris', desc: 'Keanggotaan & laporan', defaultCount: 1 },
   { role: 'Anggota', desc: 'Layanan mandiri anggota', defaultCount: 2 }
@@ -528,6 +530,26 @@ function isSuperAdmin() {
   const u = getActiveUser();
   return !!(u && String(u.role || '').trim() === 'Super Admin');
 }
+function isAdminRole() {
+  const u = getActiveUser();
+  return !!(u && String(u.role || '').trim() === 'Admin');
+}
+function canManageMembersOrEmployees() {
+  const u = getActiveUser();
+  const role = String(u?.role || '').trim();
+  return ['Super Admin', 'Admin'].includes(role);
+}
+function getAllowedRolesForNewAccount() {
+  const u = getActiveUser();
+  const role = String(u?.role || '').trim();
+  if (role === 'Super Admin') {
+    return ['Super Admin', 'Ketua', 'Admin', 'Bendahara', 'Sekretaris', 'Anggota'];
+  }
+  if (role === 'Admin') {
+    return ['Admin', 'Anggota'];
+  }
+  return ['Anggota'];
+}
 function canApprove() {
   const u = getActiveUser();
   return !!(u && String(u.role || '').trim() === 'Ketua');
@@ -535,11 +557,11 @@ function canApprove() {
 function shouldHideCoopIdentityInDashboard() {
   const u = getActiveUser();
   const role = String(u?.role || '').trim();
-  return ['Anggota', 'Bendahara', 'Sekretaris', 'Ketua'].includes(role);
+  return ['Anggota', 'Bendahara', 'Sekretaris', 'Ketua', 'Admin'].includes(role);
 }
 function isFinance() {
   const u = getActiveUser();
-  return u && ['Super Admin', 'Ketua', 'Bendahara'].includes(u.role);
+  return u && ['Super Admin', 'Ketua', 'Admin', 'Bendahara'].includes(u.role);
 }
 function getAllowedPages() {
   const u = getActiveUser();
@@ -1181,7 +1203,7 @@ function getSystemNotifications() {
     }
   });
 
-  if (isSuperAdmin()) {
+  if (canManageMembersOrEmployees()) {
     (db.passwordResetRequests || []).forEach(r => {
       if (r.status !== 'Selesai Direset') {
         list.push({
@@ -1370,7 +1392,7 @@ function dashboard() {
           <h3>Distribusi Hak Akses Akun</h3>
           <p>Kelola akun pengurus &amp; anggota di menu Pengaturan</p>
         </div>
-        <button type="button" class="btn primary" onclick="isSuperAdmin() ? openCreateUserModal() : go('settings')">+ Tambah Akun</button>
+        <button type="button" class="btn primary" onclick="canManageMembersOrEmployees() ? openCreateUserModal() : go('settings')">+ Tambah Akun</button>
       </div>
       <div class="role-list">
         ${roleRows.map(r => `
@@ -1393,15 +1415,17 @@ function dashboard() {
 function members() {
   title('Manajemen Anggota');
   const admin = isSuperAdmin();
+  const canAdd = canManageMembersOrEmployees();
   const inactiveCount = (db.members || []).filter(m => m.status === 'Nonaktif').length;
   const headers = admin
     ? ['No','Nama','NIK','Kontak','Bergabung','Status','Aksi Admin']
     : ['No','Nama','NIK','Kontak','Bergabung','Status'];
   return `<div class="section-head">
-    <div><h2>Manajemen Anggota</h2><p>Tabel <code>public.members</code>${admin ? ' · Admin dapat menonaktifkan & menghapus anggota nonaktif' : ''}</p></div>
+    <div><h2>Manajemen Anggota</h2><p>Tabel <code>public.members</code>${admin ? ' · Admin dapat menonaktifkan & menghapus anggota nonaktif' : (canAdd ? ' · Role Admin dapat menambah anggota/karyawan baru' : '')}</p></div>
     <div class="actions">
       ${admin && inactiveCount ? `<button class="btn danger" onclick="purgeAllRecords('inactive_members')">🗑 Hapus Semua Nonaktif (${inactiveCount})</button>` : ''}
       <button class="btn" onclick="exportXLS('members')">⇩ XLS</button>
+      ${canAdd ? `<button class="btn" onclick="openCreateUserModal('Anggota')">＋ Tambah Anggota / Karyawan</button>` : ''}
       <button class="btn primary" onclick="memberForm()">＋ Tambah Anggota</button>
     </div>
   </div>
@@ -2598,17 +2622,18 @@ function accountModal() {
   openModal('Informasi Akun', `<div class="notice-box"><b>${u.full_name}</b><br>Role: <b>${u.role}</b><br>Email/ID: ${u.email || '-'}</div><div class="modal-actions"><button class="btn danger" onclick="logoutUser()">Keluar</button><button class="btn primary" onclick="closeModal()">Tutup</button></div>`);
 }
 
-function openCreateUserModal() {
-  const u = getActiveUser();
-  if (!u || u.role !== 'Super Admin') {
-    toast('Hanya Super Admin yang dapat membuat akun');
+function openCreateUserModal(defaultRole = 'Anggota') {
+  if (!canManageMembersOrEmployees()) {
+    toast('Hanya Super Admin atau Admin yang dapat menambah anggota/karyawan');
     return;
   }
-  openModal('Buat Akun Baru', `
+  const allowedRoles = getAllowedRolesForNewAccount();
+  const initialRole = allowedRoles.includes(defaultRole) ? defaultRole : allowedRoles[allowedRoles.length - 1];
+  openModal('Tambah Anggota / Karyawan Baru', `
     <form action="javascript:void(0)" onsubmit="return submitCreateUser(event)">
       <div class="form-grid">
         ${field('Nama Lengkap', 'full_name', '', 'text', true)}
-        ${field('Role / Jabatan', 'role', 'Anggota', 'select', true, ['Super Admin','Ketua','Bendahara','Sekretaris','Anggota'])}
+        ${field('Role / Jabatan', 'role', initialRole, 'select', true, allowedRoles)}
         ${field('Email Login', 'email', '', 'email', true)}
         ${field('Password Awal (min. 6)', 'password', '', 'password', true)}
         ${field('No. Anggota / Induk', 'member_no', '')}
@@ -2625,7 +2650,16 @@ function openCreateUserModal() {
 
 async function submitCreateUser(e) {
   e.preventDefault();
+  if (!canManageMembersOrEmployees()) {
+    toast('Hanya Super Admin atau Admin yang dapat menambah anggota/karyawan');
+    return false;
+  }
   const d = Object.fromEntries(new FormData(e.target));
+  const allowedRoles = getAllowedRolesForNewAccount();
+  if (!allowedRoles.includes(String(d.role || '').trim())) {
+    toast('Role tersebut tidak diizinkan untuk akun Anda');
+    return false;
+  }
   if (sb && authSession?.access_token) {
     const { data, error } = await sb.functions.invoke('Create-user', {
       body: d,
@@ -2650,6 +2684,17 @@ async function submitCreateUser(e) {
   }
 
   db.users.push({ id: crypto.randomUUID(), full_name: d.full_name, role: d.role, email: d.email, member_no: d.member_no || '' });
+  if (d.password) {
+    db.localUsers = db.localUsers || [];
+    db.localUsers.push({
+      id: 'local-' + crypto.randomUUID().slice(0, 8),
+      email: d.email,
+      password: d.password,
+      full_name: d.full_name,
+      role: d.role,
+      member_no: d.member_no || ''
+    });
+  }
   saveLocal();
   closeModal();
   render();
@@ -2661,11 +2706,21 @@ function settings() {
   title('Pengaturan');
   const u = getActiveUser();
   const superAdmin = isSuperAdmin();
+  const canManageUsers = canManageMembersOrEmployees();
   const allStaffUsers = (db.users && db.users.length) ? db.users : (db.localUsers || []);
   const staffTableHTML = allStaffUsers.length ? table(
-    ['Nama Anggota / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status', 'Aksi Admin'],
+    superAdmin
+      ? ['Nama Anggota / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status', 'Aksi Admin']
+      : ['Nama Anggota / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status'],
     allStaffUsers.map(usr => {
       const st = usr.status || (db.staffStatuses && db.staffStatuses[usr.id]) || 'Aktif';
+      const baseCols = [
+        `<b>${usr.full_name || '-'}</b>`,
+        usr.role || 'Anggota',
+        `${usr.member_no || '-'}<span class="sub">${usr.email || ''}</span>`,
+        badge(st)
+      ];
+      if (!superAdmin) return baseCols;
       const isSelf = u && String(u.id) === String(usr.id);
       const safeFullName = String(usr.full_name || usr.email || 'Akun').replace(/'/g, "\\'");
       const safeEmail = String(usr.email || '').replace(/'/g, "\\'");
@@ -2683,25 +2738,19 @@ function settings() {
               ${pwdBtn}
               <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">Nonaktifkan</button>
             </div>`);
-      return [
-        `<b>${usr.full_name || '-'}</b>`,
-        usr.role || 'Anggota',
-        `${usr.member_no || '-'}<span class="sub">${usr.email || ''}</span>`,
-        badge(st),
-        act
-      ];
+      return [...baseCols, act];
     })
   ) : '<div class="empty">Belum ada akun anggota/pengurus terdaftar.</div>';
 
   const resetReqs = db.passwordResetRequests || [];
-  const resetReqCard = (superAdmin && resetReqs.length) ? `
+  const resetReqCard = (canManageUsers && resetReqs.length) ? `
     <div class="panel" style="margin-bottom:14px;border-color:#f2dfb8;background:#fffdf7">
       <div class="panel-head">
         <div>
           <h3 style="color:#865c1d">Permintaan Reset Password Masuk (${resetReqs.length})</h3>
-          <p>Anggota yang mengajukan lupa password dari halaman login. Klik <b>Ubah Password</b> pada tabel akun di bawah untuk mengatur password barunya.</p>
+          <p>Anggota yang mengajukan lupa password dari halaman login.${superAdmin ? ' Klik <b>Ubah Password</b> pada tabel akun di bawah untuk mengatur password barunya.' : ''}</p>
         </div>
-        <button type="button" class="btn" onclick="clearPasswordResetRequests()">Bersihkan Daftar</button>
+        ${superAdmin ? `<button type="button" class="btn" onclick="clearPasswordResetRequests()">Bersihkan Daftar</button>` : ''}
       </div>
       ${table(
         ['Waktu', 'Nama Anggota', 'Email / ID', 'Catatan', 'Status'],
@@ -2710,16 +2759,18 @@ function settings() {
     </div>
   ` : '';
 
-  const createUserCard = superAdmin ? `
+  const createUserCard = canManageUsers ? `
     ${resetReqCard}
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
-        <div><h3>Manajemen Akun Anggota &amp; Pengurus Koperasi</h3><p>Buat akun baru, ubah password anggota secara langsung, nonaktifkan akun tidak aktif, dan hapus akun nonaktif.</p></div>
-        <button type="button" class="btn primary" onclick="openCreateUserModal()">＋ Buat Akun Baru</button>
+        <div><h3>Manajemen Akun Anggota &amp; Karyawan Koperasi</h3><p>${superAdmin ? 'Buat akun baru, ubah password anggota secara langsung, nonaktifkan akun tidak aktif, dan hapus akun nonaktif.' : 'Tambah akun anggota / karyawan baru untuk operasional koperasi.'}</p></div>
+        <button type="button" class="btn primary" onclick="openCreateUserModal('Anggota')">＋ Tambah Anggota / Karyawan</button>
       </div>
       ${staffTableHTML}
     </div>
+  ` : '';
 
+  const purgeAdminCard = superAdmin ? `
     <div class="panel" style="margin-bottom:14px;border-color:#f0d6d7;background:#fffafa">
       <div class="panel-head">
         <div>
@@ -2792,6 +2843,7 @@ function settings() {
 
   return `<div class="section-head"><div><h2>Pengaturan</h2><p>Identitas koperasi${superAdmin ? ' & konfigurasi sistem' : ''}</p></div></div>
   ${createUserCard}
+  ${purgeAdminCard}
   ${supabaseCard}
   ${googleSheetsCard}
   ${superAdmin ? `
@@ -3066,20 +3118,6 @@ function drawChart() {
     ctx.fillText(m.label, cx, padTop + plotH + 6);
   });
 }
-
-
-function render() {
-  const u = getActiveUser();
-  const loginEl = document.getElementById('loginScreen');
-  const appEl = document.getElementById('appShell');
-  if (!u) {
-    appEl.style.display = 'none';
-    loginEl.classList.add('show');
-    return;
-  }
-  loginEl.classList.remove('show');
-  appEl.style.display = 'block';
-  syncUserShell();
 
 let neracaAsOfDate = today();
 let phuStartDate = `${new Date().getFullYear()}-01-01`;
@@ -3550,6 +3588,19 @@ function exportPHUXLS() {
     ]
   );
 }
+
+function render() {
+  const u = getActiveUser();
+  const loginEl = document.getElementById('loginScreen');
+  const appEl = document.getElementById('appShell');
+  if (!u) {
+    appEl.style.display = 'none';
+    loginEl.classList.add('show');
+    return;
+  }
+  loginEl.classList.remove('show');
+  appEl.style.display = 'block';
+  syncUserShell();
 
   const views = { dashboard, members, savings, loans, installments, cash, approvals, shu, neraca, phu, reports, settings, notifications };
   document.getElementById('view').innerHTML = (views[page] || dashboard)();
