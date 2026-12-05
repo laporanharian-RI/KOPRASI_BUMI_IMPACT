@@ -350,6 +350,7 @@ document.getElementById('sideLogo').innerHTML = LOGO_SVG;
 
 const DEFAULT_SUPABASE_URL = '';
 const DEFAULT_SUPABASE_ANON_KEY = '';
+const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzf-8ErBfhaR0_9fur9vzMgvqN5-mhI-D8C-ADW1doGzp7y8dHfChtue87z1Dt04FlU/exec';
 
 let sbConfig = { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
 try {
@@ -357,10 +358,24 @@ try {
   if (saved && saved.url && saved.key) sbConfig = saved;
 } catch (e) {}
 
+let sheetsConfig = { url: DEFAULT_SHEETS_URL, secret: 'kbi-rahasia-2026', autoSync: true };
+try {
+  const savedSheets = JSON.parse(localStorage.getItem('kbi_sheets_cfg'));
+  if (savedSheets && typeof savedSheets === 'object') {
+    sheetsConfig = {
+      ...sheetsConfig,
+      ...savedSheets,
+      url: (savedSheets.url && String(savedSheets.url).trim()) || DEFAULT_SHEETS_URL
+    };
+  }
+} catch (e) {}
+
 let sb = null;
 let authSession = null;
 let currentProfile = null;
 let sbConfigVisible = false;
+let sheetsConfigVisible = false;
+let isSyncingSheets = false;
 let connBannerTimer = null;
 let connBannerFadeTimer = null;
 let chartRangeMonths = 6;
@@ -415,6 +430,67 @@ function toast(msg) {
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2800);
 }
+
+async function syncAllToGoogleSheets(silent = false) {
+  const gasUrl = String(sheetsConfig.url || DEFAULT_SHEETS_URL || '').trim();
+  if (!gasUrl || !gasUrl.startsWith('http')) {
+    if (!silent) toast('URL Google Apps Script belum diatur di menu Pengaturan');
+    return false;
+  }
+  if (isSyncingSheets) return false;
+  isSyncingSheets = true;
+  if (!silent) toast('Menyinkronkan data ke Google Sheets...');
+
+  try {
+    if (sb && authSession?.user) {
+      await loadProfileAndData(true);
+    }
+
+    const cleanApprovals = (db.approvals || []).filter(a => !String(a.id || '').startsWith('loan-ref-'));
+    const payload = {
+      secret: String(sheetsConfig.secret || '').trim(),
+      mode: 'full_sync',
+      exported_at: new Date().toISOString(),
+      data: {
+        members: db.members || [],
+        savings: db.savings || [],
+        loans: db.loans || [],
+        payments: db.payments || [],
+        cash: db.cash || [],
+        approvals: cleanApprovals,
+        shu: db.shu || []
+      }
+    };
+
+    await fetch(gasUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+
+    sheetsConfig.lastSync = new Date().toLocaleString('id-ID');
+    localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
+    updateSidebarConnectionStatus();
+    if (!silent) {
+      render();
+      toast('Data berhasil dikirim ke Google Sheets');
+    }
+    return true;
+  } catch (err) {
+    if (!silent) toast('Gagal sinkron ke Google Sheets: ' + (err?.message || err));
+    return false;
+  } finally {
+    isSyncingSheets = false;
+  }
+}
+
+function triggerAutoSheetSync() {
+  if (sheetsConfig.url && sheetsConfig.autoSync) {
+    syncAllToGoogleSheets(true);
+  }
+}
+
 function toggleSidebar(force) {
   const s = document.getElementById('appSidebar');
   const b = document.getElementById('sidebarBackdrop');
@@ -468,7 +544,10 @@ function go(p) {
     toast('Akses halaman dibatasi untuk role Anda');
     p = 'dashboard';
   }
-  if (page !== 'settings') sbConfigVisible = false;
+  if (page !== 'settings') {
+    sbConfigVisible = false;
+    sheetsConfigVisible = false;
+  }
   page = p;
   toggleSidebar(false);
   document.querySelectorAll('.nav').forEach(n => n.classList.toggle('active', n.dataset.page === p));
@@ -527,6 +606,7 @@ async function deleteRecordFromTable(tableName, id, label) {
     }
     saveLocal();
   }
+  triggerAutoSheetSync();
   render();
   toast(`${label} berhasil dihapus`);
   return true;
@@ -551,6 +631,7 @@ async function toggleMemberStatus(id, currentStatus) {
     if (m) m.status = nextStatus;
     saveLocal();
   }
+  triggerAutoSheetSync();
   render();
   toast('Status anggota diubah menjadi ' + nextStatus);
 }
@@ -684,6 +765,7 @@ async function purgeAllRecords(scope = 'all') {
     }
     saveLocal();
   }
+  triggerAutoSheetSync();
   render();
   toast('Berkas berhasil dibersihkan');
 }
@@ -704,7 +786,8 @@ function initSupabaseClient() {
 function updateSidebarConnectionStatus() {
   const foot = document.getElementById('sidebarStatus');
   if (!foot) return;
-  foot.innerHTML = sb ? '● Supabase Auth & RLS aktif' : '● Mode pratinjau lokal';
+  const sheetBadge = sheetsConfig.url ? '<br>● Google Sheets terhubung' : '';
+  foot.innerHTML = (sb ? '● Supabase Auth & RLS aktif' : '● Mode pratinjau lokal') + sheetBadge;
 }
 
 function hideConnectionBanner() {
@@ -799,6 +882,7 @@ async function logoutUser() {
   authSession = null;
   currentProfile = null;
   sbConfigVisible = false;
+  sheetsConfigVisible = false;
   db.localUserId = null;
   saveLocal();
   hideConnectionBanner();
@@ -972,6 +1056,15 @@ function toggleSupabaseSecretFields() {
   if (urlInp) urlInp.type = sbConfigVisible ? 'text' : 'password';
   if (keyInp) keyInp.type = sbConfigVisible ? 'text' : 'password';
   if (btn) btn.textContent = sbConfigVisible ? 'Sembunyikan URL & Key' : 'Tampilkan & Edit URL / Key';
+}
+
+function toggleSheetsSecretFields() {
+  if (!isSuperAdmin()) return;
+  sheetsConfigVisible = !sheetsConfigVisible;
+  const fieldsBox = document.getElementById('sheetsSecretFields');
+  const btn = document.getElementById('toggleSheetsSecretBtn');
+  if (fieldsBox) fieldsBox.style.display = sheetsConfigVisible ? 'grid' : 'none';
+  if (btn) btn.textContent = sheetsConfigVisible ? 'Sembunyikan Form Konfigurasi' : 'Atur / Ubah Konfigurasi';
 }
 
 function syncUserShell() {
@@ -1358,6 +1451,7 @@ async function saveMember(e) {
     db.members.unshift({ id: crypto.randomUUID(), user_id: no, ...payload });
     saveLocal();
   }
+  triggerAutoSheetSync();
   closeModal(); render(); toast('Anggota tersimpan'); return false;
 }
 
@@ -1405,6 +1499,7 @@ async function saveSavings(e) {
     db.savings.unshift({ id: crypto.randomUUID(), user_id: mem?.user_id || mem?.no || '-', ...payload, member: payload.member_name });
     saveLocal();
   }
+  triggerAutoSheetSync();
   closeModal(); render(); toast('Simpanan tersimpan'); return false;
 }
 
@@ -1474,6 +1569,7 @@ async function saveLoan(e) {
     db.approvals.unshift({ id: crypto.randomUUID(), user_id: uidLabel, type: 'Pinjaman', ref: no, member: payload.member_name, amount: amt, date: d.date, status: 'Menunggu' });
     saveLocal();
   }
+  triggerAutoSheetSync();
   closeModal(); render(); toast('Pengajuan pinjaman dikirim'); return false;
 }
 let pendingReviewLoan = null;
@@ -1569,6 +1665,7 @@ async function decideLoan(id, no, status, alreadyReviewed = false) {
     if (ap) ap.status = status === 'Disetujui' ? 'Disetujui' : 'Ditolak';
     saveLocal();
   }
+  triggerAutoSheetSync();
   render(); toast('Status pinjaman: ' + status);
 }
 async function decideLoanByRef(refNo, status) {
@@ -1586,6 +1683,7 @@ async function decideLoanByRef(refNo, status) {
     if (error) { toast('Gagal update pinjaman: ' + error.message); return; }
     await sb.from('approvals').update({ status }).eq('ref', refNo);
     await loadProfileAndData(true);
+    triggerAutoSheetSync();
     render();
     toast('Status pinjaman: ' + status);
   }
@@ -1662,6 +1760,7 @@ async function syncPaymentToCash(encodedPayload) {
       saveLocal();
     }
 
+    triggerAutoSheetSync();
     render();
     toast('Angsuran ' + refCode + ' masuk ke Kas & Akuntansi');
   } catch (err) {
@@ -1738,6 +1837,7 @@ async function savePayment(e) {
     saveLocal();
   }
 
+  triggerAutoSheetSync();
   closeModal();
   render();
   toast('Angsuran tersimpan');
@@ -1787,6 +1887,7 @@ async function saveCash(e) {
     db.cash.unshift({ id: crypto.randomUUID(), user_id: 'KAS-OPS', ...payload });
     saveLocal();
   }
+  triggerAutoSheetSync();
   closeModal(); render(); toast('Kas tersimpan'); return false;
 }
 
@@ -1828,7 +1929,7 @@ function shu() {
   const pctLabel = latest ? `${latest.capPct ?? latest.capital_pct ?? 0}% Modal · ${latest.busPct ?? latest.business_pct ?? 0}% Usaha` : 'Belum ada simulasi';
 
   const admin = isSuperAdmin();
-  return `<div class="section-head"><div><h2>Dashboard &amp; Manajemen SHU</h2><p>Ringkasan alokasi &amp; distribusi <code>public.shu_distributions</code></p></div><div class="actions">${admin && list.length ? `<button class="btn danger" onclick="purgeAllRecords('shu')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportCSV('shu')">⇩ XLS</button><button class="btn primary" onclick="shuForm()">＋ Hitung &amp; Simpan SHU</button></div></div>
+  return `<div class="section-head"><div><h2>Dashboard &amp; Manajemen SHU</h2><p>Ringkasan alokasi &amp; distribusi <code>public.shu_distributions</code></p></div><div class="actions">${admin && list.length ? `<button class="btn danger" onclick="purgeAllRecords('shu')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportXLS('shu')">⇩ XLS</button><button class="btn primary" onclick="shuForm()">＋ Hitung &amp; Simpan SHU</button></div></div>
   <div class="subcards">
     <div class="mini-card">
       <small>TOTAL SHU (TAHUN ${yearLabel})</small>
@@ -1926,6 +2027,7 @@ async function saveShu(e) {
     saveLocal();
   }
 
+  triggerAutoSheetSync();
   closeModal();
   render();
   toast('Perhitungan SHU tersimpan');
@@ -2171,9 +2273,12 @@ function reports() {
       <div class="rep-shell-head">
         <div>
           <h3>Laporan &amp; Ekspor Resmi</h3>
-          <p>Unduh data terstruktur dalam format XLS atau cetak dokumen resmi siap simpan PDF (${sourceLabel})</p>
+          <p>Unduh data terstruktur dalam format XLS, cetak PDF, atau sinkronkan ke Google Sheets (${sourceLabel})</p>
         </div>
-        ${sb ? `<button type="button" class="btn" onclick="loadProfileAndData(false).then(()=>render())">↻ Sinkronkan</button>` : ''}
+        <div class="actions">
+          <button type="button" class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ Sinkron ke Google Sheets</button>
+          ${sb ? `<button type="button" class="btn" onclick="loadProfileAndData(false).then(()=>render())">↻ Muat Ulang Supabase</button>` : ''}
+        </div>
       </div>
 
       <div class="rep-cards-3">
@@ -2646,9 +2751,42 @@ function settings() {
     </div>
   ` : `<div id="supabaseConnectionCard" style="display:none"></div>`;
 
+  const isSheetsConnected = Boolean(sheetsConfig.url && String(sheetsConfig.url).trim());
+  const googleSheetsCard = superAdmin ? `
+    <div id="googleSheetsCard" class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Sinkronisasi Google Sheets</h3>
+          <p>Status koneksi: <b>${isSheetsConnected ? 'Terhubung (URL disembunyikan)' : 'Belum dikonfigurasi'}</b>${sheetsConfig.lastSync ? ` · Terakhir sinkron: <b>${sheetsConfig.lastSync}</b>` : ''}</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ Sinkronkan Sekarang</button>
+          <button type="button" class="btn" id="toggleSheetsSecretBtn" onclick="toggleSheetsSecretFields()">${sheetsConfigVisible ? 'Sembunyikan Form Konfigurasi' : 'Atur / Ubah Konfigurasi'}</button>
+        </div>
+      </div>
+      <form action="javascript:void(0)" onsubmit="return saveSheetsCfg(event)">
+        <div id="sheetsSecretFields" class="form-grid" style="display:${sheetsConfigVisible ? 'grid' : 'none'}">
+          ${field('URL Web App Google Apps Script', 'url', '', 'password', !isSheetsConnected)}
+          ${field('Sync Secret Key', 'secret', '', 'password', false)}
+          <div class="field full">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input type="checkbox" name="autoSync" ${sheetsConfig.autoSync ? 'checked' : ''} style="width:auto">
+              <span>Sinkronisasi otomatis ke Google Sheets setiap kali ada penambahan/perubahan data</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          ${isSheetsConnected ? `<button type="button" class="btn danger" onclick="clearSheetsCfg()">Putuskan Sheets</button>` : ''}
+          <button type="submit" class="btn primary">Simpan Konfigurasi Sheets</button>
+        </div>
+      </form>
+    </div>
+  ` : '';
+
   return `<div class="section-head"><div><h2>Pengaturan</h2><p>Identitas koperasi${superAdmin ? ' & konfigurasi sistem' : ''}</p></div></div>
   ${createUserCard}
   ${supabaseCard}
+  ${googleSheetsCard}
   ${superAdmin ? `
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
@@ -2709,6 +2847,38 @@ function clearSbCfg() {
   hideConnectionBanner();
   render();
   toast('Koneksi Supabase dihapus');
+}
+async function saveSheetsCfg(e) {
+  e.preventDefault();
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengubah konfigurasi Google Sheets');
+    return false;
+  }
+  const form = e.target;
+  const rawUrl = String(form.url?.value || '').trim();
+  const rawSecret = String(form.secret?.value || '').trim();
+  const url = rawUrl || sheetsConfig.url || DEFAULT_SHEETS_URL;
+  const secret = rawSecret || sheetsConfig.secret || 'kbi-rahasia-2026';
+  const autoSync = !!form.autoSync?.checked;
+  sheetsConfig = { ...sheetsConfig, url, secret, autoSync };
+  localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
+  sheetsConfigVisible = false;
+  updateSidebarConnectionStatus();
+  render();
+  toast('Konfigurasi Google Sheets disimpan');
+  if (url) {
+    await syncAllToGoogleSheets(false);
+  }
+  return false;
+}
+function clearSheetsCfg() {
+  if (!isSuperAdmin()) return;
+  localStorage.removeItem('kbi_sheets_cfg');
+  sheetsConfig = { url: DEFAULT_SHEETS_URL, secret: 'kbi-rahasia-2026', autoSync: true };
+  sheetsConfigVisible = false;
+  updateSidebarConnectionStatus();
+  render();
+  toast('Koneksi Google Sheets direset ke URL bawaan');
 }
 async function saveCoopSettings(e) {
   e.preventDefault();
@@ -2773,7 +2943,6 @@ function getCashChartSeries() {
     parsedItems.push({ yr, mo, amt, dir });
   });
 
-  // Tentukan tahun acuan otomatis dari tanggal kalender data kas terbaru, atau tahun kalender saat ini
   const now = new Date();
   const activeYear = parsedItems.length
     ? parsedItems.reduce((maxY, it) => Math.max(maxY, it.yr), parsedItems[0].yr)
@@ -2783,7 +2952,6 @@ function getCashChartSeries() {
     .filter(it => it.yr === activeYear)
     .map(it => it.mo);
 
-  // Tentukan batas bulan akhir pada kalender (maksimal bulan dari data di tahun tersebut atau bulan kalender saat ini)
   const calendarMonthIdx = activeYear === now.getFullYear()
     ? Math.max(now.getMonth(), monthsInActiveYear.length ? Math.max(...monthsInActiveYear) : now.getMonth())
     : (monthsInActiveYear.length ? Math.max(...monthsInActiveYear) : 11);
@@ -2827,7 +2995,6 @@ function drawChart() {
     100000,
     ...series.map(m => Math.max(m.inVal, m.outVal))
   );
-  // Bulatkan skala atas agar proporsional dengan nominal Rp yang diinput
   const step = rawMax <= 1000000 ? 250000 : Math.pow(10, Math.floor(Math.log10(rawMax / 4)));
   const maxTick = Math.max(step * 4, Math.ceil(rawMax / step) * step);
 
@@ -2940,7 +3107,6 @@ function computeNeracaSnapshot(asOfDate = neracaAsOfDate) {
 
   const totalAset = kasBank + piutangPinjaman;
 
-  // Liabilitas (Kewajiban): simpanan sukarela anggota yang belum ditarik + kewajiban operasional/hutang
   const savUpTo = (db.savings || []).filter(s => {
     const dt = parseIsoDateSafe(s.date || s.created_at);
     return dt <= cutoff && (s.status || 'Terverifikasi') === 'Terverifikasi';
@@ -2958,7 +3124,6 @@ function computeNeracaSnapshot(asOfDate = neracaAsOfDate) {
   const liabilitasJangkaPanjang = 0;
   const totalLiabilitas = liabilitasJangkaPendek + liabilitasJangkaPanjang;
 
-  // Ekuitas: simpanan pokok + simpanan wajib + cadangan/SHU + penyeimbang modal koperasi agar Neraca seimbang (Aset = Liabilitas + Ekuitas)
   const shuUpTo = (db.shu || []).reduce((a, x) => a + Number(x.amount || 0), 0);
   const cadanganKoperasi = shuUpTo;
   const rawEkuitasTanpaModalDasar = simpananPokok + simpananWajib + cadanganKoperasi;
@@ -2993,7 +3158,6 @@ function computePHUSnapshot(startDate = phuStartDate, endDate = phuEndDate) {
     return d >= fromDt && d <= toDt;
   };
 
-  // Pendapatan usaha & perkoperasian dari kas masuk dan/atau jasa pinjaman & angsuran
   const cashInItems = (db.cash || []).filter(c => (c.direction || c.type) === 'Masuk' && inRange(c.date || c.transaction_date || c.created_at));
   const cashOutItems = (db.cash || []).filter(c => (c.direction || c.type) === 'Keluar' && inRange(c.date || c.transaction_date || c.created_at));
 
@@ -3322,7 +3486,7 @@ function downloadSimpleXLS(filename, titleText, subtitleText, rows) {
       ${rows.map(r => `<tr class="${r.cls || ''}"><td>${esc(r.label)}</td><td class="num">${r.value !== undefined ? esc(money(r.value)) : ''}</td></tr>`).join('')}
     </tbody></table>
   </body></html>`;
-  const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
@@ -3669,7 +3833,6 @@ Deno.serve(async (req) => {
     return false;
   }
 
-  // Mode Lokal
   const targetLocal = (db.localUsers || []).find(
     u => String(u.id) === userId || String(u.email || '').toLowerCase() === email.toLowerCase()
   );
@@ -3834,6 +3997,7 @@ function handleRestoreBackupFile(e) {
         saveLocal();
       }
 
+      triggerAutoSheetSync();
       render();
       toast('Data backup berhasil dipulihkan');
     } catch (err) {
