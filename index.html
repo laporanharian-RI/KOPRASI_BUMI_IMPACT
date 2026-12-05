@@ -252,7 +252,7 @@ td b{font-size:10.5px}
           </div>
         </div>
         <h2>Tata Kelola Koperasi</h2>
-        <p></p>
+        <p>Masuk menggunakan akun email dan password</p>
       </div>
       <div style="font-size:9.5px;color:#a7d9c2;margin-top:20px">© Koperasi Bumi Impact</div>
     </div>
@@ -264,7 +264,7 @@ td b{font-size:10.5px}
 
       <form id="loginForm" action="javascript:void(0)" onsubmit="return handleLogin(event)">
         <div class="field" style="margin-bottom:12px">
-          <label for="loginIdentifier">Email </label>
+          <label for="loginIdentifier">Email</label>
           <input id="loginIdentifier" type="text" placeholder="masukan Email anda" required autocomplete="username">
         </div>
         <div class="field" style="margin-bottom:8px">
@@ -274,7 +274,7 @@ td b{font-size:10.5px}
         <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
           <button type="button" onclick="openForgotPasswordModal()" style="border:0;background:transparent;color:#087b56;font-size:11px;font-weight:700;padding:0;text-decoration:underline">Lupa password?</button>
         </div>
-        <button type="submit" class="btn primary" style="width:100%;justify-content:center;padding:11px;font-size:12px">Masuk ke Workspace →</button>
+        <button type="submit" class="btn primary" style="width:100%;justify-content:center;padding:11px;font-size:12px">Masuk →</button>
       </form>
     </div>
   </div>
@@ -431,10 +431,10 @@ function toast(msg) {
   setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-function formatShortSheetRows(items, prefix) {
+function formatShortSheetRows(items, _prefix = 'KPR') {
   return (items || []).map((item, idx) => ({
     ...item,
-    id: `${prefix}-${String(idx + 1).padStart(3, '0')}`
+    id: `KPR-${String(idx + 1).padStart(3, '0')}`
   }));
 }
 
@@ -459,13 +459,13 @@ async function syncAllToGoogleSheets(silent = false) {
       mode: 'full_sync',
       exported_at: new Date().toISOString(),
       data: {
-        members: formatShortSheetRows(db.members, 'MBR'),
-        savings: formatShortSheetRows(db.savings, 'SMP'),
-        loans: formatShortSheetRows(db.loans, 'PJM'),
-        payments: formatShortSheetRows(db.payments, 'BYR'),
-        cash: formatShortSheetRows(db.cash, 'KAS'),
-        approvals: formatShortSheetRows(cleanApprovals, 'APR'),
-        shu: formatShortSheetRows(db.shu, 'SHU')
+        members: formatShortSheetRows(db.members),
+        savings: formatShortSheetRows(db.savings),
+        loans: formatShortSheetRows(db.loans),
+        payments: formatShortSheetRows(db.payments),
+        cash: formatShortSheetRows(db.cash),
+        approvals: formatShortSheetRows(cleanApprovals),
+        shu: formatShortSheetRows(db.shu)
       }
     };
 
@@ -2764,7 +2764,7 @@ function settings() {
       <div class="panel-head">
         <div>
           <h3>Sinkronisasi Google Sheets</h3>
-          <p>Status koneksi: <b>${isSheetsConnected ? 'Terhubung (URL disembunyikan · ID pendek aktif)' : 'Belum dikonfigurasi'}</b>${sheetsConfig.lastSync ? ` · Terakhir sinkron: <b>${sheetsConfig.lastSync}</b>` : ''}</p>
+          <p>Status koneksi: <b>${isSheetsConnected ? 'Terhubung (URL disembunyikan · ID KPR-001 aktif)' : 'Belum dikonfigurasi'}</b>${sheetsConfig.lastSync ? ` · Terakhir sinkron: <b>${sheetsConfig.lastSync}</b>` : ''}</p>
         </div>
         <div class="actions">
           <button type="button" class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ Sinkronkan Sekarang</button>
