@@ -369,8 +369,8 @@ const today = () => new Date().toISOString().slice(0,10);
 /* =========================================================================
    KONFIGURASI KONEKSI SUPABASE
    ========================================================================= */
-const DEFAULT_SUPABASE_URL = '';
-const DEFAULT_SUPABASE_ANON_KEY = '';
+const DEFAULT_SUPABASE_URL = 'https://alwdfaubachvinjrksaq.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_2e_gbZeeRALsD0nMuewHpQ_x5NhRsOO';
 
 let sbConfig = { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
 try {
@@ -1618,7 +1618,26 @@ function drawChart(){
 
 initSupabaseClient();
 render();
-if (sb) syncFromSupabase(true);
+if (sb) {
+  syncFromSupabase(true).then(async () => {
+    if (!getCurrentUser()) {
+      try {
+        const { data } = await sb.from('app_users').select('*').order('id', { ascending: true });
+        if (data && data.length) {
+          db.users = data.map(x => ({
+            id: x.id,
+            name: x.name,
+            username: x.username,
+            password: x.password,
+            role: x.role,
+            memberNo: x.member_no || x.memberNo || '-'
+          }));
+          save();
+        }
+      } catch (_) {}
+    }
+  });
+}
 window.addEventListener('resize', () => { if(page === 'dashboard') drawChart(); });
 </script>
 </body>
