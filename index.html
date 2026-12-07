@@ -54,12 +54,12 @@ button{cursor:pointer}
 .user-chip small{font-size:9px;color:var(--muted)}
 .demo-strip{background:#fff8e9;border:1px solid #f2dfb8;color:#865c1d;padding:10px 13px;border-radius:12px;font-size:11px;margin-bottom:14px;display:none;align-items:flex-start;gap:8px;line-height:1.45;transition:opacity .35s ease}
 
-.welcome{background:linear-gradient(125deg,#064833,#0a8b5f);color:white;border-radius:18px;padding:22px 22px;box-shadow:0 12px 28px #07543d18}
+.welcome{background:linear-gradient(125deg,#064833,#0a8b5f);color:white;border-radius:18px;padding:22px 22px;box-shadow:0 12px 28px #07543d18;margin-bottom:14px}
 .welcome .eyebrow{font-size:9.5px;letter-spacing:1.2px;color:#9de2c2;font-weight:800;text-transform:uppercase}
 .welcome h2{font-size:24px;margin:7px 0 6px;letter-spacing:-.5px;line-height:1.2}
 .welcome p{color:#cbead9;font-size:12px;margin:0;line-height:1.55}
 
-.stats-col{display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.stats-col{display:flex;flex-direction:column;gap:12px;margin:0 0 14px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
 .stat-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#4f6258;font-size:12.5px;font-weight:600}
 .stat-icon{width:32px;height:32px;border-radius:10px;background:#eef7f2;color:var(--green2);display:grid;place-items:center;font-size:15px;flex-shrink:0}
@@ -113,9 +113,15 @@ td b{font-size:10.5px}
 .field textarea{min-height:75px;resize:vertical}
 .field.full{grid-column:1/-1}
 
+.perm-group{border:1px solid #e5ece7;background:#fafcfb;border-radius:11px;padding:11px 12px;margin-bottom:10px}
+.perm-group-title{font-size:11px;font-weight:800;color:#07543d;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.perm-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+.perm-check-item{display:flex;align-items:center;gap:7px;font-size:11px;color:#273830;cursor:pointer;background:#fff;border:1px solid #e7eee9;padding:6px 9px;border-radius:8px}
+.perm-check-item input{width:auto;margin:0;accent-color:#087b56}
+
 .modal-backdrop{position:fixed;inset:0;background:#0b2018a8;display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-backdrop.show{display:flex}
-.modal{background:white;border-radius:17px;width:min(100%,520px);max-height:90vh;overflow-y:auto;padding:20px;box-shadow:0 25px 70px #001b1280}
+.modal{background:white;border-radius:17px;width:min(100%,560px);max-height:90vh;overflow-y:auto;padding:20px;box-shadow:0 25px 70px #001b1280}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .modal-head h3{margin:0;font-size:15.5px}
 .close{border:0;background:#f1f5f2;border-radius:8px;width:30px;height:30px;font-size:18px;color:#617168}
@@ -205,7 +211,7 @@ td b{font-size:10.5px}
   .sidebar.open{transform:translateX(0)}
   .main{margin-left:0;padding:14px 14px 40px}
   .menu-btn{display:flex}
-  .subcards,.form-grid,.doc-summary-strip{grid-template-columns:1fr}
+  .subcards,.form-grid,.doc-summary-strip,.perm-checks{grid-template-columns:1fr}
   .login-screen{align-items:center;justify-content:center;padding:12px;min-height:100dvh}
   .login-card{grid-template-columns:1fr;width:100%;max-width:440px;border-radius:16px}
   .login-hero{padding:18px 18px}
@@ -389,8 +395,31 @@ const ROLE_ACCESS = {
   'Anggota': ['dashboard','savings','loans','installments','settings','notifications']
 };
 
+const ALL_PAGES_META = [
+  { key: 'dashboard', label: 'Dashboard', group: 'workspace' },
+  { key: 'members', label: 'Manajemen Anggota', group: 'workspace' },
+  { key: 'savings', label: 'Simpanan', group: 'workspace' },
+  { key: 'loans', label: 'Pinjaman', group: 'workspace' },
+  { key: 'installments', label: 'Pembayaran Angsuran', group: 'workspace' },
+  { key: 'cash', label: 'Kas & Akuntansi', group: 'finance' },
+  { key: 'shu', label: 'Manajemen SHU', group: 'finance' },
+  { key: 'neraca', label: 'Neraca Keuangan', group: 'finance' },
+  { key: 'phu', label: 'Laporan PHU', group: 'finance' },
+  { key: 'reports', label: 'Laporan & Ekspor', group: 'finance' },
+  { key: 'approvals', label: 'Approval Center', group: 'ops' },
+  { key: 'settings', label: 'Pengaturan', group: 'ops' },
+  { key: 'notifications', label: 'Notifikasi', group: 'ops' }
+];
+
+const DASHBOARD_WIDGETS_META = [
+  { key: 'welcome', label: 'Banner Sambutan Atas' },
+  { key: 'stats', label: '4 Kartu Ringkasan Statistik' },
+  { key: 'chart', label: 'Grafik Arus Kas Koperasi' },
+  { key: 'roles', label: 'Daftar Distribusi Hak Akses Akun' }
+];
+
 const ROLE_META = [
-  { role: 'Super Admin', desc: 'Manajemen akun & sistem', defaultCount: 1 },
+  { role: 'Super Admin', desc: 'Manajemen akun, tampilan anggota & sistem', defaultCount: 1 },
   { role: 'Ketua', desc: 'Otoritas approval penuh', defaultCount: 1 },
   { role: 'Admin', desc: 'Dashboard Ketua & tambah anggota/karyawan (tanpa approval)', defaultCount: 1 },
   { role: 'Bendahara', desc: 'Kas, simpanan & SHU', defaultCount: 1 },
@@ -407,6 +436,7 @@ const seed = {
   approvals: [],
   shu: [],
   users: [],
+  userViewConfigs: {},
   settings: { name:'KOPERASI BUMI IMPACT', address:'Jakarta, Indonesia', phone:'021-000000', email:'admin@koperasi.id', fiscal:'2025', prefix:'KBI' },
   localUsers: [
     { id:'local-admin', email:'admin', password:'admin123', full_name:'Super Admin', role:'Super Admin', member_no:'ADM-001' }
@@ -420,6 +450,7 @@ try {
 } catch (e) {
   db = structuredClone(seed);
 }
+if (!db.userViewConfigs || typeof db.userViewConfigs !== 'object') db.userViewConfigs = {};
 
 let page = 'dashboard', previewDocKey = 'members';
 
@@ -431,6 +462,44 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function getDefaultWidgetsForRole(role) {
+  const cleanRole = String(role || 'Anggota').trim();
+  const hideWelcome = ['Anggota', 'Bendahara', 'Sekretaris', 'Ketua', 'Admin'].includes(cleanRole);
+  return {
+    welcome: !hideWelcome,
+    stats: true,
+    chart: true,
+    roles: ['Super Admin', 'Ketua', 'Admin'].includes(cleanRole)
+  };
+}
+
+function getCustomViewConfigForUser(userOrId, roleFallback = 'Anggota') {
+  if (!userOrId) return null;
+  const uid = typeof userOrId === 'object' ? String(userOrId.id || '') : String(userOrId);
+  const email = typeof userOrId === 'object' ? String(userOrId.email || '').toLowerCase() : '';
+  const profileCfg = typeof userOrId === 'object' && userOrId.dashboard_config && typeof userOrId.dashboard_config === 'object'
+    ? userOrId.dashboard_config
+    : null;
+  const mapCfg = (uid && db.userViewConfigs?.[uid]) || (email && db.userViewConfigs?.[email]) || null;
+  const raw = mapCfg || profileCfg;
+  if (!raw) return null;
+  const roleName = (typeof userOrId === 'object' ? userOrId.role : roleFallback) || 'Anggota';
+  const defWidgets = getDefaultWidgetsForRole(roleName);
+  const pages = Array.isArray(raw.pages) && raw.pages.length
+    ? Array.from(new Set(['dashboard', ...raw.pages]))
+    : (ROLE_ACCESS[roleName] || ROLE_ACCESS['Anggota']);
+  const widgets = { ...defWidgets, ...(raw.widgets || {}) };
+  return { pages, widgets };
+}
+
+function getEffectiveWidgetsForActiveUser() {
+  const u = getActiveUser();
+  if (!u) return getDefaultWidgetsForRole('Anggota');
+  const custom = getCustomViewConfigForUser(u, u.role);
+  if (custom && custom.widgets) return custom.widgets;
+  return getDefaultWidgetsForRole(u.role);
 }
 
 function formatShortSheetRows(items, _prefix = 'KPR') {
@@ -517,7 +586,8 @@ function getActiveUser() {
       email: authSession.user.email,
       full_name: currentProfile?.full_name || 'Super Admin',
       role: currentProfile?.role || 'Anggota',
-      member_no: currentProfile?.member_no || ''
+      member_no: currentProfile?.member_no || '',
+      dashboard_config: currentProfile?.dashboard_config || null
     };
   }
   if (!sb && db.localUserId) {
@@ -555,9 +625,7 @@ function canApprove() {
   return !!(u && String(u.role || '').trim() === 'Ketua');
 }
 function shouldHideCoopIdentityInDashboard() {
-  const u = getActiveUser();
-  const role = String(u?.role || '').trim();
-  return ['Anggota', 'Bendahara', 'Sekretaris', 'Ketua', 'Admin'].includes(role);
+  return !getEffectiveWidgetsForActiveUser().welcome;
 }
 function isFinance() {
   const u = getActiveUser();
@@ -565,12 +633,20 @@ function isFinance() {
 }
 function getAllowedPages() {
   const u = getActiveUser();
-  return ROLE_ACCESS[u?.role || 'Anggota'] || ROLE_ACCESS['Anggota'];
+  if (!u) return ROLE_ACCESS['Anggota'];
+  if (String(u.role || '').trim() === 'Super Admin') {
+    return ROLE_ACCESS['Super Admin'];
+  }
+  const custom = getCustomViewConfigForUser(u, u.role);
+  if (custom && Array.isArray(custom.pages) && custom.pages.length) {
+    return custom.pages;
+  }
+  return ROLE_ACCESS[u.role || 'Anggota'] || ROLE_ACCESS['Anggota'];
 }
 
 function go(p) {
   if (!getAllowedPages().includes(p)) {
-    toast('Akses halaman dibatasi untuk role Anda');
+    toast('Akses halaman dibatasi untuk akun Anda');
     p = 'dashboard';
   }
   if (page !== 'settings') {
@@ -739,6 +815,7 @@ async function deleteInactiveStaff(userId, fullName, status) {
   db.users = (db.users || []).filter(x => String(x.id) !== String(userId));
   db.localUsers = (db.localUsers || []).filter(x => String(x.id) !== String(userId));
   if (db.staffStatuses) delete db.staffStatuses[userId];
+  if (db.userViewConfigs) delete db.userViewConfigs[userId];
   saveLocal();
   render();
   toast(`Akun karyawan/pengurus nonaktif "${fullName}" berhasil dihapus`);
@@ -925,9 +1002,9 @@ async function loadProfileAndData(silent = true) {
   if (!sb || !authSession?.user) return;
   const uid = authSession.user.id;
 
-  const { data: prof, error: profErr } = await sb
+  let { data: prof, error: profErr } = await sb
     .from('profiles')
-    .select('id, full_name, role, member_no')
+    .select('*')
     .eq('id', uid)
     .maybeSingle();
 
@@ -948,6 +1025,12 @@ async function loadProfileAndData(silent = true) {
 
   if (!uRes.error && uRes.data && uRes.data.length) {
     db.users = uRes.data;
+    uRes.data.forEach(uItem => {
+      if (uItem.dashboard_config && typeof uItem.dashboard_config === 'object') {
+        db.userViewConfigs[uItem.id] = uItem.dashboard_config;
+        if (uItem.email) db.userViewConfigs[String(uItem.email).toLowerCase()] = uItem.dashboard_config;
+      }
+    });
   }
 
   if (!mRes.error && mRes.data) {
@@ -1108,6 +1191,17 @@ function syncUserShell() {
   document.querySelectorAll('.nav[data-page]').forEach(btn => {
     btn.style.display = allowed.includes(btn.dataset.page) ? 'flex' : 'none';
   });
+
+  const finLabel = document.querySelector('.nav-label[data-group="finance"]');
+  const opsLabel = document.querySelector('.nav-label[data-group="ops"]');
+  if (finLabel) {
+    const hasFin = ['cash','shu','neraca','phu','reports'].some(k => allowed.includes(k));
+    finLabel.style.display = hasFin ? 'block' : 'none';
+  }
+  if (opsLabel) {
+    const hasOps = ['approvals','settings'].some(k => allowed.includes(k));
+    opsLabel.style.display = hasOps ? 'block' : 'none';
+  }
 }
 
 function badge(s) {
@@ -1316,6 +1410,7 @@ function notifications() {
 function dashboard() {
   const u = getActiveUser();
   title('Dashboard · ' + u.role);
+  const widgets = getEffectiveWidgetsForActiveUser();
   const roleRows = getRoleCounts();
   const totalUsers = roleRows.reduce((acc, r) => acc + Number(r.count || 0), 0);
   const activeMem = db.members.filter(m => m.status === 'Aktif').length;
@@ -1338,14 +1433,17 @@ function dashboard() {
   const displayCash = sb ? saldoKas : (saldoKas || 350000);
   const displayLoan = sb ? activeLoanSum : (activeLoanSum || 3600000);
 
-  return `
-    ${shouldHideCoopIdentityInDashboard() ? '' : `<section class="welcome">
-      <div class="eyebrow">SUPER ADMINISTRATOR - KENDALI PENUH SISTEM</div>
-      <h2>Selamat datang, ${u.full_name}</h2>
-      <p>Kelola struktur akun 5 jabatan pengurus &amp; anggota, konfigurasi sistem, serta pengawasan operasional.</p>
-    </section>`}
+  const allowedPages = getAllowedPages();
+  const quickAllowedList = ALL_PAGES_META.filter(m => m.key !== 'dashboard' && allowedPages.includes(m.key));
 
-    <div class="stats-col">
+  return `
+    ${widgets.welcome ? `<section class="welcome">
+      <div class="eyebrow">${isSuperAdmin() ? 'SUPER ADMINISTRATOR - KENDALI PENUH SISTEM' : 'WORKSPACE ' + String(u.role || 'ANGGOTA').toUpperCase()}</div>
+      <h2>Selamat datang, ${u.full_name}</h2>
+      <p>${isSuperAdmin() ? 'Kelola struktur akun pengurus & anggota, atur tampilan tiap anggota, serta pengawasan operasional.' : 'Akses menu dan ringkasan koperasi yang disesuaikan untuk akun Anda.'}</p>
+    </section>` : ''}
+
+    ${widgets.stats ? `<div class="stats-col">
       <div class="stat">
         <div class="stat-top"><span>Total Akun Pengguna</span><span class="stat-icon">⚙</span></div>
         <div class="stat-value">${displayTotalUsers} akun</div>
@@ -1366,13 +1464,13 @@ function dashboard() {
         <div class="stat-value">${money(displayCash)}</div>
         <div class="stat-foot">Pinjaman: ${money(displayLoan)} · SHU: ${money(totalShuAllocated)}</div>
       </div>
-    </div>
+    </div>` : ''}
 
-    <section class="panel">
+    ${widgets.chart ? `<section class="panel">
       <div class="panel-head">
         <div>
           <h3>Arus kas koperasi</h3>
-          <p>Visualisasi ilustratif dari catatan kas demo</p>
+          <p>Visualisasi pemasukan &amp; pengeluaran kas koperasi</p>
         </div>
         <select class="period-select" onchange="chartRangeMonths=Number(this.value);drawChart()">
           <option value="6" ${chartRangeMonths===6?'selected':''}>6 bulan</option>
@@ -1384,15 +1482,18 @@ function dashboard() {
         <span><i class="dot-in"></i>Pemasukan</span>
         <span><i class="dot-out"></i>Pengeluaran</span>
       </div>
-    </section>
+    </section>` : ''}
 
-    <section class="panel">
+    ${widgets.roles ? `<section class="panel">
       <div class="panel-head">
         <div>
           <h3>Distribusi Hak Akses Akun</h3>
-          <p>Kelola akun pengurus &amp; anggota di menu Pengaturan</p>
+          <p>Kelola akun pengurus &amp; atur tampilan masing-masing anggota di menu Pengaturan</p>
         </div>
-        <button type="button" class="btn primary" onclick="canManageMembersOrEmployees() ? openCreateUserModal() : go('settings')">+ Tambah Akun</button>
+        <div class="actions">
+          ${isSuperAdmin() ? `<button type="button" class="btn" onclick="go('settings')">🎨 Atur Tampilan Anggota</button>` : ''}
+          <button type="button" class="btn primary" onclick="canManageMembersOrEmployees() ? openCreateUserModal() : go('settings')">+ Tambah Akun</button>
+        </div>
       </div>
       <div class="role-list">
         ${roleRows.map(r => `
@@ -1408,7 +1509,21 @@ function dashboard() {
           </div>
         `).join('')}
       </div>
-    </section>
+    </section>` : ''}
+
+    ${(!widgets.welcome && !widgets.stats && !widgets.chart && !widgets.roles) ? `
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Selamat datang, ${u.full_name}</h3>
+            <p>Pilih menu yang tersedia untuk akun Anda di bawah ini:</p>
+          </div>
+        </div>
+        <div class="actions">
+          ${quickAllowedList.map(m => `<button type="button" class="btn primary" onclick="go('${m.key}')">${m.label}</button>`).join('')}
+        </div>
+      </section>
+    ` : ''}
   `;
 }
 
@@ -2622,6 +2737,50 @@ function accountModal() {
   openModal('Informasi Akun', `<div class="notice-box"><b>${u.full_name}</b><br>Role: <b>${u.role}</b><br>Email/ID: ${u.email || '-'}</div><div class="modal-actions"><button class="btn danger" onclick="logoutUser()">Keluar</button><button class="btn primary" onclick="closeModal()">Tutup</button></div>`);
 }
 
+function buildViewPermissionEditorHTML(selectedPages, selectedWidgets) {
+  return `
+    <div class="perm-group">
+      <div class="perm-group-title">
+        <span>Menu Sidebar yang Ditampilkan</span>
+        <span style="font-size:9.5px;color:#6c7d74">Dashboard selalu aktif</span>
+      </div>
+      <div class="perm-checks">
+        ${ALL_PAGES_META.map(m => {
+          const isDash = m.key === 'dashboard';
+          const checked = isDash || selectedPages.includes(m.key);
+          return `
+            <label class="perm-check-item">
+              <input type="checkbox" name="perm_page" value="${m.key}" ${checked ? 'checked' : ''} ${isDash ? 'disabled' : ''}>
+              <span>${m.label}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    </div>
+    <div class="perm-group">
+      <div class="perm-group-title">
+        <span>Komponen Tampilan Dashboard</span>
+      </div>
+      <div class="perm-checks">
+        ${DASHBOARD_WIDGETS_META.map(w => `
+          <label class="perm-check-item">
+            <input type="checkbox" name="perm_widget" value="${w.key}" ${selectedWidgets[w.key] ? 'checked' : ''}>
+            <span>${w.label}</span>
+          </label>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function syncCreateUserRoleDefaults(roleVal) {
+  const box = document.getElementById('createUserCustomViewBox');
+  if (!box) return;
+  const defPages = ROLE_ACCESS[roleVal] || ROLE_ACCESS['Anggota'];
+  const defWidgets = getDefaultWidgetsForRole(roleVal);
+  box.innerHTML = buildViewPermissionEditorHTML(defPages, defWidgets);
+}
+
 function openCreateUserModal(defaultRole = 'Anggota') {
   if (!canManageMembersOrEmployees()) {
     toast('Hanya Super Admin atau Admin yang dapat menambah anggota/karyawan');
@@ -2629,17 +2788,34 @@ function openCreateUserModal(defaultRole = 'Anggota') {
   }
   const allowedRoles = getAllowedRolesForNewAccount();
   const initialRole = allowedRoles.includes(defaultRole) ? defaultRole : allowedRoles[allowedRoles.length - 1];
+  const superAdmin = isSuperAdmin();
+  const defPages = ROLE_ACCESS[initialRole] || ROLE_ACCESS['Anggota'];
+  const defWidgets = getDefaultWidgetsForRole(initialRole);
+
   openModal('Tambah Anggota / Karyawan Baru', `
     <form action="javascript:void(0)" onsubmit="return submitCreateUser(event)">
       <div class="form-grid">
         ${field('Nama Lengkap', 'full_name', '', 'text', true)}
-        ${field('Role / Jabatan', 'role', initialRole, 'select', true, allowedRoles)}
+        <div class="field">
+          <label>Role / Jabatan</label>
+          <select name="role" onchange="syncCreateUserRoleDefaults(this.value)">
+            ${allowedRoles.map(r => `<option ${r===initialRole?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
         ${field('Email Login', 'email', '', 'email', true)}
         ${field('Password Awal (min. 6)', 'password', '', 'password', true)}
         ${field('No. Anggota / Induk', 'member_no', '')}
         ${field('NIK', 'nik', '')}
-        ${field('No. Telepon', 'phone', '')}
+        ${field('No. Telepon', 'phone', '', 'text', false, null, true)}
       </div>
+      ${superAdmin ? `
+        <div style="margin-top:12px">
+          <div style="font-size:11px;font-weight:800;color:#15281f;margin-bottom:6px">Pengaturan Tampilan Khusus Akun Ini (Opsional)</div>
+          <div id="createUserCustomViewBox">
+            ${buildViewPermissionEditorHTML(defPages, defWidgets)}
+          </div>
+        </div>
+      ` : ''}
       <div class="modal-actions">
         <button type="button" class="btn" onclick="closeModal()">Batal</button>
         <button type="submit" class="btn primary">Buat Akun</button>
@@ -2648,18 +2824,146 @@ function openCreateUserModal(defaultRole = 'Anggota') {
   `);
 }
 
+function openUserViewConfigModal(userId, emailOrId, fullName, role) {
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengatur tampilan masing-masing anggota');
+    return;
+  }
+  const targetUser = (db.users || []).find(u => String(u.id) === String(userId))
+    || (db.localUsers || []).find(u => String(u.id) === String(userId))
+    || { id: userId, email: emailOrId, full_name: fullName, role };
+
+  const existing = getCustomViewConfigForUser(targetUser, role);
+  const currentPages = existing ? existing.pages : (ROLE_ACCESS[role] || ROLE_ACCESS['Anggota']);
+  const currentWidgets = existing ? existing.widgets : getDefaultWidgetsForRole(role);
+
+  const safeId = String(userId || '').replace(/"/g, '&quot;');
+  const safeEmail = String(emailOrId || '').replace(/"/g, '&quot;');
+  const safeName = String(fullName || emailOrId || 'Anggota').replace(/"/g, '&quot;');
+  const safeRole = String(role || 'Anggota').replace(/"/g, '&quot;');
+
+  openModal(`Atur Tampilan · ${safeName}`, `
+    <div class="notice-box" style="margin-bottom:12px">
+      Atur secara manual menu sidebar dan komponen dashboard yang muncul saat <b>${safeName}</b> (${safeEmail || '-'} · Role: <b>${safeRole}</b>) login ke aplikasi.
+    </div>
+    <form action="javascript:void(0)" onsubmit="return saveUserViewConfig(event)">
+      <input type="hidden" name="user_id" value="${safeId}">
+      <input type="hidden" name="email" value="${safeEmail}">
+      <input type="hidden" name="full_name" value="${safeName}">
+      <input type="hidden" name="role" value="${safeRole}">
+      <div id="userViewConfigFields">
+        ${buildViewPermissionEditorHTML(currentPages, currentWidgets)}
+      </div>
+      <div class="modal-actions" style="justify-content:space-between">
+        <button type="button" class="btn" onclick="resetUserViewConfigToRole('${safeId}','${safeEmail}','${safeName}','${safeRole}')">Reset Default Role</button>
+        <div class="actions">
+          <button type="button" class="btn" onclick="closeModal()">Batal</button>
+          <button type="submit" class="btn primary">Simpan Tampilan</button>
+        </div>
+      </div>
+    </form>
+  `);
+}
+
+async function saveUserViewConfig(e) {
+  e.preventDefault();
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengatur tampilan anggota');
+    return false;
+  }
+  const form = e.target;
+  const userId = String(form.user_id?.value || '').trim();
+  const email = String(form.email?.value || '').trim().toLowerCase();
+  const fullName = String(form.full_name?.value || '').trim();
+  const role = String(form.role?.value || 'Anggota').trim();
+
+  const checkedPages = Array.from(form.querySelectorAll('input[name="perm_page"]:checked')).map(el => el.value);
+  const pages = Array.from(new Set(['dashboard', ...checkedPages]));
+
+  const checkedWidgetKeys = new Set(Array.from(form.querySelectorAll('input[name="perm_widget"]:checked')).map(el => el.value));
+  const widgets = {
+    welcome: checkedWidgetKeys.has('welcome'),
+    stats: checkedWidgetKeys.has('stats'),
+    chart: checkedWidgetKeys.has('chart'),
+    roles: checkedWidgetKeys.has('roles')
+  };
+
+  const cfgObj = { pages, widgets, updated_at: new Date().toISOString() };
+  db.userViewConfigs = db.userViewConfigs || {};
+  if (userId) db.userViewConfigs[userId] = cfgObj;
+  if (email) db.userViewConfigs[email] = cfgObj;
+
+  const uMatch = (db.users || []).find(u => String(u.id) === userId);
+  if (uMatch) uMatch.dashboard_config = cfgObj;
+  const luMatch = (db.localUsers || []).find(u => String(u.id) === userId || String(u.email || '').toLowerCase() === email);
+  if (luMatch) luMatch.dashboard_config = cfgObj;
+
+  if (sb && userId && !userId.startsWith('local-')) {
+    const { error } = await sb.from('profiles').update({ dashboard_config: cfgObj }).eq('id', userId);
+    if (!error) {
+      await writeAudit('UPDATE_USER_VIEW_CONFIG', `${fullName} (${email || userId})`);
+    }
+  }
+
+  saveLocal();
+  closeModal();
+  render();
+  toast(`Tampilan untuk ${fullName || email} berhasil disimpan`);
+  return false;
+}
+
+async function resetUserViewConfigToRole(userId, email, fullName, role) {
+  if (!isSuperAdmin()) return;
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (db.userViewConfigs) {
+    if (userId) delete db.userViewConfigs[userId];
+    if (cleanEmail) delete db.userViewConfigs[cleanEmail];
+  }
+  const uMatch = (db.users || []).find(u => String(u.id) === String(userId));
+  if (uMatch) delete uMatch.dashboard_config;
+  const luMatch = (db.localUsers || []).find(u => String(u.id) === String(userId) || String(u.email || '').toLowerCase() === cleanEmail);
+  if (luMatch) delete luMatch.dashboard_config;
+
+  if (sb && userId && !String(userId).startsWith('local-')) {
+    await sb.from('profiles').update({ dashboard_config: null }).eq('id', userId);
+  }
+
+  saveLocal();
+  closeModal();
+  render();
+  toast(`Tampilan ${fullName || email} dikembalikan ke standar ${role}`);
+}
+
 async function submitCreateUser(e) {
   e.preventDefault();
   if (!canManageMembersOrEmployees()) {
     toast('Hanya Super Admin atau Admin yang dapat menambah anggota/karyawan');
     return false;
   }
-  const d = Object.fromEntries(new FormData(e.target));
+  const form = e.target;
+  const d = Object.fromEntries(new FormData(form));
   const allowedRoles = getAllowedRolesForNewAccount();
   if (!allowedRoles.includes(String(d.role || '').trim())) {
     toast('Role tersebut tidak diizinkan untuk akun Anda');
     return false;
   }
+
+  let customCfg = null;
+  if (isSuperAdmin() && form.querySelector('input[name="perm_page"]')) {
+    const checkedPages = Array.from(form.querySelectorAll('input[name="perm_page"]:checked')).map(el => el.value);
+    const checkedWidgets = new Set(Array.from(form.querySelectorAll('input[name="perm_widget"]:checked')).map(el => el.value));
+    customCfg = {
+      pages: Array.from(new Set(['dashboard', ...checkedPages])),
+      widgets: {
+        welcome: checkedWidgets.has('welcome'),
+        stats: checkedWidgets.has('stats'),
+        chart: checkedWidgets.has('chart'),
+        roles: checkedWidgets.has('roles')
+      },
+      updated_at: new Date().toISOString()
+    };
+  }
+
   if (sb && authSession?.access_token) {
     const { data, error } = await sb.functions.invoke('Create-user', {
       body: d,
@@ -2678,22 +2982,39 @@ async function submitCreateUser(e) {
     }
     closeModal();
     await loadProfileAndData(true);
+    if (customCfg) {
+      const createdProf = (db.users || []).find(u => String(u.email || '').toLowerCase() === String(d.email || '').toLowerCase());
+      db.userViewConfigs = db.userViewConfigs || {};
+      if (createdProf?.id) {
+        db.userViewConfigs[createdProf.id] = customCfg;
+        await sb.from('profiles').update({ dashboard_config: customCfg }).eq('id', createdProf.id);
+      }
+      if (d.email) db.userViewConfigs[String(d.email).toLowerCase()] = customCfg;
+      saveLocal();
+    }
     render();
     toast('Akun ' + d.email + ' (' + d.role + ') berhasil dibuat');
     return false;
   }
 
-  db.users.push({ id: crypto.randomUUID(), full_name: d.full_name, role: d.role, email: d.email, member_no: d.member_no || '' });
+  const newId = 'local-' + crypto.randomUUID().slice(0, 8);
+  db.users.push({ id: newId, full_name: d.full_name, role: d.role, email: d.email, member_no: d.member_no || '', dashboard_config: customCfg });
   if (d.password) {
     db.localUsers = db.localUsers || [];
     db.localUsers.push({
-      id: 'local-' + crypto.randomUUID().slice(0, 8),
+      id: newId,
       email: d.email,
       password: d.password,
       full_name: d.full_name,
       role: d.role,
-      member_no: d.member_no || ''
+      member_no: d.member_no || '',
+      dashboard_config: customCfg
     });
+  }
+  if (customCfg) {
+    db.userViewConfigs = db.userViewConfigs || {};
+    db.userViewConfigs[newId] = customCfg;
+    if (d.email) db.userViewConfigs[String(d.email).toLowerCase()] = customCfg;
   }
   saveLocal();
   closeModal();
@@ -2710,10 +3031,14 @@ function settings() {
   const allStaffUsers = (db.users && db.users.length) ? db.users : (db.localUsers || []);
   const staffTableHTML = allStaffUsers.length ? table(
     superAdmin
-      ? ['Nama Anggota / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status', 'Aksi Admin']
+      ? ['Nama Anggota / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Tampilan', 'Status', 'Aksi Admin']
       : ['Nama Anggota / Pengurus', 'Role / Jabatan', 'No. Induk / Email', 'Status'],
     allStaffUsers.map(usr => {
       const st = usr.status || (db.staffStatuses && db.staffStatuses[usr.id]) || 'Aktif';
+      const customView = getCustomViewConfigForUser(usr, usr.role);
+      const viewBadge = customView
+        ? `<span class="status">Kustom (${customView.pages.length} menu)</span>`
+        : `<span class="status wait">Default Role</span>`;
       const baseCols = [
         `<b>${usr.full_name || '-'}</b>`,
         usr.role || 'Anggota',
@@ -2725,20 +3050,30 @@ function settings() {
       const safeFullName = String(usr.full_name || usr.email || 'Akun').replace(/'/g, "\\'");
       const safeEmail = String(usr.email || '').replace(/'/g, "\\'");
       const safeRole = String(usr.role || 'Anggota').replace(/'/g, "\\'");
+      const viewBtn = `<button type="button" class="tiny" style="color:#08558c;border-color:#c6dff2;background:#f0f8ff" onclick="openUserViewConfigModal('${usr.id}','${safeEmail}','${safeFullName}','${safeRole}')">Atur Tampilan</button>`;
       const pwdBtn = `<button type="button" class="tiny" style="color:#07543d;border-color:#b7dfc9;background:#e8f5ee" onclick="openAdminResetPasswordModal('${usr.id}','${safeEmail}','${safeFullName}','${safeRole}')">Ubah Password</button>`;
       const act = isSelf
-        ? `<div class="actions">${pwdBtn}<span class="sub">Akun Sedang Login</span></div>`
+        ? `<div class="actions">${viewBtn}${pwdBtn}<span class="sub">Akun Sedang Login</span></div>`
         : (st === 'Nonaktif'
           ? `<div class="actions">
+              ${viewBtn}
               ${pwdBtn}
               <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">Aktifkan</button>
               <button type="button" class="tiny" style="color:#b83b42;border-color:#f0d6d7;background:#fff5f5" onclick="deleteInactiveStaff('${usr.id}','${safeFullName}','${st}')">Hapus</button>
             </div>`
           : `<div class="actions">
+              ${viewBtn}
               ${pwdBtn}
               <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">Nonaktifkan</button>
             </div>`);
-      return [...baseCols, act];
+      return [
+        `<b>${usr.full_name || '-'}</b>`,
+        usr.role || 'Anggota',
+        `${usr.member_no || '-'}<span class="sub">${usr.email || ''}</span>`,
+        viewBadge,
+        badge(st),
+        act
+      ];
     })
   ) : '<div class="empty">Belum ada akun anggota/pengurus terdaftar.</div>';
 
@@ -2763,7 +3098,7 @@ function settings() {
     ${resetReqCard}
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
-        <div><h3>Manajemen Akun Anggota &amp; Karyawan Koperasi</h3><p>${superAdmin ? 'Buat akun baru, ubah password anggota secara langsung, nonaktifkan akun tidak aktif, dan hapus akun nonaktif.' : 'Tambah akun anggota / karyawan baru untuk operasional koperasi.'}</p></div>
+        <div><h3>Manajemen Akun &amp; Tampilan Anggota Koperasi</h3><p>${superAdmin ? 'Atur tampilan menu & dashboard masing-masing anggota secara manual, ubah password, serta kelola status akun.' : 'Tambah akun anggota / karyawan baru untuk operasional koperasi.'}</p></div>
         <button type="button" class="btn primary" onclick="openCreateUserModal('Anggota')">＋ Tambah Anggota / Karyawan</button>
       </div>
       ${staffTableHTML}
@@ -2851,7 +3186,7 @@ function settings() {
       <div class="panel-head">
         <div>
           <h3>Backup &amp; Restore Semua Data (JSON)</h3>
-          <p>Unduh cadangan lengkap seluruh data koperasi (Anggota, Simpanan, Pinjaman, Angsuran, Kas, Approval, SHU, Akun &amp; Pengaturan) atau pulihkan dari file backup.</p>
+          <p>Unduh cadangan lengkap seluruh data koperasi (Anggota, Simpanan, Pinjaman, Angsuran, Kas, Approval, SHU, Akun, Tampilan Kustom &amp; Pengaturan) atau pulihkan dari file backup.</p>
         </div>
         <div class="actions">
           <button type="button" class="btn primary" onclick="exportAllBackupJSON()">⇩ Unduh Backup Semua Data (.json)</button>
@@ -3602,6 +3937,10 @@ function render() {
   appEl.style.display = 'block';
   syncUserShell();
 
+  if (!getAllowedPages().includes(page)) {
+    page = 'dashboard';
+  }
+
   const views = { dashboard, members, savings, loans, installments, cash, approvals, shu, neraca, phu, reports, settings, notifications };
   document.getElementById('view').innerHTML = (views[page] || dashboard)();
   updateNotificationBadge();
@@ -3938,7 +4277,7 @@ async function exportAllBackupJSON() {
   const activeUser = getActiveUser();
   const payload = {
     app: 'KOPERASI BUMI IMPACT',
-    backup_version: '1.0',
+    backup_version: '1.1',
     exported_at: new Date().toISOString(),
     exported_by: activeUser ? `${activeUser.full_name} (${activeUser.role})` : 'Super Admin',
     source: sb ? 'supabase' : 'local',
@@ -3962,7 +4301,8 @@ async function exportAllBackupJSON() {
       approvals: db.approvals || [],
       shu: db.shu || [],
       users: db.users || [],
-      localUsers: db.localUsers || []
+      localUsers: db.localUsers || [],
+      userViewConfigs: db.userViewConfigs || {}
     }
   };
 
@@ -4022,6 +4362,7 @@ function handleRestoreBackupFile(e) {
       if (Array.isArray(incoming.shu)) db.shu = incoming.shu;
       if (Array.isArray(incoming.users) && incoming.users.length) db.users = incoming.users;
       if (Array.isArray(incoming.localUsers) && incoming.localUsers.length) db.localUsers = incoming.localUsers;
+      if (incoming.userViewConfigs && typeof incoming.userViewConfigs === 'object') db.userViewConfigs = incoming.userViewConfigs;
 
       if (sb && authSession?.user) {
         if (db.settings) {
