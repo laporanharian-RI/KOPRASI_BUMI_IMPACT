@@ -467,6 +467,7 @@ let chartRangeMonths = 6;
 
 const ROLE_ACCESS = {
   'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
+  'Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
   'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
   'Bendahara': ['dashboard','savings','loans','installments','cash','shu','reports','neraca','phu','settings','notifications'],
   'Sekretaris': ['dashboard','members','reports','neraca','phu','settings','notifications'],
@@ -474,7 +475,8 @@ const ROLE_ACCESS = {
 };
 
 const ROLE_META = [
-  { role: 'Super Admin', desc: 'Manajemen akun & sistem', defaultCount: 1 },
+  { role: 'Super Admin', desc: 'Kendali penuh sistem & akun', defaultCount: 1 },
+  { role: 'Admin', desc: 'Administrasi operasional & transaksi', defaultCount: 1 },
   { role: 'Ketua', desc: 'Otoritas approval penuh', defaultCount: 1 },
   { role: 'Bendahara', desc: 'Kas, simpanan & SHU', defaultCount: 1 },
   { role: 'Sekretaris', desc: 'Keanggotaan & laporan', defaultCount: 1 },
@@ -486,7 +488,7 @@ const DEFAULT_DASHBOARD_CONFIGS = {
     showWelcome: true,
     eyebrow: 'SUPER ADMINISTRATOR - KENDALI PENUH SISTEM',
     title: 'Selamat datang, {name}',
-    subtitle: 'Kelola struktur akun 5 jabatan pengurus & anggota, konfigurasi sistem, serta pengawasan operasional.',
+    subtitle: 'Kelola struktur akun 6 jabatan pengurus & anggota, konfigurasi sistem, serta pengawasan operasional.',
     bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)',
     statUsers: true,
     statMembers: true,
@@ -495,6 +497,20 @@ const DEFAULT_DASHBOARD_CONFIGS = {
     showChart: true,
     showRoles: true,
     showQuickMenu: false
+  },
+  'Admin': {
+    showWelcome: true,
+    eyebrow: 'ADMIN OPERASIONAL - TATA KELOLA KOPERASI',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Kelola data anggota, transaksi simpanan, pinjaman, angsuran, kas harian, serta penyusunan laporan.',
+    bannerColor: 'linear-gradient(125deg,#6d28d9 0%,#5b21b6 58%,#4c1d95 100%)',
+    statUsers: false,
+    statMembers: true,
+    statSavings: true,
+    statCash: true,
+    showChart: true,
+    showRoles: false,
+    showQuickMenu: true
   },
   'Ketua': {
     showWelcome: true,
@@ -702,6 +718,10 @@ function isSuperAdmin() {
   const u = getActiveUser();
   return !!(u && String(u.role || '').trim() === 'Super Admin');
 }
+function isAdminRole() {
+  const u = getActiveUser();
+  return !!(u && ['Super Admin', 'Admin'].includes(String(u.role || '').trim()));
+}
 function canApprove() {
   const u = getActiveUser();
   return !!(u && String(u.role || '').trim() === 'Ketua');
@@ -709,11 +729,11 @@ function canApprove() {
 function shouldHideCoopIdentityInDashboard() {
   const u = getActiveUser();
   const role = String(u?.role || '').trim();
-  return ['Anggota', 'Bendahara', 'Sekretaris', 'Ketua'].includes(role);
+  return ['Anggota', 'Admin', 'Bendahara', 'Sekretaris', 'Ketua'].includes(role);
 }
 function isFinance() {
   const u = getActiveUser();
-  return u && ['Super Admin', 'Ketua', 'Bendahara'].includes(u.role);
+  return u && ['Super Admin', 'Admin', 'Ketua', 'Bendahara'].includes(u.role);
 }
 function getAllowedPages() {
   const u = getActiveUser();
@@ -1043,7 +1063,7 @@ async function handleLogin(e) {
         toast('Masuk mode lokal sebagai ' + localMatch.full_name);
         return false;
       }
-      errEl.innerHTML = 'Login Supabase gagal: ' + error.message + '<br><small>Jika anda lupa E-mail dan password, silahkan hubungi <b>admin</b> agar admin bisa dapat segera mengganti email atau password anda. </small>';
+      errEl.innerHTML = 'Login Supabase gagal: ' + error.message + '<br><small>Jika ingin masuk ke mode lokal tanpa Supabase, gunakan <b>admin</b> / <b>admin123</b> atau putuskan koneksi Supabase di Pengaturan.</small>';
       errEl.style.display = 'block';
       return false;
     }
@@ -1502,7 +1522,7 @@ function dashboard() {
   );
   const totalShuAllocated = (db.shu || []).reduce((a, x) => a + Number(x.amount || 0), 0);
 
-  const displayTotalUsers = sb ? totalUsers : (totalUsers || 6);
+  const displayTotalUsers = sb ? totalUsers : (totalUsers || 7);
   const displayActiveMemText = sb ? `${activeMem} / ${totalMem}` : `${activeMem || 3} / ${totalMem || 4}`;
   const displaySaving = sb ? totalSaving : (totalSaving || 600000);
   const displayCash = sb ? saldoKas : (saldoKas || 350000);
@@ -1517,7 +1537,7 @@ function dashboard() {
       <div class="stat">
         <div class="stat-top"><span>Total Akun Pengguna</span><span class="stat-icon">⚙</span></div>
         <div class="stat-value">${displayTotalUsers} akun</div>
-        <div class="stat-foot">Super Admin, Pengurus &amp; Anggota</div>
+        <div class="stat-foot">Super Admin, Admin, Pengurus &amp; Anggota</div>
       </div>
     `);
   }
@@ -1576,7 +1596,7 @@ function dashboard() {
           <h2>${resolvedTitle}</h2>
           <p>${resolvedSub}</p>
         </div>
-        ${isSuperAdmin() ? `<button type="button" class="btn" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff" onclick="selectedDashRoleTab='Anggota';go('settings')">⚙ Atur Tampilan Role</button>` : ''}
+        ${isSuperAdmin() ? `<button type="button" class="btn" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff" onclick="selectedDashRoleTab='Admin';go('settings')">⚙ Atur Tampilan Role</button>` : ''}
       </div>
     </section>` : ''}
 
@@ -1629,7 +1649,7 @@ function dashboard() {
       <div class="panel-head">
         <div>
           <h3>Distribusi Hak Akses Akun</h3>
-          <p>Kelola akun pengurus &amp; anggota di menu Pengaturan</p>
+          <p>Kelola akun admin, pengurus &amp; anggota di menu Pengaturan</p>
         </div>
         <button type="button" class="btn primary" onclick="isSuperAdmin() ? openCreateUserModal() : go('settings')">+ Tambah Akun</button>
       </div>
@@ -1659,7 +1679,7 @@ function members() {
     ? ['No','Nama','NIK','Kontak','Bergabung','Status','Aksi Admin']
     : ['No','Nama','NIK','Kontak','Bergabung','Status'];
   return `<div class="section-head">
-    <div><h2>Manajemen Anggota</h2><p>Tabel <code>public.members</code>${admin ? ' · Admin dapat menonaktifkan & menghapus anggota nonaktif' : ''}</p></div>
+    <div><h2>Manajemen Anggota</h2><p>Tabel <code>public.members</code>${admin ? ' · Super Admin dapat menonaktifkan & menghapus anggota nonaktif' : ''}</p></div>
     <div class="actions">
       ${admin && inactiveCount ? `<button class="btn danger" onclick="purgeAllRecords('inactive_members')">🗑 Hapus Semua Nonaktif (${inactiveCount})</button>` : ''}
       <button class="btn" onclick="exportXLS('members')">⇩ XLS</button>
@@ -2869,7 +2889,7 @@ function openCreateUserModal() {
     <form action="javascript:void(0)" onsubmit="return submitCreateUser(event)">
       <div class="form-grid">
         ${field('Nama Lengkap', 'full_name', '', 'text', true)}
-        ${field('Role / Jabatan', 'role', 'Anggota', 'select', true, ['Super Admin','Ketua','Bendahara','Sekretaris','Anggota'])}
+        ${field('Role / Jabatan', 'role', 'Admin', 'select', true, ['Super Admin','Admin','Ketua','Bendahara','Sekretaris','Anggota'])}
         ${field('Email Login', 'email', '', 'email', true)}
         ${field('Password Awal (min. 6)', 'password', '', 'password', true)}
         ${field('No. Anggota / Induk', 'member_no', '')}
@@ -2920,8 +2940,8 @@ async function submitCreateUser(e) {
 
 
 function buildRoleDashboardEditorCard() {
-  const roles = ['Super Admin', 'Ketua', 'Bendahara', 'Sekretaris', 'Anggota'];
-  if (!roles.includes(selectedDashRoleTab)) selectedDashRoleTab = 'Anggota';
+  const roles = ['Super Admin', 'Admin', 'Ketua', 'Bendahara', 'Sekretaris', 'Anggota'];
+  if (!roles.includes(selectedDashRoleTab)) selectedDashRoleTab = 'Admin';
   const cfg = getRoleDashboardConfig(selectedDashRoleTab);
 
   const bannerPresets = [
@@ -2940,7 +2960,7 @@ function buildRoleDashboardEditorCard() {
     { key: 'statCash', label: 'Kartu Statistik: Saldo Kas / Pinjaman Aktif' },
     { key: 'showQuickMenu', label: 'Panel Pintasan Menu Cepat sesuai Role' },
     { key: 'showChart', label: 'Grafik Arus Kas Koperasi (Pemasukan & Pengeluaran)' },
-    { key: 'showRoles', label: 'Panel Distribusi Hak Akses Akun (5 Jabatan)' }
+    { key: 'showRoles', label: 'Panel Distribusi Hak Akses Akun (6 Jabatan)' }
   ];
 
   return `
@@ -3114,7 +3134,7 @@ function settings() {
     ${resetReqCard}
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
-        <div><h3>Manajemen Akun Anggota &amp; Pengurus Koperasi</h3><p>Buat akun baru, ubah password anggota secara langsung, nonaktifkan akun tidak aktif, dan hapus akun nonaktif.</p></div>
+        <div><h3>Manajemen Akun Admin, Pengurus &amp; Anggota</h3><p>Buat akun baru (termasuk role <b>Admin</b>), ubah password secara langsung, nonaktifkan akun tidak aktif, dan hapus akun nonaktif.</p></div>
         <button type="button" class="btn primary" onclick="openCreateUserModal()">＋ Buat Akun Baru</button>
       </div>
       ${staffTableHTML}
@@ -4399,10 +4419,7 @@ function handleRestoreBackupFile(e) {
           const cleanApprovals = db.approvals.filter(a => !String(a.id || '').startsWith('loan-ref-')).map(({ user_id, member, ...rest }) => rest);
           if (cleanApprovals.length) await sb.from('approvals').upsert(cleanApprovals);
         }
-        if (db.shu.length) {
-          await sb.from('shu_distributions').upsert(db.shu.map(({ user_id, member, year, total, capPct, busPct, ...rest }) => rest));
-        }
-        await writeAudit('RESTORE_BACKUP_JSON', file.name);
+        await writeAudit('RESTORE_BACKUP_JSON', `${file.name} (${summary})`);
         await loadProfileAndData(true);
       } else {
         saveLocal();
@@ -4410,21 +4427,19 @@ function handleRestoreBackupFile(e) {
 
       triggerAutoSheetSync();
       render();
-      toast('Data backup berhasil dipulihkan');
+      toast('Restore data backup berhasil!');
     } catch (err) {
-      toast('Gagal membaca file backup JSON: ' + (err?.message || err));
+      toast('Gagal membaca file JSON: ' + (err?.message || err));
     }
   };
-  reader.readAsText(file, 'utf-8');
+  reader.readAsText(file);
 }
 
-(async function boot() {
-  renderBrandLogos();
-  setupShortcutIcons();
-  initSupabaseClient();
-  await setupAuthListenerAndSession();
-  render();
-})();
+renderBrandLogos();
+setupShortcutIcons();
+initSupabaseClient();
+window.addEventListener('resize', () => { if (page === 'dashboard') drawChart(); });
+setupAuthListenerAndSession().then(() => render());
 </script>
 </body>
 </html>
