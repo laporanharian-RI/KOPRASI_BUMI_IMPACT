@@ -1043,7 +1043,7 @@ async function handleLogin(e) {
         toast('Masuk mode lokal sebagai ' + localMatch.full_name);
         return false;
       }
-      errEl.innerHTML = 'Login Supabase gagal: ' + error.message + '<br><small>Jika ingin masuk ke mode lokal tanpa Supabase, gunakan <b>admin</b> / <b>admin123</b> atau putuskan koneksi Supabase di Pengaturan.</small>';
+      errEl.innerHTML = 'Login Supabase gagal: ' + error.message + '<br><small>Jika anda lupa E-mail dan password, silahkan hubungi <b>admin</b> agar admin bisa dapat segera mengganti email atau password anda. </small>';
       errEl.style.display = 'block';
       return false;
     }
