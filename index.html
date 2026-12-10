@@ -15,13 +15,13 @@
   --green2:#6d28d9;
   --mint:#ede9fe;
   --bg:#f4f2fc;
-  --white:rgba(255,255,255,.96);
+  --white:rgba(255,255,255,.92);
   --ink:#1b1830;
   --muted:#6d6988;
   --line:#e5e0f5;
   --amber:#d97706;
   --red:#dc2626;
-  --shadow:0 10px 24px -14px rgba(91,33,182,.12)
+  --shadow:0 14px 34px -14px rgba(91,33,182,.12)
 }
 *{box-sizing:border-box}
 html,body{
@@ -38,41 +38,40 @@ button{cursor:pointer}
 /* Sidebar ala video: floating soft-lavender rail */
 .sidebar{
   position:fixed;top:14px;bottom:14px;left:14px;width:78px;
-  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(255,255,255,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--line);border-radius:26px;
   color:var(--ink);padding:16px 10px;display:flex;flex-direction:column;align-items:center;z-index:40;
-  transition:width .16s ease,transform .18s ease;
-  box-shadow:0 14px 30px -16px rgba(76,29,149,.16);
-  will-change:width,transform
+  transition:width .22s ease,transform .25s ease,box-shadow .22s ease;
+  box-shadow:0 18px 40px -16px rgba(76,29,149,.18)
 }
-.sidebar:hover,.sidebar.pinned-open{width:236px;align-items:stretch;padding:18px 14px}
-.sidebar-backdrop{position:fixed;inset:0;background:rgba(27,24,48,.35);z-index:35;display:none}
+.sidebar:hover{width:236px;align-items:stretch;padding:18px 14px}
+.sidebar-backdrop{position:fixed;inset:0;background:rgba(27,24,48,.35);backdrop-filter:blur(3px);z-index:35;display:none}
 .sidebar-backdrop.show{display:block}
-.brand{display:flex;gap:10px;align-items:center;justify-content:center;padding:2px 4px 16px;border-bottom:1px solid #efeafd;cursor:pointer;user-select:none}
-.sidebar:hover .brand,.sidebar.pinned-open .brand{justify-content:flex-start;padding:2px 6px 16px}
+.brand{display:flex;gap:10px;align-items:center;justify-content:center;padding:2px 4px 16px;border-bottom:1px solid #efeafd}
+.sidebar:hover .brand{justify-content:flex-start;padding:2px 6px 16px}
 .brand-mark{width:42px;height:42px;border-radius:15px;background:linear-gradient(135deg,#7c3aed,#5b21b6);display:grid;place-items:center;font-weight:900;font-size:15px;box-shadow:0 8px 18px rgba(109,40,217,.28);overflow:hidden;flex-shrink:0}
 .brand-mark svg{width:100%;height:100%;display:block}
 .brand > div:last-child{display:none;min-width:0}
-.sidebar:hover .brand > div:last-child,.sidebar.pinned-open .brand > div:last-child{display:block}
+.sidebar:hover .brand > div:last-child{display:block}
 .brand strong{display:block;font-size:12px;letter-spacing:.5px;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand small{display:block;color:var(--muted);font-size:8.5px;letter-spacing:1.1px;margin-top:2px}
 .nav-label{color:#8f89ab;font-size:8.5px;font-weight:800;letter-spacing:1.2px;padding:12px 10px 4px;text-align:center;white-space:nowrap;overflow:hidden}
-.sidebar:hover .nav-label,.sidebar.pinned-open .nav-label{text-align:left}
+.sidebar:hover .nav-label{text-align:left}
 .nav{
   display:flex;align-items:center;justify-content:center;gap:11px;
   padding:10px;border:0;background:transparent;color:var(--muted);
   text-align:left;border-radius:16px;margin:2px 0;font-size:12px;font-weight:600;
-  width:100%;transition:background-color .12s ease,color .12s ease;position:relative
+  width:100%;transition:.18s;position:relative
 }
-.sidebar:hover .nav,.sidebar.pinned-open .nav{justify-content:flex-start;padding:10px 12px}
+.sidebar:hover .nav{justify-content:flex-start;padding:10px 12px}
 .nav .ico{width:22px;height:22px;display:grid;place-items:center;font-size:15px;flex-shrink:0;border-radius:10px}
 .nav > span:last-child{display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sidebar:hover .nav > span:last-child,.sidebar.pinned-open .nav > span:last-child{display:inline}
+.sidebar:hover .nav > span:last-child{display:inline}
 .nav:hover{background:#f3efff;color:var(--green2)}
-.nav.active{background:linear-gradient(135deg,#ede9fe,#e4ddff);color:var(--green2);font-weight:700}
+.nav.active{background:linear-gradient(135deg,#ede9fe,#e4ddff);color:var(--green2);font-weight:700;box-shadow:0 6px 16px -8px rgba(109,40,217,.35)}
 .nav.active .ico{background:#7c3aed;color:#fff}
 .sidebar-foot{margin-top:auto;border-top:1px solid #efeafd;padding:10px 4px 2px;color:var(--muted);font-size:9px;text-align:center;line-height:1.35}
-.sidebar:hover .sidebar-foot,.sidebar.pinned-open .sidebar-foot{text-align:left;padding:12px 8px 2px}
+.sidebar:hover .sidebar-foot{text-align:left;padding:12px 8px 2px}
 
 /* Menutup paksa lebar sidebar di desktop setelah klik menu hingga kursor keluar */
 .sidebar.force-close{width:78px !important;align-items:center !important;padding:16px 10px !important}
@@ -84,11 +83,11 @@ button{cursor:pointer}
 .main{margin-left:106px;min-height:100vh;padding:18px 24px 52px;max-width:1680px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
 .top-left{display:flex;align-items:center;gap:10px;min-width:0}
-.menu-btn{display:none;border:1px solid var(--line);background:var(--white);width:38px;height:38px;border-radius:14px;color:var(--green2);font-size:18px;font-weight:800;flex-shrink:0;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+.menu-btn{display:none;border:1px solid var(--line);background:var(--white);backdrop-filter:blur(12px);width:38px;height:38px;border-radius:14px;color:var(--green2);font-size:18px;font-weight:800;flex-shrink:0;align-items:center;justify-content:center;box-shadow:var(--shadow)}
 .crumb{color:var(--green2);font-size:9px;font-weight:800;letter-spacing:1.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .page-title{font-size:21px;letter-spacing:-.5px;margin:1px 0 0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.icon-btn{border:1px solid var(--line);background:var(--white);width:38px;height:38px;border-radius:14px;color:var(--muted);display:grid;place-items:center;position:relative;box-shadow:var(--shadow);transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+.icon-btn{border:1px solid var(--line);background:var(--white);backdrop-filter:blur(12px);width:38px;height:38px;border-radius:14px;color:var(--muted);display:grid;place-items:center;position:relative;box-shadow:var(--shadow);transition:.18s}
 .icon-btn:hover,.notif-btn:hover{background:#f3efff;border-color:#c4b5fd;color:var(--green2)}
 .notif-dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #fff}
 .notif-card-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px;margin-bottom:10px}
@@ -97,17 +96,17 @@ button{cursor:pointer}
 .notif-pill-new{background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px}
 .notif-card-meta{font-size:11.5px;color:var(--muted);line-height:1.45}
 .notif-card-date{font-size:11px;color:#8f89ab;margin-top:4px}
-.user-chip{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--line);border-radius:16px;padding:4px 12px 4px 5px;box-shadow:var(--shadow)}
+.user-chip{display:flex;align-items:center;gap:8px;background:var(--white);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:4px 12px 4px 5px;box-shadow:var(--shadow)}
 .avatar{width:30px;height:30px;border-radius:11px;background:#ede9fe;color:#5b21b6;display:grid;place-items:center;font-weight:800;font-size:11px}
 .user-chip b{font-size:11px;display:block;line-height:1.2;color:var(--ink)}
 .user-chip small{font-size:9px;color:var(--muted)}
-.demo-strip{background:#fff8eb;border:1px solid #fde68a;color:#92400e;padding:10px 13px;border-radius:16px;font-size:11px;margin-bottom:14px;display:none;align-items:flex-start;gap:8px;line-height:1.45;transition:opacity .25s ease}
+.demo-strip{background:#fff8eb;border:1px solid #fde68a;color:#92400e;padding:10px 13px;border-radius:16px;font-size:11px;margin-bottom:14px;display:none;align-items:flex-start;gap:8px;line-height:1.45;transition:opacity .35s ease}
 
 /* Banner & kartu ala video */
 .welcome{
   background:linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%);
   color:#fff;border-radius:24px;padding:22px 24px;
-  box-shadow:0 14px 28px -14px rgba(109,40,217,.32);border:1px solid rgba(255,255,255,.22)
+  box-shadow:0 18px 36px -14px rgba(109,40,217,.36);border:1px solid rgba(255,255,255,.22)
 }
 .welcome .eyebrow{font-size:9.5px;letter-spacing:1.1px;color:#ede9fe;font-weight:800;text-transform:uppercase}
 .welcome h2{font-size:23px;margin:6px 0 6px;letter-spacing:-.5px;line-height:1.2}
@@ -115,17 +114,19 @@ button{cursor:pointer}
 
 .stats-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
 .stat{
-  background:var(--white);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow);
-  transition:border-color .12s ease
+  background:var(--white);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow);
+  transition:transform .18s ease,border-color .18s ease
 }
-.stat:hover{border-color:#c4b5fd}
+.stat:hover{transform:translateY(-2px);border-color:#c4b5fd}
 .stat-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:600}
 .stat-icon{width:34px;height:34px;border-radius:12px;background:#ede9fe;color:var(--green2);display:grid;place-items:center;font-size:15px;flex-shrink:0}
 .stat-value{font-size:23px;font-weight:800;letter-spacing:-.5px;margin:8px 0 4px;color:var(--ink)}
 .stat-foot{font-size:10.5px;color:var(--muted)}
 
 .panel{
-  background:var(--white);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px
+  background:var(--white);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px
 }
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .panel-head h3{font-size:15px;margin:0;font-weight:800;color:var(--ink)}
@@ -149,9 +150,9 @@ button{cursor:pointer}
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 16px;flex-wrap:wrap}
 .section-head h2{font-size:19px;margin:0;letter-spacing:-.4px;color:var(--ink)}
 .section-head p{font-size:10.5px;color:var(--muted);margin:3px 0 0}
-.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:14px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background-color .12s ease,border-color .12s ease}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:14px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.18s}
 .btn:hover{background:#f5f3ff;border-color:#c4b5fd}
-.btn.primary{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:#6d28d9;color:#fff}
+.btn.primary{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:#6d28d9;color:#fff;box-shadow:0 10px 20px -8px rgba(109,40,217,.45)}
 .btn.primary:hover{filter:brightness(1.05)}
 .btn.danger{color:var(--red);border-color:#fecaca;background:#fef2f2}
 
@@ -171,14 +172,14 @@ td b{font-size:10.5px}
 
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .field label{display:block;font-size:10.5px;font-weight:700;margin:0 0 5px;color:var(--ink)}
-.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:12px;outline:none;background:#f7f5fd;color:var(--ink)}
-.field input:focus,.field select:focus,.field textarea:focus{background:#fff;border-color:#7c3aed}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:12px;outline:none;background:#f7f5fd;color:var(--ink);transition:.15s}
+.field input:focus,.field select:focus,.field textarea:focus{background:#fff;border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.14)}
 .field textarea{min-height:75px;resize:vertical}
 .field.full{grid-column:1/-1}
 
-.modal-backdrop{position:fixed;inset:0;background:rgba(27,20,56,.45);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal-backdrop{position:fixed;inset:0;background:rgba(27,20,56,.45);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-backdrop.show{display:flex}
-.modal{background:#fff;border:1px solid var(--line);border-radius:22px;width:min(100%,520px);max-height:90vh;overflow-y:auto;padding:20px;box-shadow:0 20px 50px rgba(46,16,101,.22)}
+.modal{background:#fff;border:1px solid var(--line);border-radius:22px;width:min(100%,520px);max-height:90vh;overflow-y:auto;padding:20px;box-shadow:0 25px 70px rgba(46,16,101,.24)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .modal-head h3{margin:0;font-size:15.5px;color:var(--ink)}
 .close{border:0;background:#f3f0fc;border-radius:11px;width:30px;height:30px;font-size:18px;color:var(--muted)}
@@ -188,7 +189,7 @@ td b{font-size:10.5px}
 .toast.show{display:block}
 
 .subcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
-.mini-card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0;box-shadow:var(--shadow)}
+.mini-card{background:var(--white);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0;box-shadow:var(--shadow)}
 .mini-card small{color:var(--muted);font-size:9.5px;font-weight:700}
 .mini-card b{display:block;font-size:17px;margin-top:5px;word-break:break-word;color:var(--ink)}
 .notice-box{padding:12px;border:1px solid var(--line);background:#faf8ff;border-radius:14px;color:var(--muted);font-size:10.5px;margin-bottom:12px;line-height:1.5}
@@ -199,8 +200,8 @@ td b{font-size:10.5px}
 }
 .login-screen.show{display:flex}
 .login-card{
-  width:100%;max-width:920px;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);
-  border:1px solid var(--line);border-radius:26px;box-shadow:0 20px 50px -15px rgba(76,29,149,.16);
+  width:100%;max-width:920px;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:26px;box-shadow:0 24px 60px -15px rgba(76,29,149,.18);
   display:grid;grid-template-columns:1.05fr 1fr;overflow:hidden
 }
 .login-hero{
@@ -209,27 +210,27 @@ td b{font-size:10.5px}
 }
 .login-hero h2{font-size:24px;line-height:1.25;margin:18px 0 10px;letter-spacing:-.4px}
 .login-hero p{color:#ede9fe;font-size:11.5px;line-height:1.6;margin:0}
-.login-form-pane{padding:34px 30px;display:flex;flex-direction:column;justify-content:center;background:rgba(255,255,255,.88)}
+.login-form-pane{padding:34px 30px;display:flex;flex-direction:column;justify-content:center;background:rgba(255,255,255,.82)}
 .login-form-pane h3{margin:0 0 4px;font-size:21px;color:var(--ink);letter-spacing:-.3px}
 .login-form-pane .sub-login{color:var(--muted);font-size:11.5px;margin:0 0 18px}
 .login-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:9px 11px;border-radius:12px;font-size:10.5px;margin-bottom:13px;display:none}
 
 #printSheet{display:none}
-.rep-shell{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+.rep-shell{background:var(--white);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
 .rep-shell-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .rep-shell-head h3{margin:0;font-size:15px;font-weight:800;color:var(--ink)}
 .rep-shell-head p{margin:3px 0 0;font-size:11px;color:var(--muted)}
 .rep-cards-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.rep-item-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;transition:border-color .12s ease,background-color .12s ease;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.rep-item-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;transition:.16s ease;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
 .rep-item-card:hover{border-color:#c4b5fd;background:#faf8ff}
-.rep-item-card.active{border-color:#7c3aed;background:#faf8ff}
+.rep-item-card.active{border-color:#7c3aed;box-shadow:0 8px 20px -6px rgba(124,58,237,.22);background:#faf8ff}
 .rep-item-title{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rep-item-count{font-size:19px;font-weight:800;color:var(--ink);margin-bottom:12px;line-height:1.2}
 .rep-item-btns{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;align-items:stretch}
 .rep-btn-csv{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:7px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .rep-btn-pdf{border:1px solid #6d28d9;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border-radius:10px;padding:7px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2;text-align:center}
 
-.preview-panel{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.preview-panel{background:var(--white);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
 .preview-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .preview-toolbar h3{margin:0;font-size:14.5px;font-weight:800;color:var(--ink)}
 .preview-toolbar p{margin:2px 0 0;font-size:11px;color:var(--muted)}
@@ -367,7 +368,7 @@ td b{font-size:10.5px}
 <div class="app" id="appShell" style="display:none">
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
   <aside class="sidebar" id="appSidebar">
-    <div class="brand" onclick="toggleSidebarByLogo(event)" title="Klik untuk menampilkan/menyembunyikan nama menu">
+    <div class="brand">
       <div class="brand-mark" id="sideLogo"></div>
       <div><strong>KOPERASI BUMI IMPACT</strong><small></small></div>
     </div>
@@ -480,6 +481,81 @@ const ROLE_META = [
   { role: 'Anggota', desc: 'Layanan mandiri anggota', defaultCount: 2 }
 ];
 
+const DEFAULT_DASHBOARD_CONFIGS = {
+  'Super Admin': {
+    showWelcome: true,
+    eyebrow: 'SUPER ADMINISTRATOR - KENDALI PENUH SISTEM',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Kelola struktur akun 5 jabatan pengurus & anggota, konfigurasi sistem, serta pengawasan operasional.',
+    bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)',
+    statUsers: true,
+    statMembers: true,
+    statSavings: true,
+    statCash: true,
+    showChart: true,
+    showRoles: true,
+    showQuickMenu: false
+  },
+  'Ketua': {
+    showWelcome: true,
+    eyebrow: 'KETUA PENGURUS - OTORITAS & PENGAWASAN',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Pantau kesehatan keuangan koperasi, tinjau pengajuan pinjaman, dan sahkan laporan strategis.',
+    bannerColor: 'linear-gradient(125deg,#4f46e5 0%,#4338ca 58%,#312e81 100%)',
+    statUsers: false,
+    statMembers: true,
+    statSavings: true,
+    statCash: true,
+    showChart: true,
+    showRoles: true,
+    showQuickMenu: true
+  },
+  'Bendahara': {
+    showWelcome: true,
+    eyebrow: 'BENDAHARA - KEUANGAN, KAS & SHU',
+    title: 'Halo, {name}',
+    subtitle: 'Kelola arus kas masuk/keluar, verifikasi simpanan, angsuran pinjaman, Neraca, dan PHU.',
+    bannerColor: 'linear-gradient(125deg,#059669 0%,#047857 58%,#065f46 100%)',
+    statUsers: false,
+    statMembers: true,
+    statSavings: true,
+    statCash: true,
+    showChart: true,
+    showRoles: false,
+    showQuickMenu: true
+  },
+  'Sekretaris': {
+    showWelcome: true,
+    eyebrow: 'SEKRETARIS - ADMINISTRASI & KEANGGOTAAN',
+    title: 'Halo, {name}',
+    subtitle: 'Kelola buku induk anggota, kelengkapan dokumen koperasi, serta pencetakan laporan resmi.',
+    bannerColor: 'linear-gradient(125deg,#0284c7 0%,#0369a1 58%,#075985 100%)',
+    statUsers: true,
+    statMembers: true,
+    statSavings: true,
+    statCash: false,
+    showChart: false,
+    showRoles: true,
+    showQuickMenu: true
+  },
+  'Anggota': {
+    showWelcome: true,
+    eyebrow: 'PORTAL LAYANAN MANDIRI ANGGOTA',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Pantau ringkasan simpanan, status pengajuan pinjaman, dan riwayat pembayaran angsuran Anda.',
+    bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#4c1d95 100%)',
+    statUsers: false,
+    statMembers: false,
+    statSavings: true,
+    statCash: true,
+    showChart: false,
+    showRoles: false,
+    showQuickMenu: true
+  }
+};
+
+let selectedDashRoleTab = 'Anggota';
+
 const seed = {
   members: [],
   savings: [],
@@ -490,6 +566,7 @@ const seed = {
   shu: [],
   users: [],
   settings: { name:'KOPERASI BUMI IMPACT', address:'Jakarta, Indonesia', phone:'021-000000', email:'admin@koperasi.id', fiscal:'2025', prefix:'KBI' },
+  dashboardConfigs: structuredClone(DEFAULT_DASHBOARD_CONFIGS),
   localUsers: [
     { id:'local-admin', email:'admin', password:'admin123', full_name:'Super Admin', role:'Super Admin', member_no:'ADM-001' }
   ],
@@ -504,17 +581,8 @@ try {
 }
 
 let page = 'dashboard', previewDocKey = 'members';
-const docHtmlCache = { key: '', html: '' };
-const financialHtmlCache = { neracaKey: '', neracaHtml: '', phuKey: '', phuHtml: '' };
-
-function invalidateViewCaches() {
-  docHtmlCache.key = '';
-  financialHtmlCache.neracaKey = '';
-  financialHtmlCache.phuKey = '';
-}
 
 function saveLocal() {
-  invalidateViewCaches();
   try { localStorage.setItem('kbi_state_v2', JSON.stringify(db)); } catch (e) {}
 }
 function toast(msg) {
@@ -542,7 +610,7 @@ async function syncAllToGoogleSheets(silent = false) {
   if (!silent) toast('Menyinkronkan data ke Google Sheets...');
 
   try {
-    if (sb && authSession?.user && !silent) {
+    if (sb && authSession?.user) {
       await loadProfileAndData(true);
     }
 
@@ -585,13 +653,9 @@ async function syncAllToGoogleSheets(silent = false) {
   }
 }
 
-let autoSyncTimer = null;
 function triggerAutoSheetSync() {
   if (sheetsConfig.url && sheetsConfig.autoSync) {
-    clearTimeout(autoSyncTimer);
-    autoSyncTimer = setTimeout(() => {
-      syncAllToGoogleSheets(true);
-    }, 800);
+    syncAllToGoogleSheets(true);
   }
 }
 
@@ -601,35 +665,15 @@ function toggleSidebar(force) {
   if (!s || !b) return;
   const next = typeof force === 'boolean' ? force : !s.classList.contains('open');
   if (next) s.classList.remove('force-close');
-  else s.classList.remove('pinned-open');
   s.classList.toggle('open', next);
   b.classList.toggle('show', next);
-}
-
-function toggleSidebarByLogo(e) {
-  if (e) e.stopPropagation();
-  const s = document.getElementById('appSidebar');
-  const b = document.getElementById('sidebarBackdrop');
-  if (!s) return;
-
-  if (window.innerWidth <= 820) {
-    const nextMobile = !s.classList.contains('open');
-    s.classList.remove('force-close');
-    s.classList.toggle('open', nextMobile);
-    if (b) b.classList.toggle('show', nextMobile);
-    return;
-  }
-
-  const nextPinned = !s.classList.contains('pinned-open');
-  s.classList.remove('force-close');
-  s.classList.toggle('pinned-open', nextPinned);
 }
 
 function closeSidebarAfterClick() {
   toggleSidebar(false);
   const s = document.getElementById('appSidebar');
   if (!s) return;
-  s.classList.remove('open', 'expanded', 'pinned-open');
+  s.classList.remove('open', 'expanded');
   s.classList.add('force-close');
   s.addEventListener('mouseleave', () => {
     s.classList.remove('force-close');
@@ -676,6 +720,14 @@ function getAllowedPages() {
   return ROLE_ACCESS[u?.role || 'Anggota'] || ROLE_ACCESS['Anggota'];
 }
 
+function getRoleDashboardConfig(role) {
+  const r = String(role || 'Anggota').trim();
+  const base = DEFAULT_DASHBOARD_CONFIGS[r] || DEFAULT_DASHBOARD_CONFIGS['Anggota'];
+  const savedAll = (db && db.dashboardConfigs && typeof db.dashboardConfigs === 'object') ? db.dashboardConfigs : {};
+  const custom = (savedAll[r] && typeof savedAll[r] === 'object') ? savedAll[r] : {};
+  return { ...base, ...custom };
+}
+
 function go(p) {
   if (!getAllowedPages().includes(p)) {
     toast('Akses halaman dibatasi untuk role Anda');
@@ -686,14 +738,15 @@ function go(p) {
     sheetsConfigVisible = false;
   }
   page = p;
-  document.querySelectorAll('.nav[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === p));
   closeSidebarAfterClick();
+  document.querySelectorAll('.nav').forEach(n => n.classList.toggle('active', n.dataset.page === p));
   render();
   window.scrollTo(0, 0);
 }
 
 document.querySelectorAll('.nav[data-page]').forEach(n => {
   n.addEventListener('click', () => {
+    closeSidebarAfterClick();
     go(n.dataset.page);
   });
 });
@@ -940,7 +993,7 @@ function hideConnectionBanner() {
   banner.style.opacity = '0';
   connBannerFadeTimer = setTimeout(() => {
     banner.style.display = 'none';
-  }, 250);
+  }, 350);
 }
 
 function showTemporaryConnectionBanner(isSupabase) {
@@ -1159,6 +1212,9 @@ async function loadProfileAndData(silent = true) {
   });
   if (!stRes.error && stRes.data) {
     db.settings = { ...db.settings, ...stRes.data };
+    if (stRes.data.dashboard_configs && typeof stRes.data.dashboard_configs === 'object') {
+      db.dashboardConfigs = { ...structuredClone(DEFAULT_DASHBOARD_CONFIGS), ...stRes.data.dashboard_configs };
+    }
   }
   if (!shuRes.error && shuRes.data) {
     db.shu = shuRes.data.map(r => {
@@ -1428,6 +1484,7 @@ function notifications() {
 
 function dashboard() {
   const u = getActiveUser();
+  const cfg = getRoleDashboardConfig(u.role);
   title('Dashboard · ' + u.role);
   const roleRows = getRoleCounts();
   const totalUsers = roleRows.reduce((acc, r) => acc + Number(r.count || 0), 0);
@@ -1451,41 +1508,109 @@ function dashboard() {
   const displayCash = sb ? saldoKas : (saldoKas || 350000);
   const displayLoan = sb ? activeLoanSum : (activeLoanSum || 3600000);
 
-  return `
-    ${shouldHideCoopIdentityInDashboard() ? '' : `<section class="welcome">
-      <div class="eyebrow">SUPER ADMINISTRATOR - KENDALI PENUH SISTEM</div>
-      <h2>Selamat datang, ${u.full_name}</h2>
-      <p>Kelola struktur akun 5 jabatan pengurus &amp; anggota, konfigurasi sistem, serta pengawasan operasional.</p>
-    </section>`}
+  const resolvedTitle = String(cfg.title || 'Selamat datang, {name}').replace(/\{name\}/g, u.full_name || u.role);
+  const resolvedSub = String(cfg.subtitle || '').replace(/\{name\}/g, u.full_name || u.role);
 
-    <div class="stats-col">
+  const statCards = [];
+  if (cfg.statUsers) {
+    statCards.push(`
       <div class="stat">
         <div class="stat-top"><span>Total Akun Pengguna</span><span class="stat-icon">⚙</span></div>
         <div class="stat-value">${displayTotalUsers} akun</div>
         <div class="stat-foot">Super Admin, Pengurus &amp; Anggota</div>
       </div>
+    `);
+  }
+  if (cfg.statMembers) {
+    statCards.push(`
       <div class="stat">
         <div class="stat-top"><span>Anggota Aktif</span><span class="stat-icon">♙</span></div>
         <div class="stat-value">${displayActiveMemText}</div>
         <div class="stat-foot">Terdaftar pada buku induk</div>
       </div>
+    `);
+  }
+  if (cfg.statSavings) {
+    statCards.push(`
       <div class="stat">
         <div class="stat-top"><span>Total Simpanan</span><span class="stat-icon">▤</span></div>
         <div class="stat-value">${money(displaySaving)}</div>
         <div class="stat-foot">Setoran terverifikasi</div>
       </div>
+    `);
+  }
+  if (cfg.statCash) {
+    statCards.push(`
       <div class="stat">
-        <div class="stat-top"><span>Estimasi Saldo Kas</span><span class="stat-icon">◫</span></div>
-        <div class="stat-value">${money(displayCash)}</div>
+        <div class="stat-top"><span>${u.role === 'Anggota' ? 'Plafon Pinjaman Aktif' : 'Estimasi Saldo Kas'}</span><span class="stat-icon">◫</span></div>
+        <div class="stat-value">${u.role === 'Anggota' ? money(displayLoan) : money(displayCash)}</div>
         <div class="stat-foot">Pinjaman: ${money(displayLoan)} · SHU: ${money(totalShuAllocated)}</div>
       </div>
-    </div>
+    `);
+  }
 
-    <section class="panel">
+  const shortcutDefs = [
+    { page: 'members', label: 'Manajemen Anggota', desc: 'Buku induk & status anggota', ico: '♙' },
+    { page: 'savings', label: 'Simpanan', desc: 'Setoran & penarikan simpanan', ico: '▤' },
+    { page: 'loans', label: 'Pinjaman', desc: 'Pengajuan & status pinjaman', ico: '⇄' },
+    { page: 'installments', label: 'Pembayaran Angsuran', desc: 'Catatan cicilan & masuk kas', ico: '▣' },
+    { page: 'cash', label: 'Kas & Akuntansi', desc: 'Arus kas masuk & keluar', ico: '◫' },
+    { page: 'shu', label: 'Manajemen SHU', desc: 'Simulasi & pembagian SHU', ico: '◈' },
+    { page: 'neraca', label: 'Neraca Keuangan', desc: 'Laporan posisi aset & ekuitas', ico: '⚖' },
+    { page: 'phu', label: 'Laporan PHU', desc: 'Perhitungan hasil usaha', ico: '◧' },
+    { page: 'reports', label: 'Laporan & Ekspor', desc: 'Cetak PDF & ekspor XLS', ico: '▥' },
+    { page: 'approvals', label: 'Approval Center', desc: 'Persetujuan pengajuan Ketua', ico: '✓' }
+  ];
+  const allowedList = getAllowedPages();
+  const visibleShortcuts = shortcutDefs.filter(sc => allowedList.includes(sc.page));
+
+  const gridColsStyle = statCards.length === 1
+    ? 'grid-template-columns:1fr'
+    : (statCards.length === 2 ? 'grid-template-columns:repeat(2,minmax(0,1fr))' : '');
+
+  return `
+    ${cfg.showWelcome ? `<section class="welcome" style="background:${cfg.bannerColor || 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)'}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+        <div>
+          <div class="eyebrow">${cfg.eyebrow || ('DASHBOARD ' + u.role.toUpperCase())}</div>
+          <h2>${resolvedTitle}</h2>
+          <p>${resolvedSub}</p>
+        </div>
+        ${isSuperAdmin() ? `<button type="button" class="btn" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff" onclick="selectedDashRoleTab='Anggota';go('settings')">⚙ Atur Tampilan Role</button>` : ''}
+      </div>
+    </section>` : ''}
+
+    ${statCards.length ? `<div class="stats-col" style="${gridColsStyle}">${statCards.join('')}</div>` : ''}
+
+    ${cfg.showQuickMenu && visibleShortcuts.length ? `
+    <section class="panel" style="margin-top:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Pintasan Menu ${u.role}</h3>
+          <p>Akses cepat fitur sesuai hak akses jabatan Anda</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px">
+        ${visibleShortcuts.map(sc => `
+          <button type="button" class="role-item" style="text-align:left;width:100%;cursor:pointer;transition:.16s" onclick="go('${sc.page}')">
+            <div class="role-left">
+              <div class="role-ico">${sc.ico}</div>
+              <div>
+                <b>${sc.label}</b>
+                <small>${sc.desc}</small>
+              </div>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    </section>` : ''}
+
+    ${cfg.showChart ? `
+    <section class="panel" style="margin-top:14px">
       <div class="panel-head">
         <div>
           <h3>Arus kas koperasi</h3>
-          <p>Visualisasi ilustratif dari catatan kas demo</p>
+          <p>Visualisasi pemasukan dan pengeluaran kas koperasi</p>
         </div>
         <select class="period-select" onchange="chartRangeMonths=Number(this.value);drawChart()">
           <option value="6" ${chartRangeMonths===6?'selected':''}>6 bulan</option>
@@ -1497,9 +1622,10 @@ function dashboard() {
         <span><i class="dot-in"></i>Pemasukan</span>
         <span><i class="dot-out"></i>Pengeluaran</span>
       </div>
-    </section>
+    </section>` : ''}
 
-    <section class="panel">
+    ${cfg.showRoles ? `
+    <section class="panel" style="margin-top:14px">
       <div class="panel-head">
         <div>
           <h3>Distribusi Hak Akses Akun</h3>
@@ -1521,7 +1647,7 @@ function dashboard() {
           </div>
         `).join('')}
       </div>
-    </section>
+    </section>` : ''}
   `;
 }
 
@@ -2476,21 +2602,16 @@ function getSignatureNames() {
 function buildDocHTML(key) {
   const schema = REPORT_SCHEMAS[key] || REPORT_SCHEMAS.members;
   const raw = db[key] || [];
-  const s = db.settings || {};
-  const signNames = getSignatureNames();
-  const cacheSig = `${key}|${raw.length}|${raw[0]?.id || ''}|${s.name || ''}|${s.fiscal || ''}|${signNames.ketuaName}|${signNames.bendaharaName}`;
-  if (docHtmlCache.key === cacheSig && docHtmlCache.html) {
-    return docHtmlCache.html;
-  }
-
   const formattedRows = getFormattedReportRows(key);
+  const s = db.settings || {};
   const summaries = schema.summarize ? schema.summarize(raw) : [];
   const printDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const cols = formattedRows.length ? Object.keys(formattedRows[0]) : [];
   const footerInfo = (formattedRows.length && schema.totalFooter) ? schema.totalFooter(raw) : null;
   const cityLabel = (s.address || 'Jakarta, Indonesia').split(',')[0].trim() || 'Jakarta';
+  const signNames = getSignatureNames();
 
-  const html = `
+  return `
     <div class="doc-preview">
       <div class="doc-kop">
         <div class="doc-kop-brand">
@@ -2577,9 +2698,6 @@ function buildDocHTML(key) {
       </div>
     </div>
   `;
-  docHtmlCache.key = cacheSig;
-  docHtmlCache.html = html;
-  return html;
 }
 
 function printReport(key) {
@@ -2800,6 +2918,145 @@ async function submitCreateUser(e) {
   return false;
 }
 
+
+function buildRoleDashboardEditorCard() {
+  const roles = ['Super Admin', 'Ketua', 'Bendahara', 'Sekretaris', 'Anggota'];
+  if (!roles.includes(selectedDashRoleTab)) selectedDashRoleTab = 'Anggota';
+  const cfg = getRoleDashboardConfig(selectedDashRoleTab);
+
+  const bannerPresets = [
+    { label: 'Ungu Royal (Default)', val: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)' },
+    { label: 'Indigo Ketua', val: 'linear-gradient(125deg,#4f46e5 0%,#4338ca 58%,#312e81 100%)' },
+    { label: 'Hijau Emerald Bendahara', val: 'linear-gradient(125deg,#059669 0%,#047857 58%,#065f46 100%)' },
+    { label: 'Biru Laut Sekretaris', val: 'linear-gradient(125deg,#0284c7 0%,#0369a1 58%,#075985 100%)' },
+    { label: 'Gelap Elegan', val: 'linear-gradient(125deg,#1e293b 0%,#0f172a 58%,#312e81 100%)' }
+  ];
+
+  const widgetOptions = [
+    { key: 'showWelcome', label: 'Banner Sambutan Utama (Header atas dashboard)' },
+    { key: 'statUsers', label: 'Kartu Statistik: Total Akun Pengguna' },
+    { key: 'statMembers', label: 'Kartu Statistik: Anggota Aktif' },
+    { key: 'statSavings', label: 'Kartu Statistik: Total Simpanan' },
+    { key: 'statCash', label: 'Kartu Statistik: Saldo Kas / Pinjaman Aktif' },
+    { key: 'showQuickMenu', label: 'Panel Pintasan Menu Cepat sesuai Role' },
+    { key: 'showChart', label: 'Grafik Arus Kas Koperasi (Pemasukan & Pengeluaran)' },
+    { key: 'showRoles', label: 'Panel Distribusi Hak Akses Akun (5 Jabatan)' }
+  ];
+
+  return `
+    <div class="panel" style="margin-bottom:14px;border-color:#c4b5fd">
+      <div class="panel-head">
+        <div>
+          <h3>Pengaturan Tampilan Dashboard per Role</h3>
+          <p>Atur banner sapaan, warna tema banner, dan komponen kartu/grafik yang tampil saat masing-masing role login.</p>
+        </div>
+        <button type="button" class="btn" onclick="resetRoleDashboardConfig('${selectedDashRoleTab}')">↺ Reset Default ${selectedDashRoleTab}</button>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)">
+        ${roles.map(r => `
+          <button type="button"
+            class="btn ${selectedDashRoleTab === r ? 'primary' : ''}"
+            style="padding:7px 12px;font-size:11px"
+            onclick="selectDashboardRoleTab('${r}')">
+            ${r}
+          </button>
+        `).join('')}
+      </div>
+
+      <form action="javascript:void(0)" onsubmit="return saveRoleDashboardConfig(event)">
+        <input type="hidden" name="target_role" value="${selectedDashRoleTab}">
+        <div class="form-grid">
+          ${field('Teks Label Atas Banner (Eyebrow)', 'eyebrow', cfg.eyebrow || '', 'text', false)}
+          <div class="field">
+            <label>Tema Warna Banner Dashboard</label>
+            <select name="bannerColor">
+              ${bannerPresets.map(p => `<option value="${p.val}" ${cfg.bannerColor === p.val ? 'selected' : ''}>${p.label}</option>`).join('')}
+            </select>
+          </div>
+          ${field('Judul Sapaan Banner (gunakan {name} untuk nama user)', 'title', cfg.title || '', 'text', true, null, true)}
+          ${field('Deskripsi / Subjudul Banner', 'subtitle', cfg.subtitle || '', 'text', false, null, true)}
+          <div class="field full">
+            <label style="margin-bottom:8px">Komponen / Widget yang Ditampilkan di Dashboard <b>${selectedDashRoleTab}</b>:</label>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;background:#faf8ff;border:1px solid var(--line);border-radius:14px;padding:12px">
+              ${widgetOptions.map(w => `
+                <label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:600;font-size:11.5px;cursor:pointer">
+                  <input type="checkbox" name="${w.key}" ${cfg[w.key] ? 'checked' : ''} style="width:auto">
+                  <span>${w.label}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn primary">Simpan Tampilan Dashboard ${selectedDashRoleTab}</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+function selectDashboardRoleTab(roleName) {
+  selectedDashRoleTab = roleName;
+  render();
+}
+
+async function persistDashboardConfigsToDb() {
+  saveLocal();
+  if (sb && authSession?.user) {
+    try {
+      const { error } = await sb
+        .from('cooperative_settings')
+        .upsert([{ id: 1, ...db.settings, dashboard_configs: db.dashboardConfigs }]);
+      if (error && !/dashboard_configs/.test(error.message)) {
+        toast('Tersimpan lokal (catatan DB: ' + error.message + ')');
+      }
+    } catch (_) {}
+  }
+}
+
+async function saveRoleDashboardConfig(e) {
+  e.preventDefault();
+  if (!isSuperAdmin()) {
+    toast('Hanya Super Admin yang dapat mengatur tampilan dashboard role');
+    return false;
+  }
+  const form = e.target;
+  const targetRole = String(form.target_role?.value || 'Anggota').trim();
+  const nextCfg = {
+    showWelcome: !!form.showWelcome?.checked,
+    eyebrow: String(form.eyebrow?.value || '').trim(),
+    title: String(form.title?.value || '').trim() || 'Selamat datang, {name}',
+    subtitle: String(form.subtitle?.value || '').trim(),
+    bannerColor: String(form.bannerColor?.value || DEFAULT_DASHBOARD_CONFIGS[targetRole].bannerColor),
+    statUsers: !!form.statUsers?.checked,
+    statMembers: !!form.statMembers?.checked,
+    statSavings: !!form.statSavings?.checked,
+    statCash: !!form.statCash?.checked,
+    showQuickMenu: !!form.showQuickMenu?.checked,
+    showChart: !!form.showChart?.checked,
+    showRoles: !!form.showRoles?.checked
+  };
+
+  db.dashboardConfigs = db.dashboardConfigs || structuredClone(DEFAULT_DASHBOARD_CONFIGS);
+  db.dashboardConfigs[targetRole] = nextCfg;
+
+  await persistDashboardConfigsToDb();
+  await writeAudit('UPDATE_ROLE_DASHBOARD_UI', targetRole);
+  render();
+  toast('Tampilan dashboard untuk role ' + targetRole + ' berhasil disimpan');
+  return false;
+}
+
+async function resetRoleDashboardConfig(targetRole) {
+  if (!isSuperAdmin()) return;
+  db.dashboardConfigs = db.dashboardConfigs || structuredClone(DEFAULT_DASHBOARD_CONFIGS);
+  db.dashboardConfigs[targetRole] = structuredClone(DEFAULT_DASHBOARD_CONFIGS[targetRole] || DEFAULT_DASHBOARD_CONFIGS['Anggota']);
+  await persistDashboardConfigsToDb();
+  render();
+  toast('Tampilan dashboard ' + targetRole + ' dikembalikan ke default');
+}
+
 function settings() {
   title('Pengaturan');
   const u = getActiveUser();
@@ -2933,7 +3190,10 @@ function settings() {
     </div>
   ` : '';
 
+  const roleDashEditorCard = superAdmin ? buildRoleDashboardEditorCard() : '';
+
   return `<div class="section-head"><div><h2>Pengaturan</h2><p>Identitas koperasi${superAdmin ? ' & konfigurasi sistem' : ''}</p></div></div>
+  ${roleDashEditorCard}
   ${createUserCard}
   ${supabaseCard}
   ${googleSheetsCard}
@@ -3065,7 +3325,7 @@ function subscribeRealtimeCash() {
           } else if (page === 'dashboard') {
             document.getElementById('view').innerHTML = dashboard();
             updateNotificationBadge();
-            requestAnimationFrame(drawChart);
+            setTimeout(drawChart, 20);
           }
         }
       )
@@ -3344,16 +3604,11 @@ function buildNeracaDocHTML(asOfDate = neracaAsOfDate) {
   const n = computeNeracaSnapshot(asOfDate);
   const s = db.settings || {};
   const signNames = getSignatureNames();
-  const cacheSig = `${n.cutoff}|${n.totalAset}|${n.totalLiabilitas}|${n.totalEkuitas}|${s.name || ''}|${s.fiscal || ''}|${signNames.ketuaName}|${signNames.bendaharaName}`;
-  if (financialHtmlCache.neracaKey === cacheSig && financialHtmlCache.neracaHtml) {
-    return financialHtmlCache.neracaHtml;
-  }
-
   const cityLabel = (s.address || 'Jakarta, Indonesia').split(',')[0].trim() || 'Jakarta';
   const printDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const formattedCutoff = new Date(n.cutoff + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  const html = `
+  return `
     <div class="doc-preview">
       <div class="doc-kop">
         <div class="doc-kop-brand">
@@ -3435,24 +3690,16 @@ function buildNeracaDocHTML(asOfDate = neracaAsOfDate) {
       </div>
     </div>
   `;
-  financialHtmlCache.neracaKey = cacheSig;
-  financialHtmlCache.neracaHtml = html;
-  return html;
 }
 
 function buildPHUDocHTML(startDate = phuStartDate, endDate = phuEndDate) {
   const p = computePHUSnapshot(startDate, endDate);
   const s = db.settings || {};
   const signNames = getSignatureNames();
-  const cacheSig = `${p.fromDt}|${p.toDt}|${p.totalPendapatan}|${p.totalBeban}|${p.shuBersih}|${s.name || ''}|${s.fiscal || ''}|${signNames.ketuaName}|${signNames.bendaharaName}`;
-  if (financialHtmlCache.phuKey === cacheSig && financialHtmlCache.phuHtml) {
-    return financialHtmlCache.phuHtml;
-  }
-
   const cityLabel = (s.address || 'Jakarta, Indonesia').split(',')[0].trim() || 'Jakarta';
   const printDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  const html = `
+  return `
     <div class="doc-preview">
       <div class="doc-kop">
         <div class="doc-kop-brand">
@@ -3531,9 +3778,6 @@ function buildPHUDocHTML(startDate = phuStartDate, endDate = phuEndDate) {
       </div>
     </div>
   `;
-  financialHtmlCache.phuKey = cacheSig;
-  financialHtmlCache.phuHtml = html;
-  return html;
 }
 
 function neraca() {
@@ -3713,7 +3957,7 @@ function render() {
   document.getElementById('view').innerHTML = (views[page] || dashboard)();
   updateNotificationBadge();
   applySupabaseCardVisibility(u.role);
-  if (page === 'dashboard') requestAnimationFrame(drawChart);
+  if (page === 'dashboard') setTimeout(drawChart, 30);
 }
 
 async function setupAuthListenerAndSession() {
@@ -4067,7 +4311,8 @@ async function exportAllBackupJSON() {
       approvals: db.approvals || [],
       shu: db.shu || [],
       users: db.users || [],
-      localUsers: db.localUsers || []
+      localUsers: db.localUsers || [],
+      dashboardConfigs: db.dashboardConfigs || structuredClone(DEFAULT_DASHBOARD_CONFIGS)
     }
   };
 
@@ -4127,6 +4372,9 @@ function handleRestoreBackupFile(e) {
       if (Array.isArray(incoming.shu)) db.shu = incoming.shu;
       if (Array.isArray(incoming.users) && incoming.users.length) db.users = incoming.users;
       if (Array.isArray(incoming.localUsers) && incoming.localUsers.length) db.localUsers = incoming.localUsers;
+      if (incoming.dashboardConfigs && typeof incoming.dashboardConfigs === 'object') {
+        db.dashboardConfigs = { ...structuredClone(DEFAULT_DASHBOARD_CONFIGS), ...incoming.dashboardConfigs };
+      }
 
       if (sb && authSession?.user) {
         if (db.settings) {
