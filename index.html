@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -288,6 +289,11 @@ td b{font-size:10.5px}
   .sidebar .nav > span:last-child{display:inline}
   .sidebar .sidebar-foot{text-align:left;padding:12px 8px 2px}
   .main{margin-left:0;padding:14px 14px 40px}
+  .topbar{flex-wrap:wrap;gap:8px}
+  .top-left{flex:1 1 auto;min-width:140px}
+  .top-actions{margin-left:auto;gap:6px}
+  .user-chip{padding:4px 8px 4px 5px}
+  .user-chip b{max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .menu-btn{display:flex}
   .subcards,.form-grid,.doc-summary-strip{grid-template-columns:1fr}
   .stats-col{grid-template-columns:1fr}
@@ -1749,12 +1755,97 @@ function savings() {
   const headers = admin
     ? ['No','Anggota','Jenis','Tipe','Tanggal','Nominal','Status','Aksi']
     : ['No','Anggota','Jenis','Tipe','Tanggal','Nominal','Status'];
+
+  const memberList = db.members || [];
+  if (memberList.length && (!selectedSavingsMemberId || !memberList.some(m => String(m.id) === String(selectedSavingsMemberId)))) {
+    selectedSavingsMemberId = String(memberList[0].id);
+  }
+  const activeMember = memberList.find(m => String(m.id) === String(selectedSavingsMemberId)) || memberList[0] || null;
+  const acct = activeMember ? getMemberSavingsAccountSummary(activeMember) : { pokok: 0, wajib: 0, sukarela: 0, total: 0 };
+
+  const memberAccountCard = `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Detail Rekening Anggota</h3>
+          <p>Pilih anggota untuk melihat saldo Simpanan Pokok, Wajib, dan Sukarela secara rinci</p>
+        </div>
+        ${memberList.length ? `
+          <select class="period-select" style="min-width:210px" onchange="selectedSavingsMemberId=this.value;render()">
+            ${memberList.map(m => `<option value="${m.id}" ${String(m.id)===String(activeMember?.id)?'selected':''}>${m.no || '-'} · ${m.name || '-'}</option>`).join('')}
+          </select>
+        ` : ''}
+      </div>
+
+      ${activeMember ? `
+        <div style="background:#181b1a;color:#f3f4f6;border-radius:20px;padding:18px 20px;border:1px solid #2b302e">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:.9px;color:#9ca3af;margin-bottom:12px">DETAIL REKENING ANGGOTA</div>
+          <div style="background:#222625;border:1px solid #323735;border-radius:14px;padding:13px 15px;margin-bottom:16px">
+            <div style="font-size:16px;font-weight:800;color:#ffffff">${activeMember.name || '-'}</div>
+            <div style="font-size:11.5px;color:#9ca3af;margin-top:2px">${activeMember.no || '-'} &bull; ${activeMember.division || activeMember.department || activeMember.address || 'Anggota Koperasi'}</div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2b302e;font-size:13px">
+            <span style="color:#d1d5db">Simpanan Pokok</span>
+            <b style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f9fafb">${money(acct.pokok)}</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2b302e;font-size:13px">
+            <span style="color:#d1d5db">Simpanan Wajib</span>
+            <b style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f9fafb">${money(acct.wajib)}</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2b302e;font-size:13px">
+            <span style="color:#d1d5db">Simpanan Sukarela</span>
+            <b style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#10b981">${money(acct.sukarela)}</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:13px 0 6px;font-size:14.5px">
+            <b style="color:#ffffff">Total Simpanan</b>
+            <b style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15.5px;color:#ffffff">${money(acct.total)}</b>
+          </div>
+
+          <div style="border-top:1px solid #2b302e;margin-top:12px;padding-top:12px;font-size:11.5px;color:#9ca3af;line-height:1.5">
+            Pastikan nominal uang fisik sesuai dengan kuitansi yang dicatat.
+          </div>
+        </div>
+      ` : '<div class="empty">Belum ada data anggota terdaftar.</div>'}
+    </div>
+  `;
+
   return `<div class="section-head"><div><h2>Simpanan</h2><p>Tabel <code>public.savings_transactions</code></p></div><div class="actions">${admin && db.savings.length ? `<button class="btn danger" onclick="purgeAllRecords('savings')">🗑 Hapus Semua</button>` : ''}<button class="btn" onclick="exportXLS('savings')">⇩ XLS</button><button class="btn primary" onclick="savingsForm()">＋ Catat Simpanan</button></div></div>
-  <div class="panel">${table(headers, db.savings.map(x => {
-    const row = [x.no, `<b>${x.member}</b>`, x.kind, x.type, x.date, money(x.amount), badge(x.status)];
-    if (!admin) return row;
-    return [...row, `<button type="button" class="tiny" style="color:#dc2626;border-color:#fecaca;background:#fef2f2" onclick="deleteRecordFromTable('savings_transactions','${x.id}','berkas simpanan ${x.no}')">Hapus</button>`];
-  }))}</div>`;
+  ${memberAccountCard}
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Riwayat Transaksi Simpanan</h3>
+        <p>Daftar seluruh transaksi setoran &amp; penarikan anggota</p>
+      </div>
+    </div>
+    ${table(headers, db.savings.map(x => {
+      const row = [x.no, `<b>${x.member}</b>`, x.kind, x.type, x.date, money(x.amount), badge(x.status)];
+      if (!admin) return row;
+      return [...row, `<button type="button" class="tiny" style="color:#dc2626;border-color:#fecaca;background:#fef2f2" onclick="deleteRecordFromTable('savings_transactions','${x.id}','berkas simpanan ${x.no}')">Hapus</button>`];
+    }))}
+  </div>`;
+}
+
+let selectedSavingsMemberId = null;
+
+function getMemberSavingsAccountSummary(member) {
+  if (!member) return { pokok: 0, wajib: 0, sukarela: 0, total: 0 };
+  const rows = (db.savings || []).filter(s => {
+    const sameId = s.member_id && String(s.member_id) === String(member.id);
+    const sameName = !s.member_id && String(s.member || s.member_name || '').trim().toLowerCase() === String(member.name || '').trim().toLowerCase();
+    const isVerified = (s.status || 'Terverifikasi') === 'Terverifikasi';
+    return (sameId || sameName) && isVerified;
+  });
+
+  const calcNet = (kindName) => rows
+    .filter(r => String(r.kind || '').toLowerCase() === kindName.toLowerCase())
+    .reduce((acc, r) => acc + ((r.type === 'Penarikan' ? -1 : 1) * Number(r.amount || 0)), 0);
+
+  const pokok = Math.max(0, calcNet('Pokok'));
+  const wajib = Math.max(0, calcNet('Wajib'));
+  const sukarela = Math.max(0, calcNet('Sukarela'));
+  return { pokok, wajib, sukarela, total: pokok + wajib + sukarela };
 }
 function savingsForm() {
   const opts = db.members.map(m => `<option value="${m.id}">${m.no} - ${m.name}</option>`).join('');
@@ -1795,285 +1886,141 @@ function loans() {
   title('Pinjaman');
   const isKetua = canApprove();
   const admin = isSuperAdmin();
-  return `<div class="section-head"><div><h2>Pinjaman</h2><p>Tabel <code>public.loans</code> · Approval pinjaman khusus role <b>Ketua</b></p></div><div class="actions">${admin && db.loans.length ? `<button class="btn danger" onclick="purgeAllRecords('loans')">🗑 Hapus Semua</button>` : ''}<button class="btn primary" onclick="loanForm()">＋ Ajukan Pinjaman</button></div></div>
-  <div class="panel">${table(['No','Anggota','Nominal','Tenor','Jasa','Tanggal','Status','Aksi'], db.loans.map(l => {
-    const approvalAction = (l.status === 'Menunggu Persetujuan' && isKetua)
-      ? `<button type="button" class="tiny" onclick="openLoanReviewModal('${l.id}','${l.no}')">Baca Alasan &amp; Proses</button>`
-      : (l.status === 'Menunggu Persetujuan' ? '<span class="sub">Menunggu Ketua</span>' : '');
-    const delAction = admin
-      ? `<button type="button" class="tiny" style="color:#dc2626;border-color:#fecaca;background:#fef2f2" onclick="deleteRecordFromTable('loans','${l.id}','berkas pinjaman ${l.no}')">Hapus</button>`
-      : '';
-    return [
-      l.no, `<b>${l.member}</b><span class="sub">${l.purpose||''}</span>`, money(l.amount), l.tenor+' bln', l.rate+'%', l.date, badge(l.status),
-      `<div class="actions">${approvalAction}${delAction || (!approvalAction ? '—' : '')}</div>`
-    ];
-  }))}</div>`;
-}
-function loanForm() {
-  const opts = db.members.map(m => `<option value="${m.id}">${m.no} - ${m.name}</option>`).join('');
-  openModal('Pengajuan Pinjaman', `<form action="javascript:void(0)" onsubmit="return saveLoan(event)"><div class="form-grid"><div class="field"><label>Anggota</label><select name="member_id" required>${opts}</select></div>${field('Nominal (Rp)','amount','','number',true)}${field('Tenor (bulan)','tenor','12','number',true)}${field('Jasa / bln (%)','rate','1','number',true)}${field('Tanggal','date',today(),'date',true)}${field('Tujuan','purpose','','text',true,null,true)}</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn primary">Kirim</button></div></form>`);
-}
-async function saveLoan(e) {
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target));
-  const mem = db.members.find(m => String(m.id) === String(d.member_id));
-  const no = 'PJM-' + String(db.loans.length + 1).padStart(4, '0');
-  const amt = Number(d.amount);
-  const ten = Number(d.tenor);
-  const rt = Number(d.rate);
-  const payload = {
-    member_id: d.member_id,
-    member_name: mem?.name || '',
-    no,
-    loan_number: no,
-    amount: amt,
-    principal: amt,
-    principal_amount: amt,
-    tenor: ten,
-    tenor_months: ten,
-    term_months: ten,
-    rate: rt,
-    interest_rate: rt,
-    status: 'Menunggu Persetujuan',
-    date: d.date,
-    purpose: d.purpose
-  };
-  if (sb) {
-    const { error } = await insertWithSchemaFallback('loans', payload, ['member_id']);
-    if (error) { toast('Gagal ajukan pinjaman: ' + error.message); return false; }
-    await insertWithSchemaFallback('approvals', {
-      type: 'Pinjaman',
-      ref: no,
-      member_id: d.member_id,
-      member_name: mem?.name || '',
-      amount: amt,
-      date: d.date,
-      status: 'Menunggu'
-    }, ['type', 'ref']);
-    await loadProfileAndData(true);
-  } else {
-    const uidLabel = mem?.user_id || mem?.no || '-';
-    db.loans.unshift({ id: crypto.randomUUID(), user_id: uidLabel, ...payload, member: payload.member_name });
-    db.approvals.unshift({ id: crypto.randomUUID(), user_id: uidLabel, type: 'Pinjaman', ref: no, member: payload.member_name, amount: amt, date: d.date, status: 'Menunggu' });
-    saveLocal();
-  }
-  triggerAutoSheetSync();
-  closeModal(); render(); toast('Pengajuan pinjaman dikirim'); return false;
-}
-let pendingReviewLoan = null;
+  const loanList = db.loans || [];
 
-function openLoanReviewModal(loanId, refNo) {
-  if (!canApprove()) {
-    toast('Approval pinjaman hanya dapat dilakukan oleh Ketua');
-    return;
-  }
-  const ln = (db.loans || []).find(x => String(x.id) === String(loanId) || String(x.no) === String(refNo) || String(x.loan_number) === String(refNo));
+  const installmentCardsHTML = loanList.length ? `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Catatan Angsuran per Anggota</h3>
+          <p>Progres cicilan, sisa pokok pinjaman, dan tombol pembayaran angsuran cepat</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">
+        ${loanList.map(l => {
+          const tracker = getLoanInstallmentTracker(l);
+          const isApprovedOrRunning = ['Disetujui', 'Berjalan', 'Lunas'].includes(String(l.status || ''));
+          const isPaidOff = tracker.remainingPrincipal <= 0 || tracker.paidCount >= tracker.tenor || l.status === 'Lunas';
+          const pillBg = isPaidOff ? '#dcfce7' : (isApprovedOrRunning ? '#fef3c7' : '#f3f4f6');
+          const pillColor = isPaidOff ? '#166534' : (isApprovedOrRunning ? '#92400e' : '#4b5563');
+          const pillText = isPaidOff ? `Lunas (${tracker.tenor}/${tracker.tenor})` : `Angsuran ${tracker.nextInstallmentNo}/${tracker.tenor}`;
+          return `
+            <div style="background:#ffffff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 8px 22px -12px rgba(27,24,48,.14);display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                  <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:700;color:#64748b">${l.no || '-'}</span>
+                  <span style="background:${pillBg};color:${pillColor};font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px">${pillText}</span>
+                </div>
+                <div style="font-size:15.5px;font-weight:800;color:#111827;line-height:1.35">
+                  ${l.member || '-'} <span style="font-weight:500;color:#64748b">&bull; ${l.purpose || 'Pinjaman Anggota'}</span>
+                </div>
+                <div style="font-size:12.5px;color:#64748b;margin-top:6px;line-height:1.5">
+                  Pokok: <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#334155;font-weight:600">${money(tracker.principal)}</span>
+                  &bull; Sisa Pokok: <b style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#0f172a">${money(tracker.remainingPrincipal)}</b>
+                </div>
+              </div>
+              <div>
+                ${!isApprovedOrRunning
+                  ? `<div style="font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 12px;font-weight:600">Status: ${l.status || 'Menunggu Persetujuan'}</div>`
+                  : (isPaidOff
+                    ? `<button type="button" class="btn" disabled style="border-radius:999px;padding:9px 18px;background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:800">✓ Pinjaman Lunas</button>`
+                    : `<button type="button" onclick="openQuickInstallmentModal('${l.id}')" style="border:0;border-radius:999px;padding:10px 20px;background:#0f8a5f;color:#ffffff;font-weight:800;font-size:12.5px;box-shadow:0 8px 18px -6px rgba(15,138,95,.55)">Bayar Cicilan (${money(tracker.monthlyInstallment)})</button>`
+                  )
+                }
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  return `<div class="section-head"><div><h2>Pinjaman</h2><p>Tabel <code>public.loans</code> · Approval pinjaman khusus role <b>Ketua</b></p></div><div class="actions">${admin && db.loans.length ? `<button class="btn danger" onclick="purgeAllRecords('loans')">🗑 Hapus Semua</button>` : ''}<button class="btn primary" onclick="loanForm()">＋ Ajukan Pinjaman</button></div></div>
+  ${installmentCardsHTML}
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Daftar Pengajuan &amp; Status Pinjaman</h3>
+        <p>Tabel lengkap pengajuan pinjaman seluruh anggota</p>
+      </div>
+    </div>
+    ${table(['No','Anggota','Nominal','Tenor','Jasa','Tanggal','Status','Aksi'], db.loans.map(l => {
+      const approvalAction = (l.status === 'Menunggu Persetujuan' && isKetua)
+        ? `<button type="button" class="tiny" onclick="openLoanReviewModal('${l.id}','${l.no}')">Baca Alasan &amp; Proses</button>`
+        : (l.status === 'Menunggu Persetujuan' ? '<span class="sub">Menunggu Ketua</span>' : '');
+      const delAction = admin
+        ? `<button type="button" class="tiny" style="color:#dc2626;border-color:#fecaca;background:#fef2f2" onclick="deleteRecordFromTable('loans','${l.id}','berkas pinjaman ${l.no}')">Hapus</button>`
+        : '';
+      return [
+        l.no, `<b>${l.member}</b><span class="sub">${l.purpose||''}</span>`, money(l.amount), l.tenor+' bln', l.rate+'%', l.date, badge(l.status),
+        `<div class="actions">${approvalAction}${delAction || (!approvalAction ? '—' : '')}</div>`
+      ];
+    }))}
+  </div>`;
+}
+
+function getLoanInstallmentTracker(loan) {
+  const principal = Number(loan.amount ?? loan.principal ?? 0);
+  const tenor = Math.max(1, Number(loan.tenor ?? loan.term_months ?? 12));
+  const ratePct = Number(loan.rate ?? loan.interest_rate ?? 0);
+
+  const matchedPayments = (db.payments || []).filter(p => {
+    if ((p.status || 'Terverifikasi') === 'Ditolak') return false;
+    const sameId = p.loan_id && String(p.loan_id) === String(loan.id);
+    const sameNo = (p.loan || p.loan_no) && String(p.loan || p.loan_no) === String(loan.no || loan.loan_number);
+    return sameId || sameNo;
+  });
+
+  const paidCount = matchedPayments.length;
+  const nextInstallmentNo = Math.min(tenor, paidCount + 1);
+  const principalPerMonth = Math.round(principal / tenor);
+  const interestPerMonth = Math.round(principal * (ratePct / 100));
+  const monthlyInstallment = principalPerMonth + interestPerMonth;
+
+  const totalPaidAmount = matchedPayments.reduce((acc, p) => acc + Number(p.amount ?? p.paid_amount ?? 0), 0);
+  const estimatedPrincipalPaid = matchedPayments.reduce((acc, p) => {
+    const amt = Number(p.amount ?? p.paid_amount ?? 0);
+    const principalPortion = amt > interestPerMonth ? (amt - interestPerMonth) : amt;
+    return acc + Math.max(0, principalPortion);
+  }, 0);
+
+  const remainingPrincipal = Math.max(0, principal - Math.min(principal, Math.round(estimatedPrincipalPaid)));
+  return {
+    principal,
+    tenor,
+    ratePct,
+    paidCount,
+    nextInstallmentNo,
+    principalPerMonth,
+    interestPerMonth,
+    monthlyInstallment,
+    totalPaidAmount,
+    remainingPrincipal
+  };
+}
+
+function openQuickInstallmentModal(loanId) {
+  const ln = (db.loans || []).find(l => String(l.id) === String(loanId));
   if (!ln) {
     toast('Data pinjaman tidak ditemukan');
     return;
   }
-  const targetNo = ln.no || ln.loan_number || refNo || '-';
-  pendingReviewLoan = { id: ln.id, no: targetNo };
-  const reasonText = (ln.purpose && String(ln.purpose).trim()) ? String(ln.purpose).trim() : 'Tidak ada keterangan alasan peminjaman yang dicantumkan.';
-
-  openModal('Tinjau Alasan Pinjaman · ' + targetNo, `
-    <div style="display:flex;flex-direction:column;gap:10px;font-size:12px">
-      <div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #edf2ef;padding-bottom:6px">
-        <span style="color:#6d6988">Anggota Pemohon</span>
-        <b>${ln.member || ln.member_name || '-'}</b>
-      </div>
-      <div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #edf2ef;padding-bottom:6px">
-        <span style="color:#6d6988">Nominal Pinjaman</span>
-        <b style="color:#6d28d9">${money(ln.amount || 0)}</b>
-      </div>
-      <div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #edf2ef;padding-bottom:6px">
-        <span style="color:#6d6988">Tenor &amp; Jasa</span>
-        <b>${ln.tenor || 12} bln · ${ln.rate || 0}% / bln</b>
-      </div>
-      <div style="background:#fff8eb;border:1px solid #fde68a;border-radius:12px;padding:11px 12px;margin-top:2px">
-        <div style="font-size:10px;font-weight:800;color:#92400e;letter-spacing:.4px;margin-bottom:4px">ALASAN / TUJUAN PEMINJAMAN</div>
-        <div style="color:#2d2210;line-height:1.5;font-style:italic">"${reasonText}"</div>
-      </div>
-      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:4px;font-size:11px;color:#394a41;cursor:pointer">
-        <input type="checkbox" id="ketuaReadReasonCheck" onchange="toggleKetuaDecisionButtons()" style="margin-top:2px">
-        <span>Saya telah membaca dan memahami alasan peminjaman anggota ini sebelum mengambil keputusan.</span>
-      </label>
+  const tracker = getLoanInstallmentTracker(ln);
+  openModal(`Bayar Cicilan ${tracker.nextInstallmentNo}/${tracker.tenor} · ${ln.no || '-'}`, `
+    <div class="notice-box" style="margin-bottom:12px">
+      Anggota: <b>${ln.member || '-'}</b> (${ln.purpose || 'Pinjaman'})<br>
+      Pokok: <b>${money(tracker.principal)}</b> &bull; Sisa Pokok: <b>${money(tracker.remainingPrincipal)}</b><br>
+      Rincian Cicilan/bln: Pokok ${money(tracker.principalPerMonth)} + Jasa ${money(tracker.interestPerMonth)} = <b>${money(tracker.monthlyInstallment)}</b>
     </div>
-    <div class="modal-actions">
-      <button type="button" class="btn" onclick="closeModal()">Batal</button>
-      <button type="button" class="btn danger" id="btnKetuaReject" disabled style="opacity:.45;cursor:not-allowed" onclick="confirmReviewedLoanDecision('Ditolak')">Tolak</button>
-      <button type="button" class="btn primary" id="btnKetuaApprove" disabled style="opacity:.45;cursor:not-allowed" onclick="confirmReviewedLoanDecision('Disetujui')">Setujui Pinjaman</button>
-    </div>
-  `);
-}
-
-function toggleKetuaDecisionButtons() {
-  const checked = !!document.getElementById('ketuaReadReasonCheck')?.checked;
-  const appBtn = document.getElementById('btnKetuaApprove');
-  const rejBtn = document.getElementById('btnKetuaReject');
-  if (appBtn) {
-    appBtn.disabled = !checked;
-    appBtn.style.opacity = checked ? '1' : '.45';
-    appBtn.style.cursor = checked ? 'pointer' : 'not-allowed';
-  }
-  if (rejBtn) {
-    rejBtn.disabled = !checked;
-    rejBtn.style.opacity = checked ? '1' : '.45';
-    rejBtn.style.cursor = checked ? 'pointer' : 'not-allowed';
-  }
-}
-
-async function confirmReviewedLoanDecision(status) {
-  if (!pendingReviewLoan) return;
-  const { id, no } = pendingReviewLoan;
-  pendingReviewLoan = null;
-  closeModal();
-  await decideLoan(id, no, status, true);
-}
-
-async function decideLoan(id, no, status, alreadyReviewed = false) {
-  if (!canApprove()) {
-    toast('Approval pinjaman hanya dapat dilakukan oleh Ketua');
-    return;
-  }
-  if (!alreadyReviewed) {
-    openLoanReviewModal(id, no);
-    return;
-  }
-  if (sb) {
-    const { error } = await sb.from('loans').update({ status }).eq('id', id);
-    if (error) { toast('Gagal update pinjaman: ' + error.message); return; }
-    await sb.from('approvals').update({ status: status === 'Disetujui' ? 'Disetujui' : 'Ditolak' }).eq('ref', no);
-    await writeAudit('APPROVE_LOAN', no + ' -> ' + status);
-    await loadProfileAndData(true);
-  } else {
-    const l = db.loans.find(x => String(x.id) === String(id));
-    if (l) l.status = status;
-    const ap = db.approvals.find(x => String(x.ref) === String(no));
-    if (ap) ap.status = status === 'Disetujui' ? 'Disetujui' : 'Ditolak';
-    saveLocal();
-  }
-  triggerAutoSheetSync();
-  render(); toast('Status pinjaman: ' + status);
-}
-async function decideLoanByRef(refNo, status) {
-  if (!canApprove()) {
-    toast('Approval pinjaman hanya dapat dilakukan oleh Ketua');
-    return;
-  }
-  const ln = db.loans.find(x => String(x.no) === String(refNo) || String(x.loan_number) === String(refNo));
-  if (ln) {
-    await decideLoan(ln.id, refNo, status, false);
-    return;
-  }
-  if (sb) {
-    const { error } = await sb.from('loans').update({ status }).or(`no.eq.${refNo},loan_number.eq.${refNo}`);
-    if (error) { toast('Gagal update pinjaman: ' + error.message); return; }
-    await sb.from('approvals').update({ status }).eq('ref', refNo);
-    await loadProfileAndData(true);
-    triggerAutoSheetSync();
-    render();
-    toast('Status pinjaman: ' + status);
-  }
-}
-
-function installments() {
-  title('Pembayaran Angsuran');
-  const admin = isSuperAdmin();
-  return `<div class="section-head"><div><h2>Pembayaran Angsuran</h2><p>Tabel <code>public.installment_payments</code> · Klik <b>Masuk Kas</b> untuk mencatat ke kas</p></div><div class="actions">${admin && db.payments.length ? `<button class="btn danger" onclick="purgeAllRecords('payments')">🗑 Hapus Semua</button>` : ''}<button class="btn primary" onclick="paymentForm()">＋ Catat Angsuran</button></div></div>
-  <div class="panel">${table(
-    ['No','Anggota','Pinjaman','Tanggal','Nominal','Status','Aksi'],
-    db.payments.map((p, idx) => {
-      const amt = Number(p.amount ?? p.paid_amount ?? 0);
-      const payNo = p.no || p.payment_number || ('BYR-' + String(idx + 1).padStart(4, '0'));
-      const memberName = p.member || p.member_name || '-';
-      const loanNo = p.loan || p.loan_no || '-';
-      const payDate = p.date || p.payment_date || today();
-      const encoded = encodeURIComponent(JSON.stringify({ payNo, memberName, loanNo, amt, payDate }));
-      const delBtn = admin ? `<button type="button" class="tiny" style="color:#dc2626;border-color:#fecaca;background:#fef2f2" onclick="deleteRecordFromTable('installment_payments','${p.id}','berkas angsuran ${payNo}')">Hapus</button>` : '';
-      return [
-        payNo,
-        memberName,
-        loanNo,
-        payDate,
-        money(amt),
-        badge(p.status || 'Terverifikasi'),
-        `<div class="actions"><button type="button" class="tiny" onclick="syncPaymentToCash('${encoded}')">Masuk Kas</button>${delBtn}</div>`
-      ];
-    })
-  )}</div>`;
-}
-
-async function syncPaymentToCash(encodedPayload) {
-  try {
-    const { payNo, memberName, loanNo, amt, payDate } = JSON.parse(decodeURIComponent(encodedPayload));
-    const numAmt = Number(amt || 0);
-    if (!numAmt) {
-      toast('Nominal angsuran Rp 0');
-      return;
-    }
-
-    const refCode = payNo && payNo !== '-' ? payNo : 'BYR';
-    const desc = `Angsuran ${refCode} (${loanNo || '-'}) - ${memberName || '-'}`;
-    const alreadyExists = db.cash.some(c => String(c.description || '').includes(refCode) && Number(c.amount || 0) === numAmt);
-    if (alreadyExists) {
-      toast('Angsuran ' + refCode + ' sudah ada di Kas & Akuntansi');
-      return;
-    }
-
-    const cashNo = 'KAS-' + String(db.cash.length + 1).padStart(4, '0');
-    const dt = payDate && payDate !== '-' ? payDate : today();
-    const payload = {
-      no: cashNo,
-      transaction_no: cashNo,
-      date: dt,
-      transaction_date: dt,
-      direction: 'Masuk',
-      type: 'Masuk',
-      transaction_type: 'Masuk',
-      category: 'Angsuran Pinjaman',
-      description: desc,
-      amount: numAmt
-    };
-
-    if (sb) {
-      const { error } = await insertWithSchemaFallback('cash_transactions', payload, ['amount']);
-      if (error) {
-        toast('Gagal masuk kas: ' + error.message);
-        return;
-      }
-      await loadProfileAndData(true);
-    } else {
-      db.cash.unshift({ id: crypto.randomUUID(), user_id: 'KAS-OPS', ...payload });
-      saveLocal();
-    }
-
-    triggerAutoSheetSync();
-    render();
-    toast('Angsuran ' + refCode + ' masuk ke Kas & Akuntansi');
-  } catch (err) {
-    toast('Error proses angsuran: ' + (err?.message || err));
-  }
-}
-
-function paymentForm() {
-  const loanOpts = db.loans.length
-    ? db.loans.map(l => `<option value="${l.id}">${l.no || '-'} - ${l.member || '-'}</option>`).join('')
-    : '<option value="">-- Belum ada pinjaman (opsional) --</option>';
-
-  openModal('Catat Pembayaran Angsuran', `
     <form action="javascript:void(0)" onsubmit="return savePayment(event)">
+      <input type="hidden" name="loan_id" value="${ln.id}">
       <div class="form-grid">
-        <div class="field full">
-          <label>Pinjaman</label>
-          <select name="loan_id">${loanOpts}</select>
-        </div>
-        ${field('Nominal (Rp)', 'amount', '', 'number', true)}
-        ${field('Tanggal', 'date', today(), 'date', true)}
+        ${field('Nominal Angsuran (Rp)', 'amount', tracker.monthlyInstallment, 'number', true)}
+        ${field('Tanggal Bayar', 'date', today(), 'date', true)}
       </div>
       <div class="modal-actions">
         <button type="button" class="btn" onclick="closeModal()">Batal</button>
-        <button type="submit" class="btn primary">Simpan</button>
+        <button type="submit" class="btn primary">Konfirmasi Bayar Cicilan</button>
       </div>
     </form>
   `);
@@ -2130,6 +2077,223 @@ async function savePayment(e) {
   render();
   toast('Angsuran tersimpan');
   return false;
+}
+
+function loanForm() {
+  const opts = (db.members || []).map(m => `<option value="${m.id}">${m.no || '-'} - ${m.name || '-'}</option>`).join('');
+  if (!opts) {
+    toast('Tambahkan data anggota terlebih dahulu di menu Manajemen Anggota');
+    return;
+  }
+  openModal('Ajukan Pinjaman Baru', `
+    <form action="javascript:void(0)" onsubmit="return saveLoan(event)">
+      <div class="form-grid">
+        <div class="field full"><label>Anggota Pemohon</label><select name="member_id" required>${opts}</select></div>
+        ${field('Nominal Pinjaman (Rp)', 'amount', '', 'number', true)}
+        ${field('Tenor (Bulan)', 'tenor', '12', 'number', true)}
+        ${field('Jasa / Bunga per Bulan (%)', 'rate', '1.5', 'text', true)}
+        ${field('Tanggal Pengajuan', 'date', today(), 'date', true)}
+        ${field('Keperluan / Tujuan Pinjaman', 'purpose', '', 'text', true, null, true)}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn primary">Ajukan Pinjaman</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveLoan(e) {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const mem = (db.members || []).find(m => String(m.id) === String(d.member_id));
+  const no = 'PNJ-' + new Date().getFullYear() + '-' + String((db.loans || []).length + 1).padStart(3, '0');
+  const amt = Number(d.amount || 0);
+  const tenor = Math.max(1, Number(d.tenor || 12));
+  const rate = Number(d.rate || 0);
+  const dt = d.date || today();
+  const purpose = String(d.purpose || '').trim();
+
+  const payload = {
+    member_id: d.member_id,
+    member_name: mem?.name || '',
+    no,
+    loan_number: no,
+    amount: amt,
+    principal: amt,
+    tenor,
+    term_months: tenor,
+    rate,
+    interest_rate: rate,
+    purpose,
+    date: dt,
+    status: 'Menunggu Persetujuan'
+  };
+
+  if (sb) {
+    const { error } = await insertWithSchemaFallback('loans', payload, ['member_id']);
+    if (error) {
+      toast('Gagal mengajukan pinjaman: ' + error.message);
+      return false;
+    }
+    await insertWithSchemaFallback('approvals', {
+      type: 'Pinjaman',
+      ref: no,
+      member_id: d.member_id,
+      member_name: mem?.name || '',
+      amount: amt,
+      date: dt,
+      status: 'Menunggu'
+    }, []);
+    await loadProfileAndData(true);
+  } else {
+    db.loans.unshift({
+      id: crypto.randomUUID(),
+      user_id: mem?.user_id || mem?.no || '-',
+      ...payload,
+      member: mem?.name || '-'
+    });
+    db.approvals.unshift({
+      id: crypto.randomUUID(),
+      user_id: mem?.user_id || mem?.no || '-',
+      type: 'Pinjaman',
+      ref: no,
+      member: mem?.name || '-',
+      amount: amt,
+      date: dt,
+      status: 'Menunggu'
+    });
+    saveLocal();
+  }
+
+  triggerAutoSheetSync();
+  closeModal();
+  render();
+  toast('Pengajuan pinjaman berhasil dikirim');
+  return false;
+}
+
+function openLoanReviewModal(loanId, loanRef) {
+  const ln = (db.loans || []).find(l => (loanId && String(l.id) === String(loanId)) || (loanRef && String(l.no) === String(loanRef)));
+  if (!ln) {
+    toast('Data pengajuan pinjaman tidak ditemukan');
+    return;
+  }
+  openModal(`Review Pengajuan · ${ln.no || '-'}`, `
+    <div class="notice-box" style="margin-bottom:14px">
+      <b>Pemohon:</b> ${ln.member || '-'}<br>
+      <b>Nominal Plafon:</b> ${money(ln.amount || 0)}<br>
+      <b>Tenor &amp; Jasa:</b> ${ln.tenor || 12} Bulan · ${ln.rate || 0}% / bulan<br>
+      <b>Tanggal Pengajuan:</b> ${ln.date || '-'}<br>
+      <b>Alasan / Keperluan:</b> ${ln.purpose || '-'}
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModal()">Tutup</button>
+      <button type="button" class="btn danger" onclick="decideLoanApproval('${ln.id}','${ln.no}','Ditolak')">Tolak</button>
+      <button type="button" class="btn primary" onclick="decideLoanApproval('${ln.id}','${ln.no}','Disetujui')">Setujui Pinjaman</button>
+    </div>
+  `);
+}
+
+async function decideLoanApproval(loanId, loanNo, decision) {
+  if (!canApprove()) {
+    toast('Persetujuan pinjaman hanya dapat dilakukan oleh Ketua');
+    return;
+  }
+  if (sb) {
+    if (loanId) {
+      await sb.from('loans').update({ status: decision }).eq('id', loanId);
+    } else if (loanNo) {
+      await sb.from('loans').update({ status: decision }).eq('no', loanNo);
+    }
+    if (loanNo) {
+      await sb.from('approvals').update({ status: decision }).eq('ref', loanNo);
+    }
+    await writeAudit('LOAN_' + decision.toUpperCase(), `${loanNo} -> ${decision}`);
+    await loadProfileAndData(true);
+  } else {
+    const ln = (db.loans || []).find(l => (loanId && String(l.id) === String(loanId)) || String(l.no) === String(loanNo));
+    if (ln) ln.status = decision;
+    const ap = (db.approvals || []).find(a => String(a.ref) === String(loanNo));
+    if (ap) ap.status = decision;
+    saveLocal();
+  }
+  triggerAutoSheetSync();
+  closeModal();
+  render();
+  toast(`Pengajuan ${loanNo} telah ${decision.toLowerCase()}`);
+}
+
+function installments() {
+  title('Pembayaran Angsuran');
+  const admin = isSuperAdmin();
+  const activeLoans = (db.loans || []).filter(l => ['Disetujui', 'Berjalan'].includes(String(l.status || '')));
+  const loanOpts = activeLoans.map(l => {
+    const tr = getLoanInstallmentTracker(l);
+    return `<option value="${l.id}">${l.no || '-'} · ${l.member || '-'} (Sisa: ${money(tr.remainingPrincipal)})</option>`;
+  }).join('');
+
+  const headers = admin
+    ? ['No. Kwitansi', 'No. Pinjaman', 'Anggota', 'Tanggal', 'Nominal', 'Status', 'Aksi']
+    : ['No. Kwitansi', 'No. Pinjaman', 'Anggota', 'Tanggal', 'Nominal', 'Status'];
+
+  return `
+    <div class="section-head">
+      <div>
+        <h2>Pembayaran Angsuran</h2>
+        <p>Pencatatan cicilan pokok &amp; jasa pinjaman anggota</p>
+      </div>
+      <div class="actions">
+        ${admin && (db.payments || []).length ? `<button class="btn danger" onclick="purgeAllRecords('payments')">🗑 Hapus Semua</button>` : ''}
+        <button class="btn" onclick="exportXLS('payments')">⇩ XLS</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Catat Pembayaran Angsuran</h3>
+          <p>Pilih pinjaman aktif anggota untuk mencatat setoran angsuran</p>
+        </div>
+      </div>
+      ${activeLoans.length ? `
+        <form action="javascript:void(0)" onsubmit="return savePayment(event)">
+          <div class="form-grid">
+            <div class="field full">
+              <label>Pilih Pinjaman Aktif Anggota</label>
+              <select name="loan_id" required>${loanOpts}</select>
+            </div>
+            ${field('Nominal Angsuran (Rp)', 'amount', '', 'number', true)}
+            ${field('Tanggal Pembayaran', 'date', today(), 'date', true)}
+          </div>
+          <div class="modal-actions">
+            <button type="submit" class="btn primary">＋ Simpan Angsuran</button>
+          </div>
+        </form>
+      ` : '<div class="empty">Belum ada pinjaman aktif/disetujui yang perlu dibayar angsurannya.</div>'}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Riwayat Pembayaran Angsuran</h3>
+          <p>Daftar seluruh transaksi cicilan yang telah masuk</p>
+        </div>
+      </div>
+      ${table(headers, (db.payments || []).map(p => {
+        const row = [
+          `<b>${p.no || '-'}</b>`,
+          p.loan || p.loan_no || '-',
+          `<b>${p.member || '-'}</b>`,
+          p.date || '-',
+          money(p.amount || 0),
+          badge(p.status || 'Terverifikasi')
+        ];
+        if (!admin) return row;
+        return [...row, `<button type="button" class="tiny" style="color:#dc2626;border-color:#fecaca;background:#fef2f2" onclick="deleteRecordFromTable('installment_payments','${p.id}','kwitansi angsuran ${p.no}')">Hapus</button>`];
+      }))}
+    </div>
+  `;
 }
 
 function cash() {
@@ -4443,3 +4607,4 @@ setupAuthListenerAndSession().then(() => render());
 </script>
 </body>
 </html>
+```
