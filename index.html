@@ -528,8 +528,224 @@ const LOGO_SVG = `<svg viewBox="0 0 200 200" width="200" height="200" xmlns="htt
   <path d="M92 169 C96 154, 105 143, 118 137 C127 145, 136 152, 149 154 C134 169, 114 174, 92 169 Z" fill="#f3efe2"/>
 </svg>`;
 
+function renderBrandLogos() {
+  const heroLogo = document.getElementById('heroLogo');
+  const sideLogo = document.getElementById('sideLogo');
+  if (heroLogo) heroLogo.innerHTML = LOGO_SVG;
+  if (sideLogo) sideLogo.innerHTML = LOGO_SVG;
+}
+
+function setupShortcutIcons() {
+  try {
+    const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG);
+    const fav = document.getElementById('faviconLink');
+    const apple = document.getElementById('appleTouchIconLink');
+    const man = document.getElementById('manifestLink');
+    if (fav) fav.href = svgDataUrl;
+    if (apple) apple.href = svgDataUrl;
+
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const toPng = (size) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#112a18';
+          ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, 0, 0, size, size);
+          return canvas.toDataURL('image/png');
+        };
+        const png192 = toPng(192);
+        const png512 = toPng(512);
+        if (fav) fav.href = png192;
+        if (apple) apple.href = png192;
+        if (man) {
+          const manifestObj = {
+            name: 'Koperasi Bumi Impact',
+            short_name: 'KBI Koperasi',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#112a18',
+            theme_color: '#6d28d9',
+            icons: [
+              { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+              { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+          };
+          man.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+        }
+      } catch (_) {}
+    };
+    img.src = svgDataUrl;
+  } catch (_) {}
+}
+
 const money = n => new Intl.NumberFormat('id-ID', {style:'currency', currency:'IDR', maximumFractionDigits:0}).format(Number(n)||0);
 const today = () => new Date().toISOString().slice(0,10);
+
+const ROLE_ACCESS = {
+  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','approvals','settings','notifications'],
+  'Admin': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','notifications'],
+  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','approvals','settings','notifications'],
+  'Bendahara': ['dashboard','savings','loans','installments','cash','shu','neraca','phu','reports','notifications'],
+  'Sekretaris': ['dashboard','members','savings','loans','reports','notifications'],
+  'Anggota': ['dashboard','savings','loans','installments','shu','notifications']
+};
+
+const ROLE_META = [
+  { role: 'Super Admin', desc: 'Kendali penuh sistem & manajemen akun', defaultCount: 1 },
+  { role: 'Admin', desc: 'Administrasi operasional & input transaksi', defaultCount: 1 },
+  { role: 'Ketua', desc: 'Otoritas approval penuh', defaultCount: 1 },
+  { role: 'Bendahara', desc: 'Kas, simpanan & SHU', defaultCount: 1 },
+  { role: 'Sekretaris', desc: 'Keanggotaan & laporan', defaultCount: 1 },
+  { role: 'Anggota', desc: 'Layanan mandiri anggota', defaultCount: 2 }
+];
+
+const DEFAULT_DASHBOARD_CONFIGS = {
+  'Super Admin': {
+    showWelcome: true,
+    eyebrow: 'SUPER ADMINISTRATOR - KENDALI PENUH SISTEM',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Kelola struktur akun 6 jabatan pengurus, admin & anggota, konfigurasi sistem, serta pengawasan operasional.',
+    bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)',
+    statUsers: true, statMembers: true, statSavings: true, statCash: true,
+    showQuickMenu: true, showChart: true, showRoles: true
+  },
+  'Admin': {
+    showWelcome: true,
+    eyebrow: 'ADMINISTRATOR OPERASIONAL KOPERASI',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Kelola data anggota, pencatatan simpanan, pengajuan pinjaman, angsuran, dan laporan operasional koperasi.',
+    bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)',
+    statUsers: false, statMembers: true, statSavings: true, statCash: true,
+    showQuickMenu: true, showChart: true, showRoles: false
+  },
+  'Ketua': {
+    showWelcome: true,
+    eyebrow: 'KETUA PENGURUS - OTORITAS & PENGAWASAN',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Tinjau pengajuan pinjaman anggota, awasi kesehatan kas, dan verifikasi laporan keuangan koperasi.',
+    bannerColor: 'linear-gradient(125deg,#4f46e5 0%,#4338ca 58%,#312e81 100%)',
+    statUsers: true, statMembers: true, statSavings: true, statCash: true,
+    showQuickMenu: true, showChart: true, showRoles: true
+  },
+  'Bendahara': {
+    showWelcome: true,
+    eyebrow: 'BENDAHARA - KEUANGAN, KAS & SHU',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Pantau arus kas masuk/keluar, simpanan anggota, penerimaan angsuran, neraca, PHU, dan pembagian SHU.',
+    bannerColor: 'linear-gradient(125deg,#059669 0%,#047857 58%,#065f46 100%)',
+    statUsers: false, statMembers: true, statSavings: true, statCash: true,
+    showQuickMenu: true, showChart: true, showRoles: false
+  },
+  'Sekretaris': {
+    showWelcome: true,
+    eyebrow: 'SEKRETARIS - ADMINISTRASI & KEANGGOTAAN',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Kelola buku induk anggota, administrasi simpan pinjam, serta penyusunan laporan resmi koperasi.',
+    bannerColor: 'linear-gradient(125deg,#0284c7 0%,#0369a1 58%,#075985 100%)',
+    statUsers: false, statMembers: true, statSavings: true, statCash: false,
+    showQuickMenu: true, showChart: false, showRoles: false
+  },
+  'Anggota': {
+    showWelcome: true,
+    eyebrow: 'PORTAL LAYANAN MANDIRI ANGGOTA',
+    title: 'Selamat datang, {name}',
+    subtitle: 'Pantau ringkasan simpanan, status pengajuan pinjaman, dan riwayat pembayaran angsuran Anda.',
+    bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)',
+    statUsers: false, statMembers: false, statSavings: true, statCash: true,
+    showQuickMenu: false, showChart: false, showRoles: false
+  }
+};
+
+const DEFAULT_LOCAL_USERS = [
+  { id: 'local-admin', email: 'admin', password: 'admin123', full_name: 'Super Admin (Lokal)', role: 'Super Admin', member_no: 'ADM-001', status: 'Aktif', failed_login_attempts: 0 }
+];
+
+const DEFAULT_DB = {
+  localUserId: null,
+  localUsers: structuredClone(DEFAULT_LOCAL_USERS),
+  staffStatuses: {},
+  securityAlerts: [],
+  passwordResetRequests: [],
+  dashboardConfigs: structuredClone(DEFAULT_DASHBOARD_CONFIGS),
+  settings: {
+    name: 'KOPERASI BUMI IMPACT',
+    phone: '021-5550199',
+    email: 'admin@koperasi.id',
+    fiscal: '2025',
+    prefix: 'KBI',
+    address: 'Tanjung Burung, Teluk Naga, Tangerang'
+  },
+  users: [
+    { id: 'local-admin', email: 'admin', full_name: 'Super Admin (Lokal)', role: 'Super Admin', member_no: 'ADM-001', status: 'Aktif' }
+  ],
+  members: [
+    { id: 'm-1', user_id: 'KBI-0001', no: 'KBI-0001', name: 'Budi Santoso', nik: '3603120101850001', phone: '081234567890', email: 'budi@koperasi.id', joined: '2025-01-10', status: 'Aktif', address: 'Teluk Naga, Tangerang' },
+    { id: 'm-2', user_id: 'KBI-0002', no: 'KBI-0002', name: 'Siti Aminah', nik: '3603125204900002', phone: '081345678901', email: 'siti@koperasi.id', joined: '2025-01-15', status: 'Aktif', address: 'Kosambi, Tangerang' },
+    { id: 'm-3', user_id: 'KBI-0003', no: 'KBI-0003', name: 'Ahmad Fauzi', nik: '3603121507880003', phone: '081456789012', email: 'ahmad@koperasi.id', joined: '2025-02-01', status: 'Aktif', address: 'Pakuhaji, Tangerang' }
+  ],
+  savings: [
+    { id: 's-1', user_id: 'KBI-0001', member_id: 'm-1', member: 'Budi Santoso', no: 'SMP-0001', kind: 'Pokok', type: 'Setoran', amount: 250000, date: '2025-01-10', status: 'Terverifikasi' },
+    { id: 's-2', user_id: 'KBI-0001', member_id: 'm-1', member: 'Budi Santoso', no: 'SMP-0002', kind: 'Wajib', type: 'Setoran', amount: 150000, date: '2025-02-10', status: 'Terverifikasi' },
+    { id: 's-3', user_id: 'KBI-0002', member_id: 'm-2', member: 'Siti Aminah', no: 'SMP-0003', kind: 'Sukarela', type: 'Setoran', amount: 200000, date: '2025-02-15', status: 'Terverifikasi' }
+  ],
+  loans: [
+    { id: 'l-1', user_id: 'KBI-0001', member_id: 'm-1', member: 'Budi Santoso', no: 'PJM-0001', amount: 3600000, tenor: 12, rate: 1, date: '2025-02-05', status: 'Berjalan', purpose: 'Modal Usaha Pertanian' }
+  ],
+  payments: [
+    { id: 'p-1', user_id: 'KBI-0001', loan_id: 'l-1', member_id: 'm-1', member: 'Budi Santoso', loan: 'PJM-0001', no: 'BYR-0001', amount: 336000, date: '2025-03-05', status: 'Terverifikasi' }
+  ],
+  cash: [
+    { id: 'c-1', user_id: 'KAS-OPS', no: 'KAS-0001', date: today(), direction: 'Masuk', category: 'Simpanan Anggota', description: 'Setoran simpanan awal anggota', amount: 600000 },
+    { id: 'c-2', user_id: 'KAS-OPS', no: 'KAS-0002', date: today(), direction: 'Keluar', category: 'Operasional', description: 'ATK & administrasi kantor', amount: 250000 }
+  ],
+  approvals: [
+    { id: 'a-1', user_id: 'KBI-0001', type: 'Pinjaman', ref: 'PJM-0001', member: 'Budi Santoso', amount: 3600000, date: '2025-02-05', status: 'Disetujui' }
+  ],
+  shu: []
+};
+
+let db = structuredClone(DEFAULT_DB);
+try {
+  const rawState = JSON.parse(localStorage.getItem('kbi_state_v2'));
+  if (rawState && typeof rawState === 'object') {
+    db = {
+      ...structuredClone(DEFAULT_DB),
+      ...rawState,
+      settings: { ...DEFAULT_DB.settings, ...(rawState.settings || {}) },
+      dashboardConfigs: { ...structuredClone(DEFAULT_DASHBOARD_CONFIGS), ...(rawState.dashboardConfigs || {}) }
+    };
+  }
+} catch (_) {}
+
+if (!Array.isArray(db.localUsers) || !db.localUsers.length) {
+  db.localUsers = structuredClone(DEFAULT_LOCAL_USERS);
+} else if (!db.localUsers.some(u => String(u.email || '').toLowerCase() === 'admin')) {
+  db.localUsers.unshift(structuredClone(DEFAULT_LOCAL_USERS[0]));
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem('kbi_state_v2', JSON.stringify(db));
+  } catch (_) {}
+}
+
+let page = 'dashboard';
+let previewDocKey = 'members';
+let selectedDashRoleTab = 'Admin';
+let toastTimer = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
 
 const DEFAULT_SUPABASE_URL = '';
 const DEFAULT_SUPABASE_ANON_KEY = '';
