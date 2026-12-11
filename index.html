@@ -780,6 +780,34 @@ try {
   if (savedSheets) sheetsConfig = { ...sheetsConfig, ...savedSheets };
 } catch (_) {}
 
+const DEFAULT_SETTINGS_SECTIONS = {
+  matrix: true,
+  roleDash: true,
+  connections: true
+};
+let settingsSections = JSON.parse(JSON.stringify(DEFAULT_SETTINGS_SECTIONS));
+try {
+  const savedSec = JSON.parse(localStorage.getItem('kbi_settings_sections_v1') || 'null');
+  if (savedSec && typeof savedSec === 'object') {
+    settingsSections = { ...DEFAULT_SETTINGS_SECTIONS, ...savedSec };
+  }
+} catch (_) {}
+
+function toggleSettingsSection(secKey) {
+  settingsSections[secKey] = !settingsSections[secKey];
+  try {
+    localStorage.setItem('kbi_settings_sections_v1', JSON.stringify(settingsSections));
+  } catch (_) {}
+  render();
+}
+
+function getSectionToggleLabel(isOpen) {
+  if (appLang === 'en') {
+    return isOpen ? '🙈 Hide' : '👁 Show';
+  }
+  return isOpen ? '🙈 Sembunyikan' : '👁 Lihat';
+}
+
 let sb = null;
 let currentUser = null;
 let usingDemo = true;
@@ -3403,6 +3431,7 @@ function buildRoleDashboardEditorCard() {
   const roles = Object.keys(ROLE_META);
   if (!roles.includes(selectedDashRoleTab)) selectedDashRoleTab = 'Anggota';
   const cfg = getRoleDashboardConfig(selectedDashRoleTab);
+  const isOpen = !!settingsSections.roleDash;
 
   return `
     <div class="panel" style="margin-bottom:14px">
@@ -3411,8 +3440,12 @@ function buildRoleDashboardEditorCard() {
           <h3>${t('roleDashEditorTitle')}</h3>
           <p>${t('roleDashEditorSub')}</p>
         </div>
-        <button type="button" class="tiny" onclick="resetRoleDashboardConfig('${selectedDashRoleTab}')">↻ Reset Default ${selectedDashRoleTab}</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          ${isOpen ? `<button type="button" class="tiny" onclick="resetRoleDashboardConfig('${selectedDashRoleTab}')">↻ Reset Default ${selectedDashRoleTab}</button>` : ''}
+          <button type="button" class="btn" style="padding:6px 12px;font-size:11px" onclick="toggleSettingsSection('roleDash')">${getSectionToggleLabel(isOpen)}</button>
+        </div>
       </div>
+      ${isOpen ? `
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
         ${roles.map(r => `<button type="button" class="${r === selectedDashRoleTab ? 'btn primary' : 'btn'}" style="padding:6px 12px;font-size:11px" onclick="selectedDashRoleTab='${r}';render()">${r}</button>`).join('')}
       </div>
@@ -3443,6 +3476,7 @@ function buildRoleDashboardEditorCard() {
       <div class="modal-actions">
         <button type="button" class="btn primary" onclick="saveRoleDashboardConfig('${selectedDashRoleTab}')">${appLang === 'en' ? `Save ${selectedDashRoleTab} Dashboard Layout` : `Simpan Tampilan Dashboard ${selectedDashRoleTab}`}</button>
       </div>
+      ` : ''}
     </div>
   `;
 }
@@ -3481,12 +3515,12 @@ function openCreateUserModal() {
       <div class="field"><label>Role / Jabatan</label><select id="nuRole">
         <option>Anggota</option><option>Admin</option><option>Bendahara</option><option>Sekretaris</option><option>Ketua</option><option>Super Admin</option>
       </select></div>
-      <div class="field"><label>Email / ID Login</label><input id="nuEmail" placeholder="email@koperasi.id"></div>
-      <div class="field"><label>${appLang === 'en' ? 'Initial Password' : 'Password Awal'}</label><input id="nuPass" value="123456"></div>
+      <div class="field"><label>Email / ID Login</label><input id="nuEmail" placeholder="contoh: bendahara2@koperasi.id"></div>
+      <div class="field"><label>Password Awal</label><input id="nuPass" type="text" value="123456"></div>
     </div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeModal()">${appLang === 'en' ? 'Cancel' : 'Batal'}</button>
-      <button class="btn primary" onclick="saveNewUserAccount()">${appLang === 'en' ? 'Create Account' : 'Buat Akun'}</button>
+      <button type="button" class="btn" onclick="closeModal()">${appLang === 'en' ? 'Cancel' : 'Batal'}</button>
+      <button type="button" class="btn primary" onclick="saveNewUserAccount()">${appLang === 'en' ? 'Create Account' : 'Simpan Akun'}</button>
     </div>
   `);
 }
@@ -3496,221 +3530,252 @@ function saveNewUserAccount() {
   const role = normalizeRole(document.getElementById('nuRole').value);
   const email = document.getElementById('nuEmail').value.trim();
   const password = document.getElementById('nuPass').value.trim() || '123456';
-  if (!fullName || !email) return toast('Nama dan Email/ID wajib diisi.');
-  db.localUsers.push({
+  if (!fullName || !email) return toast('Nama lengkap dan email/ID wajib diisi.');
+  if (db.localUsers.some(u => (u.email || '').toLowerCase() === email.toLowerCase())) {
+    return toast('Email / ID tersebut sudah terdaftar.');
+  }
+  const newU = {
     id: 'u-' + Date.now(),
-    memberNo: 'USR-' + String(db.localUsers.length + 1).padStart(3, '0'),
+    memberNo: (role === 'Anggota' ? 'AGT-' : 'PGR-') + String(db.localUsers.length + 1).padStart(3, '0'),
     fullName,
     email,
     password,
     role,
     status: 'Aktif'
-  });
+  };
+  db.localUsers.push(newU);
   saveLocal();
+  writeAudit('Buat Akun Baru', `${fullName} (${email}) sebagai ${role}`);
   closeModal();
   render();
-  toast('Akun baru berhasil dibuat.');
+  toast(`Akun ${fullName} (${role}) berhasil dibuat.`);
 }
 
-async function changeUserRole(userId, newRoleRaw) {
-  if (!isSuperAdmin() && getActiveUser().role !== 'Ketua') return;
-  const target = db.localUsers.find(u => u.id === userId);
-  if (!target) return;
-  const newRole = normalizeRole(newRoleRaw);
-  target.role = newRole;
-  saveLocal();
-  if (sb && !usingDemo && (target.email || '').includes('@')) {
-    try { await sb.from('profiles').update({ role: newRole }).ilike('email', target.email); } catch (_) {}
+function changeUserRole(userId, newRole) {
+  const u = db.localUsers.find(x => x.id === userId);
+  if (!u) return;
+  const norm = normalizeRole(newRole);
+  u.role = norm;
+  if (currentUser && currentUser.id === userId) {
+    currentUser.role = norm;
+    try { sessionStorage.setItem('kbi_active_session', JSON.stringify(currentUser)); } catch (_) {}
   }
-  writeAudit('Ubah Role Akun', `${target.fullName} (${target.email}) -> ${newRole}`);
+  saveLocal();
+  writeAudit('Ubah Jabatan User', `${u.fullName} -> ${norm}`);
   render();
-  toast(`Role ${target.fullName} diubah menjadi ${newRole}.`);
+  toast(`Jabatan ${u.fullName} diubah menjadi ${norm}.`);
 }
 
-function adminResetUserPasswordModal(userId) {
-  const target = db.localUsers.find(u => u.id === userId);
-  if (!target) return;
-  openModal(`Ubah Password: ${target.fullName}`, `
-    <div class="field"><label>Password Baru untuk ${target.email}</label><input id="admNewPass" value="${generateStrongRandomPassword(10)}"></div>
+function openAdminResetPasswordModal(userId) {
+  const u = db.localUsers.find(x => x.id === userId);
+  if (!u) return;
+  const rnd = generateStrongRandomPassword(10);
+  openModal(`Reset Sandi: ${u.fullName}`, `
+    <div class="field" style="margin-bottom:10px"><label>Email / ID</label><input value="${u.email}" disabled></div>
+    <div class="field"><label>Password Baru</label>
+      <div style="display:flex;gap:6px">
+        <input id="admNewPass" type="text" value="${rnd}">
+        <button type="button" class="tiny" onclick="document.getElementById('admNewPass').value=generateStrongRandomPassword(10)">🎲 Acak</button>
+      </div>
+    </div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeModal()">Batal</button>
-      <button class="btn primary" onclick="applyAdminResetPassword('${userId}')">Simpan Password Baru</button>
+      <button type="button" class="btn" onclick="closeModal()">Batal</button>
+      <button type="button" class="btn primary" onclick="saveAdminResetPassword('${userId}')">Simpan Password Baru</button>
     </div>
   `);
 }
 
-function applyAdminResetPassword(userId) {
-  const target = db.localUsers.find(u => u.id === userId);
-  const np = document.getElementById('admNewPass').value.trim();
-  if (!target || np.length < 6) return toast('Password minimal 6 karakter.');
-  target.password = np;
-  target.status = 'Aktif';
-  db.failedLoginAttempts[(target.email || '').toLowerCase()] = 0;
-  db.passwordResetRequests.forEach(r => { if ((r.identifier || '').toLowerCase() === (target.email || '').toLowerCase()) r.status = 'Selesai'; });
+function saveAdminResetPassword(userId) {
+  const u = db.localUsers.find(x => x.id === userId);
+  const np = (document.getElementById('admNewPass')?.value || '').trim();
+  if (!u || np.length < 4) return toast('Password minimal 4 karakter.');
+  u.password = np;
+  u.status = 'Aktif';
+  db.failedLoginAttempts[(u.email || '').toLowerCase()] = 0;
   saveLocal();
+  writeAudit('Reset Sandi User', `Reset sandi akun ${u.email}`);
   closeModal();
   render();
-  toast(`Password untuk ${target.fullName} telah diperbarui.`);
+  toast(`Password baru untuk ${u.fullName} berhasil diperbarui.`);
 }
 
-async function toggleStaffStatus(userId) {
-  const target = db.localUsers.find(u => u.id === userId);
-  if (!target) return;
-  const nextStatus = target.status === 'Nonaktif' ? 'Aktif' : 'Nonaktif';
-  target.status = nextStatus;
+async function toggleUserActiveStatus(userId) {
+  const u = db.localUsers.find(x => x.id === userId);
+  if (!u) return;
+  if (normalizeRole(u.role) === 'Super Admin' && u.status === 'Aktif') {
+    return toast('Akun Super Admin utama tidak boleh dinonaktifkan.');
+  }
+  const nextStatus = u.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+  u.status = nextStatus;
   if (nextStatus === 'Aktif') {
-    await reactivateLockedAccount(target.email);
-  } else {
-    saveLocal();
-    if (sb && !usingDemo && (target.email || '').includes('@')) {
-      try { await sb.from('profiles').update({ status: 'Nonaktif' }).ilike('email', target.email); } catch (_) {}
-    }
-    render();
-    toast('Status akun diubah menjadi Nonaktif.');
+    db.failedLoginAttempts[(u.email || '').toLowerCase()] = 0;
+    db.lockedUserAlerts.forEach(al => {
+      if ((al.identifier || '').toLowerCase() === (u.email || '').toLowerCase()) al.resolved = true;
+    });
   }
+  saveLocal();
+  if (sb && !usingDemo && (u.email || '').includes('@')) {
+    try {
+      await sb.from('profiles').update({ status: nextStatus, failed_login_attempts: nextStatus === 'Aktif' ? 0 : 3 }).ilike('email', u.email);
+    } catch (_) {}
+  }
+  writeAudit('Ubah Status Akun', `${u.email} -> ${nextStatus}`);
+  updateNotifDot();
+  render();
+  toast(`Status akun ${u.fullName} menjadi ${nextStatus}.`);
 }
 
-/* CLEAR DATA / BERSIHKAN DATA */
 function openClearDataModal() {
-  if (!isSuperAdmin() && getActiveUser().role !== 'Ketua') {
-    return toast('Hanya Super Admin atau Ketua yang dapat membersihkan data.');
-  }
-  openModal(appLang === 'en' ? 'Clear & Reset Operational Data' : 'Bersihkan & Reset Data Operasional', `
-    <div class="notice-box" style="border-color:#fecaca;background:#fef2f2;color:#991b1b">
-      <b>${appLang === 'en' ? 'Warning:' : 'Perhatian:'}</b> ${appLang === 'en'
-        ? 'Selected data will be permanently cleared from local storage, Supabase, and synced to Google Sheets. Login accounts (Super Admin, Board, Members) will NOT be deleted.'
-        : 'Data yang dipilih akan dihapus permanen dari penyimpanan lokal, Supabase, dan disinkronkan ke Google Sheets. Akun login (Super Admin, Pengurus, Anggota) TIDAK akan terhapus.'}
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:12px;margin-bottom:14px">
-      <label><input type="checkbox" id="clrCash" checked> ${appLang === 'en' ? 'Cash & Accounting' : 'Kas & Akuntansi'} (${db.cash.length})</label>
-      <label><input type="checkbox" id="clrPayments" checked> ${appLang === 'en' ? 'Installment Payments' : 'Pembayaran Angsuran'} (${db.payments.length})</label>
-      <label><input type="checkbox" id="clrLoans" checked> ${appLang === 'en' ? 'Loans Data' : 'Data Pinjaman'} (${db.loans.length})</label>
-      <label><input type="checkbox" id="clrSavings" checked> ${appLang === 'en' ? 'Member Savings' : 'Data Simpanan'} (${db.savings.length})</label>
-      <label><input type="checkbox" id="clrApprovals" checked> ${appLang === 'en' ? 'Approval Queue' : 'Antrean Approval'} (${db.approvals.length})</label>
-      <label><input type="checkbox" id="clrShu"> ${appLang === 'en' ? 'SHU Distribution' : 'Distribusi SHU'} (${db.shu.length})</label>
-      <label><input type="checkbox" id="clrMembers"> ${appLang === 'en' ? 'Members Registry' : 'Buku Induk Anggota'} (${db.members.length})</label>
-      <label><input type="checkbox" id="clrAudit"> ${appLang === 'en' ? 'Audit Logs' : 'Jejak Audit Log'} (${(db.audit || []).length})</label>
-    </div>
-    <div class="field">
-      <label>${appLang === 'en' ? 'Type "BERSIHKAN" to confirm:' : 'Ketik "BERSIHKAN" untuk konfirmasi:'}</label>
-      <input id="clrConfirmInput" placeholder="BERSIHKAN">
+  openModal(t('clearDataTitle'), `
+    <div class="notice-box">${t('clearDataSub')}</div>
+    <div style="display:grid;gap:8px;font-size:12px">
+      <label><input type="checkbox" id="clrSavings"> ${appLang === 'en' ? 'Clear Savings Transactions' : 'Hapus Data Simpanan'}</label>
+      <label><input type="checkbox" id="clrLoans"> ${appLang === 'en' ? 'Clear Loan Records' : 'Hapus Data Pinjaman'}</label>
+      <label><input type="checkbox" id="clrPayments"> ${appLang === 'en' ? 'Clear Installment Payments' : 'Hapus Riwayat Pembayaran Angsuran'}</label>
+      <label><input type="checkbox" id="clrCash"> ${appLang === 'en' ? 'Clear Cash & Accounting Journal' : 'Hapus Jurnal Kas & Akuntansi'}</label>
+      <label><input type="checkbox" id="clrShu"> ${appLang === 'en' ? 'Clear SHU Distribution Records' : 'Hapus Data Pembagian SHU'}</label>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="closeModal()">${appLang === 'en' ? 'Cancel' : 'Batal'}</button>
-      <button type="button" class="btn danger" onclick="executeClearData()">🗑 ${appLang === 'en' ? 'Clear Selected Data Now' : 'Bersihkan Data Sekarang'}</button>
+      <button type="button" class="btn danger" onclick="executeClearSelectedData()">${appLang === 'en' ? 'Delete Selected Data' : 'Hapus Data Terpilih'}</button>
     </div>
   `);
 }
 
-async function executeClearData() {
-  const confirmVal = (document.getElementById('clrConfirmInput')?.value || '').trim().toUpperCase();
-  if (confirmVal !== 'BERSIHKAN') {
-    return toast(appLang === 'en' ? 'Please type BERSIHKAN to confirm.' : 'Ketik kata BERSIHKAN untuk mengonfirmasi penghapusan.');
-  }
+async function executeClearSelectedData() {
+  const cSav = document.getElementById('clrSavings')?.checked;
+  const cLoa = document.getElementById('clrLoans')?.checked;
+  const cPay = document.getElementById('clrPayments')?.checked;
+  const cCsh = document.getElementById('clrCash')?.checked;
+  const cShu = document.getElementById('clrShu')?.checked;
 
-  const doCash = document.getElementById('clrCash')?.checked;
-  const doPayments = document.getElementById('clrPayments')?.checked;
-  const doLoans = document.getElementById('clrLoans')?.checked;
-  const doSavings = document.getElementById('clrSavings')?.checked;
-  const doApprovals = document.getElementById('clrApprovals')?.checked;
-  const doShu = document.getElementById('clrShu')?.checked;
-  const doMembers = document.getElementById('clrMembers')?.checked;
-  const doAudit = document.getElementById('clrAudit')?.checked;
-
-  const clearedNames = [];
-  if (doCash) { db.cash = []; clearedNames.push('Kas'); }
-  if (doPayments) { db.payments = []; clearedNames.push('Angsuran'); }
-  if (doLoans) { db.loans = []; clearedNames.push('Pinjaman'); }
-  if (doSavings) { db.savings = []; clearedNames.push('Simpanan'); }
-  if (doApprovals) { db.approvals = []; clearedNames.push('Approval'); }
-  if (doShu) { db.shu = []; clearedNames.push('SHU'); }
-  if (doMembers) { db.members = []; clearedNames.push('Anggota'); }
-  if (doAudit) { db.audit = []; }
+  if (cSav) { db.savings = []; if (sb && !usingDemo) try { await sb.from('savings').delete().neq('id', ''); } catch (_) {} }
+  if (cLoa) { db.loans = []; if (sb && !usingDemo) try { await sb.from('loans').delete().neq('id', ''); } catch (_) {} }
+  if (cPay) { db.payments = []; if (sb && !usingDemo) try { await sb.from('loan_payments').delete().neq('id', ''); } catch (_) {} }
+  if (cCsh) { db.cash = []; if (sb && !usingDemo) try { await sb.from('cash_transactions').delete().neq('id', ''); } catch (_) {} }
+  if (cShu) { db.shu = []; }
 
   saveLocal();
-
-  if (sb && !usingDemo) {
-    try {
-      if (doCash) await sb.from('cash_transactions').delete().neq('id', '');
-      if (doPayments) await sb.from('loan_payments').delete().neq('id', '');
-      if (doLoans) await sb.from('loans').delete().neq('id', '');
-      if (doSavings) await sb.from('savings').delete().neq('id', '');
-      if (doApprovals) await sb.from('approvals').delete().neq('id', '');
-      if (doMembers) await sb.from('members').delete().neq('id', '');
-    } catch (_) {}
-  }
-
-  writeAudit('Bersihkan Data', `Membersihkan modul: ${clearedNames.join(', ') || 'Audit'}`);
-  triggerAutoSheetSync('clear_data');
+  triggerAutoSheetSync();
+  writeAudit('Bersihkan Data', 'Menghapus modul operasional terpilih');
   closeModal();
   render();
-  toast(appLang === 'en' ? 'Selected operational data has been cleared!' : 'Data operasional terpilih berhasil dibersihkan!');
+  toast('Data operasional terpilih telah dibersihkan.');
+}
+
+async function saveSettings() {
+  const prevName = db.settings.name;
+  db.settings = {
+    ...db.settings,
+    name: document.getElementById('setName').value.trim() || 'KOPERASI BUMI IMPACT',
+    email: document.getElementById('setEmail').value.trim(),
+    phone: document.getElementById('setPhone').value.trim(),
+    year: document.getElementById('setYear').value.trim() || '2026',
+    address: document.getElementById('setAddr').value.trim(),
+    ketuaName: document.getElementById('setKetua').value.trim() || 'Ketua Koperasi',
+    bendaharaName: document.getElementById('setBendahara').value.trim() || 'Bendahara Koperasi',
+    asetTetap: Number(document.getElementById('setAsetTetap').value) || 0,
+    hutangLancar: Number(document.getElementById('setHutangLancar').value) || 0
+  };
+  saveLocal();
+  if (db.settings.name !== prevName) {
+    document.querySelectorAll('.crumb, .brand strong').forEach(el => {
+      if (el.textContent.trim() === prevName) el.textContent = db.settings.name;
+    });
+  }
+  writeAudit('Simpan Pengaturan Lembaga', `Update profil & neraca awal ${db.settings.name}`);
+  toast('Pengaturan lembaga & saldo awal neraca berhasil disimpan.');
+}
+
+async function saveConnections() {
+  const url = document.getElementById('sbUrlInput').value.trim();
+  const key = document.getElementById('sbKeyInput').value.trim();
+  const shUrl = document.getElementById('sheetsUrlInput').value.trim();
+  const shSecret = document.getElementById('sheetsSecretInput').value.trim();
+
+  sbConfig = { url, anonKey: key };
+  localStorage.setItem('kbi_supabase_cfg', JSON.stringify(sbConfig));
+
+  sheetsConfig = { ...sheetsConfig, url: shUrl, secret: shSecret };
+  localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
+
+  initSupabaseClient();
+  if (!usingDemo) {
+    await loadProfileAndData(true);
+  }
+  if (sheetsConfig.url) {
+    await syncAllToGoogleSheets(false);
+  } else {
+    render();
+    toast('Konfigurasi koneksi berhasil disimpan.');
+  }
 }
 
 function settings() {
   const u = getActiveUser();
-  const role = u.role;
-  const fullControl = isSuperAdmin() || role === 'Ketua';
-  const adminLimited = role === 'Admin';
-  const lockedList = (db.lockedUserAlerts || []).filter(a => !a.resolved);
+  const fullControl = isSuperAdmin();
+  const adminLimited = u.role === 'Admin';
+  const isConnOpen = !!settingsSections.connections;
+  const isMatrixOpen = !!settingsSections.matrix;
 
-  const matrixRows = Object.keys(ROLE_PERMISSIONS).map(r => {
-    const p = ROLE_PERMISSIONS[r];
+  if (!fullControl && !adminLimited) {
+    return `
+      <div class="section-head">
+        <div><h2>${t('navSettings')}</h2><p>${appLang === 'en' ? 'Manage your personal profile and password' : 'Kelola profil dan kata sandi akun pribadi Anda'}</p></div>
+        <button type="button" class="btn primary" onclick="accountModal()">🔐 ${appLang === 'en' ? 'Change My Password / Name' : 'Ubah Password / Nama Akun Saya'}</button>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>${appLang === 'en' ? 'Active Account Information' : 'Informasi Akun Aktif'}</h3><p>${appLang === 'en' ? 'Your current login session and role' : 'Sesi masuk dan jabatan Anda saat ini'}</p></div></div>
+        <div class="form-grid">
+          <div class="field"><label>${appLang === 'en' ? 'Full Name' : 'Nama Lengkap'}</label><input value="${u.fullName}" disabled></div>
+          <div class="field"><label>Role / Jabatan</label><input value="${u.role}" disabled></div>
+          <div class="field"><label>Email / ID</label><input value="${u.email}" disabled></div>
+          <div class="field"><label>Status</label><input value="${u.status || 'Aktif'}" disabled></div>
+        </div>
+      </div>
+    `;
+  }
+
+  const permKeys = ['dashboard','members','memberReg','savings','financeTx','reports','documents','settings','approvals'];
+  const matrixRows = Object.keys(ROLE_META).map(r => {
+    const p = ROLE_PERMISSIONS[r] || {};
     return `<tr>
       <td><b>${r}</b></td>
-      <td>${p.dashboard}</td>
-      <td>${p.members}</td>
-      <td>${p.memberReg}</td>
-      <td>${p.savings}</td>
-      <td>${p.financeTx}</td>
-      <td>${p.reports}</td>
-      <td>${p.documents}</td>
-      <td>${p.settings}</td>
-      <td>${p.approvals}</td>
+      ${permKeys.map(k => `<td>${p[k] || '-'}</td>`).join('')}
     </tr>`;
   }).join('');
 
   return `
     <div class="section-head">
-      <div><h2>${t('navSettings')}</h2><p>${t('settingsSubtitle')} (${role}): <b>${(ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role].settings) || 'Akun Pribadi'}</b></p></div>
+      <div><h2>${t('navSettings')}</h2><p>${t('settingsSubtitle')} (${u.role}): <b>${fullControl ? (appLang === 'en' ? 'Full' : 'Penuh') : (appLang === 'en' ? 'Limited' : 'Terbatas')}</b></p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn primary" onclick="accountModal()">🔐 ${appLang === 'en' ? 'Change My Password (Custom / Random)' : 'Ubah Password Akun Saya (Manual / Acak)'}</button>
-        ${fullControl ? `<button class="btn danger" onclick="openClearDataModal()">${t('btnClearData')}</button>` : ''}
+        <button type="button" class="btn primary" onclick="accountModal()">🔐 ${appLang === 'en' ? 'Change My Password (Manual / Random)' : 'Ubah Password Akun Saya (Manual / Acak)'}</button>
+        ${fullControl ? `<button type="button" class="btn danger" onclick="openClearDataModal()">${t('btnClearData')}</button>` : ''}
       </div>
     </div>
 
-    ${fullControl && lockedList.length ? `
-    <div class="panel" style="border-color:#fca5a5;background:#fef2f2">
-      <div class="panel-head"><div><h3 style="color:#b91c1c">⚠️ Akun Terkunci Otomatis (3x Salah Password)</h3><p style="color:#991b1b">Aktifkan kembali akun pengguna di bawah ini agar dapat login kembali.</p></div></div>
-      ${lockedList.map(a => `
-        <div class="notif-card-item" style="border-color:#fecaca">
-          <div>
-            <div class="notif-card-title">${a.fullName} (${a.role})</div>
-            <div class="notif-card-meta">Email/ID: <b>${a.identifier}</b> • Waktu Terkunci: ${a.time}</div>
-          </div>
-          <button type="button" class="btn primary" style="padding:7px 12px;font-size:11px" onclick="reactivateLockedAccount('${a.identifier.replace(/'/g, "\\'")}', '${a.id}')">✓ Aktifkan Kembali</button>
-        </div>
-      `).join('')}
-    </div>` : ''}
-
     ${(fullControl || adminLimited) ? `
     <div class="panel">
-      <div class="panel-head"><div><h3>${t('matrixTitle')}</h3><p>${t('matrixSub')}</p></div></div>
+      <div class="panel-head">
+        <div><h3>${t('matrixTitle')}</h3><p>${t('matrixSub')}</p></div>
+        <button type="button" class="btn" style="padding:6px 12px;font-size:11px" onclick="toggleSettingsSection('matrix')">${getSectionToggleLabel(isMatrixOpen)}</button>
+      </div>
+      ${isMatrixOpen ? `
       <div class="table-wrap">
         <table>
           <thead><tr><th>Role / Jabatan</th><th>Dashboard</th><th>Manajemen Anggota</th><th>Pendaftaran Anggota</th><th>Simpanan</th><th>Transaksi Keuangan</th><th>Laporan Keuangan</th><th>Surat &amp; Dokumen</th><th>Pengaturan</th><th>Approval</th></tr></thead>
           <tbody>${matrixRows}</tbody>
         </table>
-      </div>
+      </div>` : ''}
     </div>` : ''}
 
     ${fullControl ? buildRoleDashboardEditorCard() : ''}
 
-    ${(fullControl || adminLimited) ? `
+    ${fullControl ? `
     <div class="panel">
       <div class="panel-head">
         <div><h3>${t('userMgmtTitle')}</h3><p>${t('userMgmtSub')}</p></div>
-        <button class="btn primary" onclick="openCreateUserModal()">+ ${appLang === 'en' ? 'Create New Account' : 'Buat Akun Baru'}</button>
+        <button type="button" class="btn primary" onclick="openCreateUserModal()">+ ${appLang === 'en' ? 'Create New Account' : 'Buat Akun Baru'}</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -3719,16 +3784,18 @@ function settings() {
             ${db.localUsers.map(usr => `<tr>
               <td><b>${usr.fullName}</b></td>
               <td>${usr.email}</td>
-              <td>${fullControl && usr.email !== 'admin' ? `
-                <select class="period-select" style="padding:4px 8px;font-size:11px" onchange="changeUserRole('${usr.id}', this.value)">
-                  ${Object.keys(ROLE_META).map(rOpt => `<option value="${rOpt}" ${normalizeRole(usr.role) === rOpt ? 'selected' : ''}>${rOpt}</option>`).join('')}
+              <td>
+                <select onchange="changeUserRole('${usr.id}', this.value)" style="border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:10.5px;background:#faf8ff">
+                  ${Object.keys(ROLE_META).map(r => `<option value="${r}" ${normalizeRole(usr.role) === r ? 'selected' : ''}>${r}</option>`).join('')}
                 </select>
-              ` : `<b>${usr.role}</b>`}</td>
-              <td><span class="status ${usr.status === 'Nonaktif' ? 'bad' : ''}">${usr.status || 'Aktif'}</span></td>
-              <td><div class="actions">
-                ${fullControl ? `<button class="tiny" onclick="adminResetUserPasswordModal('${usr.id}')">🔑 Ubah Sandi</button>` : ''}
-                ${fullControl && usr.email !== 'admin' ? `<button class="tiny" onclick="toggleStaffStatus('${usr.id}')">${usr.status === 'Nonaktif' ? '✓ Aktifkan' : 'Nonaktifkan'}</button>` : ''}
-              </div></td>
+              </td>
+              <td><span class="status ${usr.status === 'Aktif' ? '' : 'bad'}">${usr.status || 'Aktif'}</span></td>
+              <td>
+                <div class="actions">
+                  <button type="button" class="tiny" onclick="openAdminResetPasswordModal('${usr.id}')">🔑 Ubah Sandi</button>
+                  <button type="button" class="tiny" onclick="toggleUserActiveStatus('${usr.id}')">${usr.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                </div>
+              </td>
             </tr>`).join('')}
           </tbody>
         </table>
@@ -3741,19 +3808,25 @@ function settings() {
       <div class="form-grid">
         <div class="field"><label>Nama Koperasi</label><input id="setName" value="${db.settings.name}"></div>
         <div class="field"><label>Tahun Buku Aktif</label><input id="setYear" value="${db.settings.year}"></div>
-        <div class="field"><label>Nama Ketua Koperasi</label><input id="setKetua" value="${db.settings.ketuaName || 'Ketua Koperasi'}"></div>
-        <div class="field"><label>Nama Bendahara Koperasi</label><input id="setBendahara" value="${db.settings.bendaharaName || 'Bendahara Koperasi'}"></div>
+        <div class="field"><label>Nama Ketua Koperasi</label><input id="setKetua" value="${db.settings.ketuaName || ''}"></div>
+        <div class="field"><label>Nama Bendahara Koperasi</label><input id="setBendahara" value="${db.settings.bendaharaName || ''}"></div>
         <div class="field"><label>Email Resmi</label><input id="setEmail" value="${db.settings.email}"></div>
         <div class="field"><label>Telepon / WA</label><input id="setPhone" value="${db.settings.phone}"></div>
         <div class="field"><label>Nilai Aset Tetap / Inventaris (Rp)</label><input id="setAsetTetap" type="number" value="${db.settings.asetTetap || 15000000}"></div>
         <div class="field"><label>Kewajiban Lancar Lainnya (Rp)</label><input id="setHutangLancar" type="number" value="${db.settings.hutangLancar || 500000}"></div>
         <div class="field full"><label>Alamat Lengkap</label><input id="setAddr" value="${db.settings.address}"></div>
       </div>
-      <div class="modal-actions"><button class="btn primary" onclick="saveSettings()">Simpan Identitas &amp; Neraca</button></div>
+      <div class="modal-actions">
+        <button type="button" class="btn primary" onclick="saveSettings()">Simpan Identitas &amp; Neraca</button>
+      </div>
     </div>
 
     <div class="panel">
-      <div class="panel-head"><div><h3>Koneksi Database Supabase &amp; Google Sheets</h3><p>Sinkronisasi otomatis ke database dan spreadsheet Google Drive.</p></div></div>
+      <div class="panel-head">
+        <div><h3>Koneksi Database Supabase &amp; Google Sheets</h3><p>Sinkronisasi otomatis ke database dan spreadsheet Google Drive.</p></div>
+        <button type="button" class="btn" style="padding:6px 12px;font-size:11px" onclick="toggleSettingsSection('connections')">${getSectionToggleLabel(isConnOpen)}</button>
+      </div>
+      ${isConnOpen ? `
       <div class="form-grid">
         <div class="field"><label>Supabase Project URL</label><input id="sbUrlInput" value="${sbConfig.url || ''}"></div>
         <div class="field"><label>Supabase Anon Key</label><input id="sbKeyInput" type="password" value="${sbConfig.anonKey || ''}"></div>
@@ -3761,56 +3834,22 @@ function settings() {
         <div class="field"><label>Secret Token Sheets</label><input id="sheetsSecretInput" value="${sheetsConfig.secret || ''}"></div>
       </div>
       <div class="modal-actions">
-        <button class="btn" onclick="syncAllToGoogleSheets(false)">↻ Kirim Data ke Google Sheets</button>
-        <button class="btn primary" onclick="saveConnections()">Simpan Konfigurasi Koneksi</button>
-      </div>
-    </div>
-
-    <div class="panel" style="border-color:#fecaca;background:#fffafa">
-      <div class="panel-head">
-        <div>
-          <h3 style="color:#b91c1c">${t('clearDataTitle')}</h3>
-          <p>${t('clearDataSub')}</p>
-        </div>
-        <button type="button" class="btn danger" onclick="openClearDataModal()">${t('btnClearData')}</button>
-      </div>
+        <button type="button" class="btn" onclick="syncAllToGoogleSheets(false)">↻ Kirim Data ke Google Sheets</button>
+        <button type="button" class="btn primary" onclick="saveConnections()">Simpan Konfigurasi Koneksi</button>
+      </div>` : ''}
     </div>` : ''}
   `;
 }
 
-function saveSettings() {
-  db.settings.name = document.getElementById('setName').value.trim() || 'KOPERASI BUMI IMPACT';
-  db.settings.year = document.getElementById('setYear').value.trim() || '2026';
-  db.settings.ketuaName = document.getElementById('setKetua').value.trim() || 'Ketua Koperasi';
-  db.settings.bendaharaName = document.getElementById('setBendahara').value.trim() || 'Bendahara Koperasi';
-  db.settings.email = document.getElementById('setEmail').value.trim();
-  db.settings.phone = document.getElementById('setPhone').value.trim();
-  db.settings.asetTetap = Number(document.getElementById('setAsetTetap').value) || 0;
-  db.settings.hutangLancar = Number(document.getElementById('setHutangLancar').value) || 0;
-  db.settings.address = document.getElementById('setAddr').value.trim();
-  saveLocal();
-  toast('Identitas koperasi dan parameter neraca disimpan.');
-}
-
-function saveConnections() {
-  sbConfig.url = document.getElementById('sbUrlInput').value.trim();
-  sbConfig.anonKey = document.getElementById('sbKeyInput').value.trim();
-  sheetsConfig.url = document.getElementById('sheetsUrlInput').value.trim();
-  sheetsConfig.secret = document.getElementById('sheetsSecretInput').value.trim();
-  localStorage.setItem('kbi_supabase_cfg', JSON.stringify(sbConfig));
-  localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
-  initSupabaseClient();
-  toast('Konfigurasi koneksi Supabase & Google Sheets diperbarui.');
-}
-
 function render() {
-  const view = document.getElementById('view');
-  if (!view) return;
   const routes = { dashboard, members, savings, loans, installments, cash, shu, neraca, phu, reports, approvals, documents, settings };
   const fn = routes[page] || dashboard;
-  view.innerHTML = fn();
+  const titleEl = document.getElementById('pageTitle');
+  if (titleEl) titleEl.textContent = getPageTitleByKey(page);
+  document.getElementById('view').innerHTML = fn();
+  updateNotifDot();
   if (page === 'dashboard') {
-    requestAnimationFrame(drawCashFlowChart);
+    setTimeout(drawCashFlowChart, 30);
   }
 }
 
@@ -3818,20 +3857,43 @@ window.addEventListener('resize', () => {
   if (page === 'dashboard') drawCashFlowChart();
 });
 
-document.addEventListener('DOMContentLoaded', () => {
-  renderBrandLogos();
-  setupShortcutIcons();
-  initSupabaseClient();
-  updateLangSwitchUI();
+renderBrandLogos();
+setupShortcutIcons();
+initSupabaseClient();
+updateLangSwitchUI();
 
+(async function boot() {
   try {
-    const savedSess = JSON.parse(sessionStorage.getItem('kbi_active_session') || 'null');
-    if (savedSess && savedSess.email) {
-      showAppForUser(savedSess);
+    const savedSession = JSON.parse(sessionStorage.getItem('kbi_active_session') || 'null');
+    if (savedSession && savedSession.email) {
+      showAppForUser(savedSession);
       if (!usingDemo) loadProfileAndData(true);
+      return;
     }
   } catch (_) {}
-});
+
+  if (sb && !usingDemo) {
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session && data.session.user) {
+        const em = data.session.user.email || '';
+        const localU = db.localUsers.find(x => (x.email || '').toLowerCase() === em.toLowerCase());
+        showAppForUser(localU || {
+          id: data.session.user.id,
+          fullName: data.session.user.user_metadata?.full_name || em.split('@')[0] || 'Pengguna',
+          email: em,
+          role: em.toLowerCase() === 'laporanharian1234@gmail.com' ? 'Super Admin' : 'Anggota',
+          status: 'Aktif'
+        });
+        loadProfileAndData(true);
+        return;
+      }
+    } catch (_) {}
+  }
+
+  document.getElementById('loginScreen').classList.add('show');
+  document.getElementById('appShell').style.display = 'none';
+})();
 </script>
 </body>
 </html>
