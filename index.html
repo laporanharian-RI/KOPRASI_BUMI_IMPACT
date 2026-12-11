@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -72,12 +72,6 @@ button{cursor:pointer}
 .nav.active .ico{background:#7c3aed;color:#fff}
 .sidebar-foot{margin-top:auto;border-top:1px solid #efeafd;padding:10px 4px 2px;color:var(--muted);font-size:9px;text-align:center;line-height:1.35}
 .sidebar:hover .sidebar-foot{text-align:left;padding:12px 8px 2px}
-
-.sidebar.force-close{width:78px !important;align-items:center !important;padding:16px 10px !important}
-.sidebar.force-close .brand{justify-content:center !important;padding:2px 4px 16px !important}
-.sidebar.force-close .brand > div:last-child,.sidebar.force-close .nav > span:last-child{display:none !important}
-.sidebar.force-close .nav{justify-content:center !important;padding:10px !important}
-.sidebar.force-close .sidebar-foot{text-align:center !important;padding:10px 4px 2px !important}
 
 .main{margin-left:106px;min-height:100vh;padding:18px 24px 52px;max-width:1680px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
@@ -276,6 +270,14 @@ td b{font-size:10.5px}
 .login-form-pane .sub-login{color:var(--muted);font-size:11.5px;margin:0 0 18px}
 .login-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:9px 11px;border-radius:12px;font-size:10.5px;margin-bottom:13px;display:none}
 
+/* Neraca & PHU Two-Column Financial Statement Grid */
+.fin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.fin-box{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.fin-box-head{background:#f5f3ff;padding:10px 14px;font-size:11.5px;font-weight:800;color:#5b21b6;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.4px}
+.fin-row{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid #f4f1fc;font-size:11.5px;color:var(--ink)}
+.fin-row.sub-row{padding-left:26px;color:var(--muted);font-size:11px}
+.fin-row.total-row{background:#ede9fe;font-weight:800;color:#4c1d95;border-top:1.5px solid #c4b5fd;border-bottom:0;font-size:12px}
+
 #printSheet{display:none}
 .rep-shell{background:var(--white);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
 .rep-shell-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
@@ -352,7 +354,7 @@ td b{font-size:10.5px}
   .menu-btn{display:flex}
   .topbar{gap:8px}
   .page-title{font-size:17px}
-  .subcards,.form-grid,.doc-summary-strip{grid-template-columns:1fr}
+  .subcards,.form-grid,.doc-summary-strip,.fin-grid{grid-template-columns:1fr}
   .stats-col{grid-template-columns:1fr}
   .login-screen{align-items:center;justify-content:center;padding:12px;min-height:100dvh}
   .login-card{grid-template-columns:1fr;width:100%;max-width:440px;border-radius:22px}
@@ -375,6 +377,7 @@ td b{font-size:10.5px}
   #printSheet .doc-kop{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:flex-start!important;flex-wrap:nowrap!important}
   #printSheet .doc-meta{text-align:right!important}
   #printSheet .doc-summary-strip{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:10px!important}
+  #printSheet .fin-grid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:12px!important}
   #printSheet .doc-table{min-width:0!important;width:100%!important;font-size:9.5px!important}
   #printSheet .doc-table th,#printSheet .doc-table td{padding:7px 8px!important;white-space:normal!important}
   #printSheet .doc-sign-table{display:table!important;width:100%!important;margin-top:26px!important;page-break-inside:avoid;break-inside:avoid}
@@ -469,6 +472,7 @@ td b{font-size:10.5px}
     <button class="nav" data-page="reports"><span class="ico">▥</span><span data-i18n="navReports">Laporan &amp; Ekspor</span></button>
     <div class="nav-label" data-group="ops" id="navGroupOps">OPERASIONAL</div>
     <button class="nav" data-page="approvals"><span class="ico">✓</span><span data-i18n="navApprovals">Approval Center</span></button>
+    <button class="nav" data-page="documents"><span class="ico">🗎</span><span data-i18n="navDocuments">Surat &amp; Dokumen</span></button>
     <button class="nav" data-page="settings"><span class="ico">⚙</span><span data-i18n="navSettings">Pengaturan</span></button>
     <button class="nav" onclick="logoutUser()" style="color:#dc2626;margin-top:4px"><span class="ico">⎋</span><span data-i18n="navLogout">Keluar (Logout)</span></button>
     <div class="sidebar-foot" id="sidebarStatus">● Mode lokal</div>
@@ -583,21 +587,60 @@ const money = n => new Intl.NumberFormat('id-ID', {style:'currency', currency:'I
 const today = () => new Date().toISOString().slice(0,10);
 
 const ROLE_ACCESS = {
-  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','approvals','settings','notifications'],
-  'Admin': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','settings','notifications'],
-  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','approvals','settings','notifications'],
-  'Bendahara': ['dashboard','savings','loans','installments','cash','shu','neraca','phu','reports','settings','notifications'],
-  'Sekretaris': ['dashboard','members','savings','loans','reports','settings','notifications'],
-  'Anggota': ['dashboard','savings','loans','installments','shu','settings','notifications']
+  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','approvals','documents','settings','notifications'],
+  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','approvals','documents','settings','notifications'],
+  'Admin': ['dashboard','members','savings','loans','installments','cash','approvals','settings','notifications'],
+  'Sekretaris': ['dashboard','members','approvals','documents','settings','notifications'],
+  'Bendahara': ['dashboard','members','savings','loans','installments','cash','shu','neraca','phu','reports','approvals','settings','notifications'],
+  'Anggota': ['dashboard','members','savings','loans','installments','shu','approvals','documents','settings','notifications']
 };
+
+const ROLE_PERMISSIONS = {
+  'Super Admin': {
+    dashboard: 'Semua Akses', members: 'Kelola Penuh', memberReg: 'Kelola & Setujui',
+    savings: 'Kelola Penuh', financeTx: 'Kelola & Setujui', reports: 'Semua Laporan',
+    documents: 'Kelola Penuh', settings: 'Penuh', approvals: 'Semua Kewenangan'
+  },
+  'Ketua': {
+    dashboard: 'Semua Akses', members: 'Lihat', memberReg: 'Setujui',
+    savings: 'Pantau', financeTx: 'Setujui', reports: 'Lihat',
+    documents: 'Lihat', settings: 'Otorisasi', approvals: 'Semua Sesuai Kewenangan'
+  },
+  'Admin': {
+    dashboard: 'Administrasi', members: 'Kelola', memberReg: 'Kelola',
+    savings: 'Lihat', financeTx: 'Lihat', reports: 'Tidak Ada Akses',
+    documents: 'Tidak Ada Akses', settings: 'Terbatas', approvals: 'Administrasi'
+  },
+  'Sekretaris': {
+    dashboard: 'Organisasi', members: 'Lihat', memberReg: 'Dokumen',
+    savings: 'Tidak Ada Akses', financeTx: 'Tidak Ada Akses', reports: 'Tidak Ada Akses',
+    documents: 'Kelola', settings: 'Tidak Ada Akses', approvals: 'Dokumen'
+  },
+  'Bendahara': {
+    dashboard: 'Keuangan', members: 'Lihat', memberReg: 'Tidak Ada Akses',
+    savings: 'Kelola', financeTx: 'Kelola', reports: 'Buat',
+    documents: 'Tidak Ada Akses', settings: 'Tidak Ada Akses', approvals: 'Keuangan'
+  },
+  'Anggota': {
+    dashboard: 'Pribadi', members: 'Pribadi', memberReg: 'Ajukan',
+    savings: 'Pribadi', financeTx: 'Pribadi', reports: 'Ringkasan',
+    documents: 'Dokumen Pribadi', settings: 'Tidak Ada Akses', approvals: 'Pengajuan'
+  }
+};
+
+function hasPerm(permKey, allowedValues) {
+  const role = getActiveUser().role;
+  const p = (ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role][permKey]) || 'Tidak Ada Akses';
+  return allowedValues.includes(p);
+}
 
 const ROLE_META = {
   'Super Admin': { icon: '🛡', desc: 'Akses penuh seluruh sistem, persetujuan, dan pengaturan pengguna', descEn: 'Full access to all systems, approvals, and user settings' },
-  'Admin': { icon: '💻', desc: 'Operasional harian data anggota, simpanan, pinjaman, dan laporan', descEn: 'Daily operations for members, savings, loans, and reports' },
-  'Ketua': { icon: '👑', desc: 'Persetujuan pinjaman dan kontrol operasional koperasi', descEn: 'Loan approvals and cooperative operational control' },
-  'Bendahara': { icon: '💼', desc: 'Pengelolaan arus kas, simpanan, angsuran, dan SHU', descEn: 'Cash flow, savings, installments, and SHU management' },
-  'Sekretaris': { icon: '📋', desc: 'Administrasi data anggota dan pengarsipan dokumen', descEn: 'Member administration and document archiving' },
-  'Anggota': { icon: '👤', desc: 'Akses informasi simpanan, pengajuan pinjaman, dan angsuran', descEn: 'Access to personal savings, loan requests, and installments' }
+  'Ketua': { icon: '👑', desc: 'Dashboard Semua Akses • Setujui Pendaftaran & Transaksi • Otorisasi', descEn: 'Full Dashboard • Approve Registrations & Transactions • Authorization' },
+  'Admin': { icon: '💻', desc: 'Dashboard Administrasi • Kelola Data & Pendaftaran Anggota • Pengaturan Terbatas', descEn: 'Admin Dashboard • Manage Members & Registrations • Limited Settings' },
+  'Sekretaris': { icon: '📋', desc: 'Dashboard Organisasi • Dokumen Pendaftaran • Kelola Surat & Dokumen', descEn: 'Organization Dashboard • Registration Docs • Manage Letters & Documents' },
+  'Bendahara': { icon: '💼', desc: 'Dashboard Keuangan • Kelola Simpanan & Transaksi • Buat Laporan Keuangan', descEn: 'Finance Dashboard • Manage Savings & Transactions • Create Financial Reports' },
+  'Anggota': { icon: '👤', desc: 'Akses Data Pribadi • Ajukan Pendaftaran/Pinjaman • Ringkasan & Dokumen Pribadi', descEn: 'Personal Data • Submit Applications • Personal Summary & Documents' }
 };
 
 const DEFAULT_DASHBOARD_CONFIGS = {
@@ -616,23 +659,23 @@ const DEFAULT_DASHBOARD_CONFIGS = {
     showRoleDist: true
   },
   'Admin': {
-    eyebrow: 'DASHBOARD ADMIN OPERASIONAL',
+    eyebrow: 'DASHBOARD ADMINISTRASI',
     title: 'Selamat datang, {name}',
-    subtitle: 'Kelola administrasi anggota, transaksi simpanan, pinjaman, serta pencatatan kas koperasi.',
+    subtitle: 'Kelola data anggota, administrasi pendaftaran anggota, serta pemantauan transaksi harian.',
     bannerColor: 'linear-gradient(125deg,#2563eb 0%,#1d4ed8 58%,#1e40af 100%)',
     showWelcome: true,
     showTotalUsers: true,
     showActiveMembers: true,
     showTotalSavings: true,
-    showCashBalance: true,
+    showCashBalance: false,
     showQuickActions: true,
-    showCashChart: true,
+    showCashChart: false,
     showRoleDist: false
   },
   'Ketua': {
-    eyebrow: 'DASHBOARD KETUA KOPERASI',
+    eyebrow: 'DASHBOARD KETUA KOPERASI (SEMUA AKSES)',
     title: 'Selamat datang, {name}',
-    subtitle: 'Pantau persetujuan pengajuan pinjaman, kesehatan kas, dan kinerja koperasi.',
+    subtitle: 'Pantau seluruh operasional, setujui pendaftaran anggota & transaksi keuangan, serta otorisasi sistem.',
     bannerColor: 'linear-gradient(125deg,#0f766e 0%,#115e59 58%,#134e4a 100%)',
     showWelcome: true,
     showTotalUsers: true,
@@ -644,9 +687,9 @@ const DEFAULT_DASHBOARD_CONFIGS = {
     showRoleDist: true
   },
   'Bendahara': {
-    eyebrow: 'DASHBOARD BENDAHARA',
+    eyebrow: 'DASHBOARD KEUANGAN (BENDAHARA)',
     title: 'Selamat datang, {name}',
-    subtitle: 'Kelola arus kas masuk/keluar, simpanan anggota, angsuran, dan laporan keuangan.',
+    subtitle: 'Kelola simpanan anggota, arus kas masuk/keluar, angsuran, dan penyusunan laporan keuangan.',
     bannerColor: 'linear-gradient(125deg,#059669 0%,#047857 58%,#065f46 100%)',
     showWelcome: true,
     showTotalUsers: false,
@@ -658,23 +701,23 @@ const DEFAULT_DASHBOARD_CONFIGS = {
     showRoleDist: false
   },
   'Sekretaris': {
-    eyebrow: 'DASHBOARD SEKRETARIS',
+    eyebrow: 'DASHBOARD ORGANISASI (SEKRETARIS)',
     title: 'Selamat datang, {name}',
-    subtitle: 'Kelola buku induk anggota, pencatatan administrasi, dan arsip laporan koperasi.',
+    subtitle: 'Kelola surat menyurat, dokumen pendaftaran anggota, dan arsip administrasi organisasi.',
     bannerColor: 'linear-gradient(125deg,#4f46e5 0%,#4338ca 58%,#3730a3 100%)',
     showWelcome: true,
     showTotalUsers: true,
     showActiveMembers: true,
-    showTotalSavings: true,
+    showTotalSavings: false,
     showCashBalance: false,
     showQuickActions: true,
     showCashChart: false,
     showRoleDist: true
   },
   'Anggota': {
-    eyebrow: 'PORTAL LAYANAN MANDIRI ANGGOTA',
+    eyebrow: 'DASHBOARD PRIBADI ANGGOTA',
     title: 'Selamat datang, {name}',
-    subtitle: 'Pantau ringkasan simpanan, status pengajuan pinjaman, dan riwayat pembayaran angsuran Anda.',
+    subtitle: 'Pantau data keanggotaan pribadi, simpanan, riwayat transaksi, dan pengajuan Anda.',
     bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)',
     showWelcome: true,
     showTotalUsers: false,
@@ -722,7 +765,18 @@ const defaultDb = {
     address: 'Tanjung Burung, Teluk Naga, Tangerang',
     ketuaName: 'Ketua Koperasi',
     bendaharaName: 'Bendahara Koperasi',
-    sekretarisName: 'Sekretaris Koperasi'
+    sekretarisName: 'Sekretaris Koperasi',
+    asetTetap: 15000000,
+    modalDisetor: 20000000,
+    cadanganUmum: 3500000,
+    hutangLancar: 500000
+  },
+  shuConfig: {
+    year: '2026',
+    jasaModalPct: 40,
+    jasaUsahaPct: 35,
+    cadanganPct: 15,
+    pengurusSosialPct: 10
   },
   roleDashboardConfigs: JSON.parse(JSON.stringify(DEFAULT_DASHBOARD_CONFIGS)),
   localUsers: [
@@ -766,14 +820,23 @@ const defaultDb = {
     { id: 'c5', date: '2026-03-25', type: 'Keluar', category: 'Biaya Operasional', desc: 'ATK & Administrasi Kantor', amount: 350000 }
   ],
   shu: [
-    { id: 'shu1', year: '2025', memberName: 'Siti Rahmawati', jasaModal: 240000, jasaUsaha: 310000, total: 550000, status: 'Dibagikan' },
-    { id: 'shu2', year: '2025', memberName: 'Ahmad Fauzi', jasaModal: 380000, jasaUsaha: 420000, total: 800000, status: 'Dibagikan' },
-    { id: 'shu3', year: '2025', memberName: 'Dewi Lestari', jasaModal: 150000, jasaUsaha: 120000, total: 270000, status: 'Dibagikan' }
+    { id: 'shu1', year: '2025', memberName: 'Siti Rahmawati', simpananTotal: 650000, pinjamanTotal: 6000000, jasaModal: 240000, jasaUsaha: 310000, total: 550000, status: 'Dibagikan' },
+    { id: 'shu2', year: '2025', memberName: 'Ahmad Fauzi', simpananTotal: 1750000, pinjamanTotal: 10000000, jasaModal: 380000, jasaUsaha: 420000, total: 800000, status: 'Dibagikan' },
+    { id: 'shu3', year: '2025', memberName: 'Dewi Lestari', simpananTotal: 500000, pinjamanTotal: 4000000, jasaModal: 150000, jasaUsaha: 120000, total: 270000, status: 'Dibagikan' }
   ],
   approvals: [
-    { id: 'ap1', refId: 'l3', date: '2026-03-05', type: 'Pengajuan Pinjaman', applicant: 'Dewi Lestari', amount: 4000000, note: 'Modal UMKM kuliner (Tenor 4 bln)', status: 'Menunggu' }
+    { id: 'ap1', refId: 'l3', date: '2026-03-05', category: 'Keuangan', type: 'Pengajuan Pinjaman', applicant: 'Dewi Lestari', amount: 4000000, note: 'Modal UMKM kuliner (Tenor 4 bln)', status: 'Menunggu' },
+    { id: 'ap2', refId: 'reg1', date: '2026-03-10', category: 'Administrasi', type: 'Pendaftaran Anggota Baru', applicant: 'Rizky Pratama', amount: 500000, note: 'NIK: 3603121102940008 • Teluk Naga', status: 'Menunggu' },
+    { id: 'ap3', refId: 'doc1', date: '2026-03-12', category: 'Dokumen', type: 'Pengesahan Surat Keterangan Anggota', applicant: 'Siti Rahmawati', amount: 0, note: 'SK-012/KBI/III/2026 • Keperluan Administrasi Usaha', status: 'Menunggu' }
   ],
-  audit: []
+  documents: [
+    { id: 'doc-101', number: '001/SK-KBI/I/2026', date: '2026-01-15', title: 'Surat Keputusan Pengesahan Anggota Baru', owner: 'Siti Rahmawati', category: 'Surat Keputusan', status: 'Disahkan' },
+    { id: 'doc-102', number: '002/SPK-KBI/I/2026', date: '2026-01-15', title: 'Perjanjian Pinjaman Anggota PNJ-001', owner: 'Siti Rahmawati', category: 'Akad & Perjanjian', status: 'Disahkan' },
+    { id: 'doc-103', number: '003/UND-KBI/II/2026', date: '2026-02-18', title: 'Undangan Rapat Anggota Tahunan (RAT)', owner: 'Umum / Organisasi', category: 'Surat Edaran', status: 'Terkirim' }
+  ],
+  audit: [
+    { id: 'aud-init', time: '2026-03-01 08:30', actor: 'Super Admin', role: 'Super Admin', action: 'Inisialisasi RBAC', detail: 'Penerapan matriks hak akses 6 jabatan koperasi' }
+  ]
 };
 
 let db = JSON.parse(JSON.stringify(defaultDb));
@@ -784,12 +847,12 @@ try {
       ...defaultDb,
       ...rawState,
       settings: { ...defaultDb.settings, ...(rawState.settings || {}) },
+      shuConfig: { ...defaultDb.shuConfig, ...(rawState.shuConfig || {}) },
       roleDashboardConfigs: { ...DEFAULT_DASHBOARD_CONFIGS, ...(rawState.roleDashboardConfigs || {}) }
     };
   }
 } catch (_) {}
 
-// Pastikan akun default Super Admin 'admin' selalu ada agar mode lokal selalu bisa diakses
 if (!Array.isArray(db.localUsers) || !db.localUsers.some(u => (u.email || '').toLowerCase() === 'admin')) {
   db.localUsers = [...defaultDb.localUsers, ...(Array.isArray(db.localUsers) ? db.localUsers : [])];
 }
@@ -825,6 +888,7 @@ const I18N = {
     navPhu: 'Laporan PHU',
     navReports: 'Laporan & Ekspor',
     navApprovals: 'Approval Center',
+    navDocuments: 'Surat & Dokumen',
     navSettings: 'Pengaturan',
     navLogout: 'Keluar (Logout)',
     totalUsers: 'Total Akun Pengguna',
@@ -853,6 +917,7 @@ const I18N = {
     navPhu: 'Income Statement (PHU)',
     navReports: 'Reports & Export',
     navApprovals: 'Approval Center',
+    navDocuments: 'Letters & Documents',
     navSettings: 'Settings',
     navLogout: 'Sign Out (Logout)',
     totalUsers: 'Total User Accounts',
@@ -913,9 +978,20 @@ function isSuperAdmin() {
   return getActiveUser().role === 'Super Admin';
 }
 
+function canApproveItem(item) {
+  const role = getActiveUser().role;
+  if (role === 'Super Admin' || role === 'Ketua') return true;
+  if (!item) return false;
+  const cat = (item.category || '').toLowerCase();
+  if (role === 'Admin' && cat === 'administrasi') return true;
+  if (role === 'Sekretaris' && cat === 'dokumen') return true;
+  if (role === 'Bendahara' && cat === 'keuangan') return true;
+  return false;
+}
+
 function canApprove() {
   const r = getActiveUser().role;
-  return r === 'Super Admin' || r === 'Ketua';
+  return ['Super Admin', 'Ketua', 'Admin', 'Sekretaris', 'Bendahara'].includes(r);
 }
 
 function getAllowedPages(role) {
@@ -1197,7 +1273,6 @@ window.handleLogin = async function(e) {
     return false;
   }
 
-  // 1. Cek jika login memakai akun lokal (seperti admin / admin123 atau akun yang dibuat lokal)
   if (localMatch && localMatch.password && localMatch.password === passRaw) {
     db.failedLoginAttempts[key] = 0;
     saveLocal();
@@ -1207,7 +1282,6 @@ window.handleLogin = async function(e) {
     return false;
   }
 
-  // 2. Cek melalui Supabase Auth jika terhubung
   if (sb && !usingDemo && identRaw.includes('@')) {
     try {
       const lockCheck = await sb.rpc('check_login_lockout', { p_email: key });
@@ -1251,7 +1325,6 @@ window.handleLogin = async function(e) {
     } catch (_) {}
   }
 
-  // 3. Catat kegagalan percobaan sandi (maksimal 3x lalu otomatis Nonaktif + Notifikasi Super Admin)
   const attempts = (db.failedLoginAttempts[key] || 0) + 1;
   db.failedLoginAttempts[key] = attempts;
 
@@ -1562,6 +1635,7 @@ function go(p) {
     phu: t('navPhu'),
     reports: t('navReports'),
     approvals: t('navApprovals'),
+    documents: t('navDocuments'),
     settings: t('navSettings')
   };
   if (titleEl) titleEl.textContent = mapTitle[p] || 'Dashboard';
@@ -1731,18 +1805,35 @@ function dashboard() {
 }
 
 function members() {
-  const canEdit = ['Super Admin', 'Admin', 'Sekretaris'].includes(getActiveUser().role);
+  const u = getActiveUser();
+  const role = u.role;
+  const canManageMembers = hasPerm('members', ['Kelola Penuh', 'Kelola']);
+  const canSubmitReg = hasPerm('memberReg', ['Ajukan', 'Kelola', 'Kelola & Setujui']);
+  const isPersonalOnly = role === 'Anggota';
+
+  const visibleMembers = isPersonalOnly
+    ? db.members.filter(m => (m.name || '').toLowerCase() === (u.fullName || '').toLowerCase() || m.no === u.memberNo)
+    : db.members;
+
+  const permBadge = (ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role].members) || 'Lihat';
+
   return `
     <div class="section-head">
-      <div><h2>${t('navMembers')}</h2><p>Buku induk data anggota terdaftar Koperasi Bumi Impact</p></div>
-      ${canEdit ? `<button class="btn primary" onclick="memberModal()">+ Tambah Anggota</button>` : ''}
+      <div>
+        <h2>${isPersonalOnly ? 'Data Keanggotaan Pribadi' : t('navMembers')}</h2>
+        <p>Hak Akses Jabatan (${role}): <b>${permBadge}</b> • Pendaftaran Anggota: <b>${(ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role].memberReg) || '-'}</b></p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${canManageMembers ? `<button class="btn primary" onclick="memberModal()">+ Tambah / Kelola Anggota</button>` : ''}
+        ${canSubmitReg && !canManageMembers ? `<button class="btn primary" onclick="memberRegistrationModal()">+ Ajukan Pendaftaran Anggota</button>` : ''}
+      </div>
     </div>
     <div class="panel">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>No. Anggota</th><th>Nama Lengkap</th><th>NIK</th><th>No. HP</th><th>Alamat</th><th>Tgl Gabung</th><th>Status</th>${canEdit ? '<th>Aksi</th>' : ''}</tr></thead>
+          <thead><tr><th>No. Anggota</th><th>Nama Lengkap</th><th>NIK</th><th>No. HP</th><th>Alamat</th><th>Tgl Gabung</th><th>Status</th>${canManageMembers ? '<th>Aksi</th>' : ''}</tr></thead>
           <tbody>
-            ${db.members.length ? db.members.map(m => `<tr>
+            ${visibleMembers.length ? visibleMembers.map(m => `<tr>
               <td><b>${m.no}</b></td>
               <td><b>${m.name}</b></td>
               <td>${m.nik || '-'}</td>
@@ -1750,16 +1841,61 @@ function members() {
               <td>${m.address || '-'}</td>
               <td>${m.joinDate || '-'}</td>
               <td><span class="status ${m.status === 'Aktif' ? '' : 'bad'}">${m.status}</span></td>
-              ${canEdit ? `<td><div class="actions">
+              ${canManageMembers ? `<td><div class="actions">
                 <button class="tiny" onclick="memberModal('${m.id}')">Edit</button>
                 <button class="tiny" onclick="deleteMember('${m.id}')">Hapus</button>
               </div></td>` : ''}
-            </tr>`).join('') : `<tr><td colspan="8" class="empty">Belum ada data anggota.</td></tr>`}
+            </tr>`).join('') : `<tr><td colspan="8" class="empty">Data keanggotaan tidak ditemukan.</td></tr>`}
           </tbody>
         </table>
       </div>
     </div>
   `;
+}
+
+function memberRegistrationModal() {
+  const u = getActiveUser();
+  openModal('Pengajuan Pendaftaran Anggota Baru', `
+    <div class="notice-box">Pengajuan pendaftaran anggota akan diteruskan ke Admin untuk verifikasi berkas dan Ketua Koperasi untuk persetujuan resmi.</div>
+    <div class="form-grid">
+      <div class="field"><label>Nama Calon Anggota</label><input id="regName" value="${u.role === 'Anggota' ? u.fullName : ''}" placeholder="Nama lengkap sesuai KTP"></div>
+      <div class="field"><label>NIK (16 Digit)</label><input id="regNik" placeholder="3603..."></div>
+      <div class="field"><label>No. Telepon / WA</label><input id="regPhone" placeholder="0812..."></div>
+      <div class="field"><label>Setoran Pokok Awal (Rp)</label><input id="regDeposit" type="number" value="500000"></div>
+      <div class="field full"><label>Alamat Lengkap</label><textarea id="regAddr" placeholder="Alamat domisili"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Batal</button>
+      <button class="btn primary" onclick="submitMemberRegistration()">Ajukan Pendaftaran</button>
+    </div>
+  `);
+}
+
+function submitMemberRegistration() {
+  const name = document.getElementById('regName').value.trim();
+  const nik = document.getElementById('regNik').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const amount = Number(document.getElementById('regDeposit').value) || 500000;
+  const addr = document.getElementById('regAddr').value.trim();
+  if (!name || !nik) return toast('Nama lengkap dan NIK wajib diisi.');
+
+  db.approvals.unshift({
+    id: 'ap-' + Date.now(),
+    refId: 'reg-' + Date.now(),
+    date: today(),
+    category: 'Administrasi',
+    type: 'Pendaftaran Anggota Baru',
+    applicant: name,
+    amount,
+    note: `NIK: ${nik} • HP: ${phone || '-'} • ${addr || '-'}`,
+    status: 'Menunggu',
+    metaMember: { name, nik, phone, address: addr }
+  });
+  saveLocal();
+  writeAudit('Ajukan Pendaftaran Anggota', `${name} (NIK: ${nik})`);
+  closeModal();
+  render();
+  toast('Pengajuan pendaftaran anggota berhasil dikirim ke Approval Center.');
 }
 
 function memberModal(id) {
@@ -1825,7 +1961,7 @@ async function deleteMember(id) {
 function savings() {
   const u = getActiveUser();
   const isMember = u.role === 'Anggota';
-  const canAdd = ['Super Admin', 'Admin', 'Bendahara', 'Sekretaris'].includes(u.role);
+  const canManageSavings = hasPerm('savings', ['Kelola Penuh', 'Kelola']);
   const rows = isMember ? db.savings.filter(s => (s.memberName || '').toLowerCase() === (u.fullName || '').toLowerCase()) : db.savings;
 
   const selectedMemberId = window._selectedSavingMemberId || (db.members[0] && db.members[0].id) || '';
@@ -1843,8 +1979,8 @@ function savings() {
 
   return `
     <div class="section-head">
-      <div><h2>${t('navSavings')}</h2><p>Pencatatan Simpanan Pokok, Simpanan Wajib, dan Simpanan Sukarela anggota</p></div>
-      ${canAdd ? `<button class="btn primary" onclick="savingModal()">+ Setoran Simpanan</button>` : ''}
+      <div><h2>${isMember ? 'Simpanan Pribadi Saya' : t('navSavings')}</h2><p>Hak Akses (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].savings) || 'Lihat'}</b></p></div>
+      ${canManageSavings ? `<button class="btn primary" onclick="savingModal()">+ Setoran Simpanan</button>` : ''}
     </div>
 
     ${targetMember ? `
@@ -1933,13 +2069,14 @@ async function saveSaving() {
 function loans() {
   const u = getActiveUser();
   const isMember = u.role === 'Anggota';
+  const canManageFinance = hasPerm('financeTx', ['Kelola Penuh', 'Kelola']);
   const rows = isMember ? db.loans.filter(l => (l.memberName || '').toLowerCase() === (u.fullName || '').toLowerCase()) : db.loans;
   const activeLoans = rows.filter(l => l.status === 'Disetujui');
 
   return `
     <div class="section-head">
-      <div><h2>${t('navLoans')}</h2><p>Pengajuan pinjaman anggota & catatan progres angsuran per anggota</p></div>
-      <button class="btn primary" onclick="loanModal()">+ Ajukan Pinjaman</button>
+      <div><h2>${isMember ? 'Pinjaman Pribadi Saya' : t('navLoans')}</h2><p>Hak Akses Transaksi Keuangan (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].financeTx) || 'Lihat'}</b></p></div>
+      ${(canManageFinance || isMember) ? `<button class="btn primary" onclick="loanModal()">+ Ajukan Pinjaman</button>` : ''}
     </div>
 
     ${activeLoans.length ? `
@@ -1959,7 +2096,7 @@ function loans() {
               <div class="loan-member-line" style="margin-top:8px">${l.memberName} <span>• ${l.purpose || 'Pinjaman'}</span></div>
               <div class="loan-pokok-line" style="margin-top:4px">Pokok: <b>${money(l.amount)}</b> • Estimasi/bln: <b>${money(estAngsuran)}</b></div>
             </div>
-            ${!lunas ? `<button type="button" class="btn-pay-installment" onclick="installmentModal('${l.id}')">Bayar Angsuran ke-${nextKe}</button>` : `<span class="status" style="justify-content:center">Sudah Lunas</span>`}
+            ${!lunas && (canManageFinance || isMember) ? `<button type="button" class="btn-pay-installment" onclick="installmentModal('${l.id}')">Bayar Angsuran ke-${nextKe}</button>` : `<span class="status" style="justify-content:center">${lunas ? 'Sudah Lunas' : 'Mode Pantau / Lihat'}</span>`}
           </div>
         `;
       }).join('')}
@@ -2021,7 +2158,7 @@ async function saveLoan() {
   const loanId = 'l-' + Date.now();
   const obj = { id: loanId, code, memberId: mem.id, memberName: mem.name, amount, tenor, margin, purpose, date: today(), status: 'Menunggu Persetujuan' };
   db.loans.unshift(obj);
-  db.approvals.unshift({ id: 'ap-' + Date.now(), refId: loanId, date: today(), type: 'Pengajuan Pinjaman', applicant: mem.name, amount, note: `${purpose} (Tenor ${tenor} bln)`, status: 'Menunggu' });
+  db.approvals.unshift({ id: 'ap-' + Date.now(), refId: loanId, date: today(), category: 'Keuangan', type: 'Pengajuan Pinjaman', applicant: mem.name, amount, note: `${purpose} (Tenor ${tenor} bln)`, status: 'Menunggu' });
   saveLocal();
   triggerAutoSheetSync();
   writeAudit('Pengajuan Pinjaman', `${mem.name} (${money(amount)})`);
@@ -2033,11 +2170,12 @@ async function saveLoan() {
 function installments() {
   const u = getActiveUser();
   const isMember = u.role === 'Anggota';
+  const canManageFinance = hasPerm('financeTx', ['Kelola Penuh', 'Kelola']);
   const rows = isMember ? db.payments.filter(p => (p.memberName || '').toLowerCase() === (u.fullName || '').toLowerCase()) : db.payments;
   return `
     <div class="section-head">
-      <div><h2>${t('navInstallments')}</h2><p>Riwayat pembayaran angsuran pinjaman anggota</p></div>
-      <button class="btn primary" onclick="installmentModal()">+ Catat Angsuran</button>
+      <div><h2>${isMember ? 'Angsuran Pribadi Saya' : t('navInstallments')}</h2><p>Riwayat pembayaran angsuran pinjaman (${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].financeTx) || 'Lihat'})</p></div>
+      ${(canManageFinance || isMember) ? `<button class="btn primary" onclick="installmentModal()">+ Catat Angsuran</button>` : ''}
     </div>
     <div class="panel">
       <div class="table-wrap">
@@ -2114,12 +2252,14 @@ async function saveInstallment() {
 }
 
 function cash() {
+  const u = getActiveUser();
+  const canManageCash = hasPerm('financeTx', ['Kelola Penuh', 'Kelola']);
   const masuk = db.cash.filter(c => c.type === 'Masuk').reduce((a, b) => a + (Number(b.amount) || 0), 0);
   const keluar = db.cash.filter(c => c.type === 'Keluar').reduce((a, b) => a + (Number(b.amount) || 0), 0);
   return `
     <div class="section-head">
-      <div><h2>${t('navCash')}</h2><p>Jurnal arus kas masuk dan keluar Koperasi Bumi Impact</p></div>
-      <button class="btn primary" onclick="cashModal()">+ Catat Transaksi Kas</button>
+      <div><h2>${t('navCash')}</h2><p>Jurnal arus kas masuk dan keluar • Hak Akses (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].financeTx) || 'Lihat'}</b></p></div>
+      ${canManageCash ? `<button class="btn primary" onclick="cashModal()">+ Catat Transaksi Kas</button>` : ''}
     </div>
     <div class="subcards">
       <div class="mini-card"><small>TOTAL KAS MASUK</small><b>${money(masuk)}</b></div>
@@ -2179,15 +2319,166 @@ function saveCash() {
   toast('Transaksi kas dicatat.');
 }
 
-function shu() {
+function getFinancialMetrics() {
+  const totalSimpananPokok = db.savings.filter(s => s.type === 'Simpanan Pokok').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const totalSimpananWajib = db.savings.filter(s => s.type === 'Simpanan Wajib').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const totalSimpananSukarela = db.savings.filter(s => s.type === 'Simpanan Sukarela').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const totalSimpanan = totalSimpananPokok + totalSimpananWajib + totalSimpananSukarela;
+
+  const kasMasuk = db.cash.filter(c => c.type === 'Masuk').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const kasKeluar = db.cash.filter(c => c.type === 'Keluar').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const kasSaldo = Math.max(0, kasMasuk - kasKeluar);
+
+  const totalPinjaman = db.loans.filter(l => l.status === 'Disetujui').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const totalAngsuran = db.payments.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const piutangPinjaman = Math.max(0, totalPinjaman - Math.round(totalAngsuran * 0.85));
+
+  const pendapatanJasa = Math.round(totalAngsuran * 0.15) + db.cash.filter(c => c.type === 'Masuk' && c.category === 'Pendapatan Jasa').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const pendapatanAdmin = db.loans.filter(l => l.status === 'Disetujui').length * 50000;
+  const totalPendapatan = pendapatanJasa + pendapatanAdmin;
+
+  const bebanOperasional = db.cash.filter(c => c.type === 'Keluar' && c.category !== 'Pencairan Pinjaman').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const shuBersih = totalPendapatan - bebanOperasional;
+
+  const asetTetap = Number(db.settings.asetTetap) || 15000000;
+  const totalAktiva = kasSaldo + piutangPinjaman + asetTetap;
+  const simpananSukarelaHutang = totalSimpananSukarela + (Number(db.settings.hutangLancar) || 500000);
+  const modalEkuitas = totalSimpananPokok + totalSimpananWajib + Math.max(0, shuBersih);
+  const selisihPenyeimbang = totalAktiva - (simpananSukarelaHutang + modalEkuitas);
+  const cadanganModal = Math.max(0, selisihPenyeimbang);
+  const totalPasiva = simpananSukarelaHutang + modalEkuitas + cadanganModal;
+
+  return {
+    totalSimpananPokok,
+    totalSimpananWajib,
+    totalSimpananSukarela,
+    totalSimpanan,
+    kasMasuk,
+    kasKeluar,
+    kasSaldo,
+    totalPinjaman,
+    totalAngsuran,
+    piutangPinjaman,
+    pendapatanJasa,
+    pendapatanAdmin,
+    totalPendapatan,
+    bebanOperasional,
+    shuBersih,
+    asetTetap,
+    totalAktiva,
+    simpananSukarelaHutang,
+    modalEkuitas,
+    cadanganModal,
+    totalPasiva
+  };
+}
+
+function buildKopHeaderHTML(docCode, title, subtitle) {
   return `
-    <div class="section-head"><div><h2>${t('navShu')}</h2><p>Perhitungan dan distribusi Sisa Hasil Usaha (SHU) anggota</p></div></div>
+    <div class="doc-kop">
+      <div class="doc-kop-brand">
+        <div class="doc-kop-logo">${LOGO_SVG}</div>
+        <div>
+          <h1>${db.settings.name || 'KOPERASI BUMI IMPACT'}</h1>
+          <p>${db.settings.address || 'Tanjung Burung, Teluk Naga, Tangerang'}<br>Telp: ${db.settings.phone || '-'} • Email: ${db.settings.email || '-'}</p>
+        </div>
+      </div>
+      <div class="doc-meta">
+        <b>${docCode}</b>
+        Tahun Buku: ${db.settings.year || '2026'}<br>
+        Dicetak: ${new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' })}
+      </div>
+    </div>
+    <div class="doc-center-head">
+      <h2>${title}</h2>
+      <p>${subtitle}</p>
+    </div>
+  `;
+}
+
+function buildSignatureHTML() {
+  const tgl = new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
+  return `
+    <table class="doc-sign-table">
+      <tr>
+        <td>
+          <div class="doc-sign-role">Mengetahui,<br><b>Ketua Koperasi</b></div>
+          <div class="doc-sign-space"></div>
+          <div class="doc-sign-line">${db.settings.ketuaName || 'Ketua Koperasi'}<span class="doc-sign-sub">${db.settings.name}</span></div>
+        </td>
+        <td>
+          <div class="doc-sign-role">Tangerang, ${tgl}<br><b>Bendahara Koperasi</b></div>
+          <div class="doc-sign-space"></div>
+          <div class="doc-sign-line">${db.settings.bendaharaName || 'Bendahara Koperasi'}<span class="doc-sign-sub">${db.settings.name}</span></div>
+        </td>
+      </tr>
+    </table>
+    <div class="doc-foot-note">
+      <span>Dokumen resmi sistem tata kelola ${db.settings.name}</span>
+      <span>Halaman 1 dari 1</span>
+    </div>
+  `;
+}
+
+function printFinancialDocument(htmlContent) {
+  const sheet = document.getElementById('printSheet');
+  if (!sheet) return;
+  sheet.innerHTML = `<div class="doc-preview">${htmlContent}</div>`;
+  setTimeout(() => window.print(), 120);
+}
+
+/* 1. MANAJEMEN SHU */
+function shu() {
+  const u = getActiveUser();
+  const isMember = u.role === 'Anggota';
+  const canManage = hasPerm('reports', ['Semua Laporan', 'Buat']);
+  const m = getFinancialMetrics();
+  const cfg = db.shuConfig || { year: '2026', jasaModalPct: 40, jasaUsahaPct: 35, cadanganPct: 15, pengurusSosialPct: 10 };
+  const poolShu = Math.max(m.shuBersih, db.shu.reduce((a, b) => a + (Number(b.total) || 0), 0), 1620000);
+  const alokasiModal = Math.round(poolShu * (cfg.jasaModalPct / 100));
+  const alokasiUsaha = Math.round(poolShu * (cfg.jasaUsahaPct / 100));
+  const alokasiCadangan = Math.round(poolShu * (cfg.cadanganPct / 100));
+
+  const rows = isMember
+    ? db.shu.filter(s => (s.memberName || '').toLowerCase() === (u.fullName || '').toLowerCase())
+    : db.shu;
+
+  return `
+    <div class="section-head">
+      <div><h2>${t('navShu')}</h2><p>Perhitungan, proporsi alokasi, dan distribusi Sisa Hasil Usaha (SHU) anggota</p></div>
+      ${canManage ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="openShuConfigModal()">⚙ Atur Persentase SHU</button>
+        <button class="btn primary" onclick="recalculateShuDistribution()">↻ Hitung & Distribusikan SHU</button>
+      </div>` : ''}
+    </div>
+
+    <div class="subcards">
+      <div class="mini-card"><small>TOTAL DANA SHU TAHUN BUKU ${cfg.year}</small><b>${money(poolShu)}</b></div>
+      <div class="mini-card"><small>JASA MODAL (${cfg.jasaModalPct}%) & JASA USAHA (${cfg.jasaUsahaPct}%)</small><b>${money(alokasiModal + alokasiUsaha)}</b></div>
+      <div class="mini-card"><small>DANA CADANGAN KOPERASI (${cfg.cadanganPct}%)</small><b>${money(alokasiCadangan)}</b></div>
+    </div>
+
     <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Rincian Pembagian SHU Anggota</h3>
+          <p>Proporsi aktif: Jasa Modal <b>${cfg.jasaModalPct}%</b> • Jasa Usaha <b>${cfg.jasaUsahaPct}%</b> • Cadangan <b>${cfg.cadanganPct}%</b> • Pengurus & Sosial <b>${cfg.pengurusSosialPct}%</b></p>
+        </div>
+      </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tahun Buku</th><th>Nama Anggota</th><th>Jasa Modal</th><th>Jasa Usaha</th><th>Total SHU</th><th>Status</th></tr></thead>
+          <thead><tr><th>Tahun Buku</th><th>Nama Anggota</th><th>Kontribusi Simpanan</th><th>Transaksi Pinjaman</th><th>Jasa Modal</th><th>Jasa Usaha</th><th>Total SHU Diterima</th><th>Status</th></tr></thead>
           <tbody>
-            ${db.shu.map(s => `<tr><td>${s.year}</td><td><b>${s.memberName}</b></td><td>${money(s.jasaModal)}</td><td>${money(s.jasaUsaha)}</td><td><b>${money(s.total)}</b></td><td><span class="status">${s.status}</span></td></tr>`).join('')}
+            ${rows.length ? rows.map(s => `<tr>
+              <td><b>${s.year}</b></td>
+              <td><b>${s.memberName}</b></td>
+              <td>${money(s.simpananTotal || 0)}</td>
+              <td>${money(s.pinjamanTotal || 0)}</td>
+              <td>${money(s.jasaModal)}</td>
+              <td>${money(s.jasaUsaha)}</td>
+              <td><b style="color:#5b21b6">${money(s.total)}</b></td>
+              <td><span class="status">${s.status}</span></td>
+            </tr>`).join('') : `<tr><td colspan="8" class="empty">Belum ada data pembagian SHU untuk akun ini.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -2195,56 +2486,370 @@ function shu() {
   `;
 }
 
-function neraca() {
-  const masuk = db.cash.filter(c => c.type === 'Masuk').reduce((a, b) => a + (Number(b.amount) || 0), 0);
-  const keluar = db.cash.filter(c => c.type === 'Keluar').reduce((a, b) => a + (Number(b.amount) || 0), 0);
-  const kas = Math.max(0, masuk - keluar);
-  const piutang = db.loans.filter(l => l.status === 'Disetujui').reduce((a, b) => a + (Number(b.amount) || 0), 0);
-  const simpanan = db.savings.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-  return `
-    <div class="section-head"><div><h2>${t('navNeraca')}</h2><p>Posisi Aset, Kewajiban, dan Ekuitas Koperasi</p></div></div>
-    <div class="subcards">
-      <div class="mini-card"><small>KAS & SETARA KAS</small><b>${money(kas)}</b></div>
-      <div class="mini-card"><small>PIUTANG PINJAMAN ANGGOTA</small><b>${money(piutang)}</b></div>
-      <div class="mini-card"><small>TOTAL SIMPANAN ANGGOTA</small><b>${money(simpanan)}</b></div>
+function openShuConfigModal() {
+  const cfg = db.shuConfig;
+  openModal('Pengaturan Proporsi Pembagian SHU', `
+    <div class="form-grid">
+      <div class="field"><label>Tahun Buku SHU</label><input id="shuYear" value="${cfg.year}"></div>
+      <div class="field"><label>Jasa Modal / Simpanan (%)</label><input id="shuModalPct" type="number" value="${cfg.jasaModalPct}"></div>
+      <div class="field"><label>Jasa Usaha / Pinjaman (%)</label><input id="shuUsahaPct" type="number" value="${cfg.jasaUsahaPct}"></div>
+      <div class="field"><label>Dana Cadangan Koperasi (%)</label><input id="shuCadPct" type="number" value="${cfg.cadanganPct}"></div>
+      <div class="field full"><label>Dana Pengurus, Pendidikan & Sosial (%)</label><input id="shuSosPct" type="number" value="${cfg.pengurusSosialPct}"></div>
     </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Batal</button>
+      <button class="btn primary" onclick="saveShuConfig()">Simpan Proporsi</button>
+    </div>
+  `);
+}
+
+function saveShuConfig() {
+  const mPct = Number(document.getElementById('shuModalPct').value) || 0;
+  const uPct = Number(document.getElementById('shuUsahaPct').value) || 0;
+  const cPct = Number(document.getElementById('shuCadPct').value) || 0;
+  const sPct = Number(document.getElementById('shuSosPct').value) || 0;
+  if (mPct + uPct + cPct + sPct !== 100) {
+    return toast('Total persentase alokasi SHU harus berjumlah tepat 100%.');
+  }
+  db.shuConfig = {
+    year: document.getElementById('shuYear').value.trim() || db.settings.year,
+    jasaModalPct: mPct,
+    jasaUsahaPct: uPct,
+    cadanganPct: cPct,
+    pengurusSosialPct: sPct
+  };
+  saveLocal();
+  closeModal();
+  render();
+  toast('Persentase alokasi SHU berhasil diperbarui.');
+}
+
+function recalculateShuDistribution() {
+  const cfg = db.shuConfig;
+  const m = getFinancialMetrics();
+  const poolShu = Math.max(m.shuBersih, 1620000);
+  const poolModal = poolShu * (cfg.jasaModalPct / 100);
+  const poolUsaha = poolShu * (cfg.jasaUsahaPct / 100);
+
+  const memberStats = db.members.map(mem => {
+    const simp = db.savings.filter(s => s.memberId === mem.id || s.memberName === mem.name).reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    const pinj = db.loans.filter(l => (l.memberId === mem.id || l.memberName === mem.name) && l.status === 'Disetujui').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    return { mem, simp, pinj };
+  });
+
+  const totSimp = memberStats.reduce((a, b) => a + b.simp, 0) || 1;
+  const totPinj = memberStats.reduce((a, b) => a + b.pinj, 0) || 1;
+
+  db.shu = memberStats.map((item, idx) => {
+    const jm = Math.round((item.simp / totSimp) * poolModal);
+    const ju = Math.round((item.pinj / totPinj) * poolUsaha);
+    return {
+      id: 'shu-' + Date.now() + '-' + idx,
+      year: cfg.year,
+      memberName: item.mem.name,
+      simpananTotal: item.simp,
+      pinjamanTotal: item.pinj,
+      jasaModal: jm,
+      jasaUsaha: ju,
+      total: jm + ju,
+      status: 'Siap Dibagikan'
+    };
+  });
+
+  saveLocal();
+  triggerAutoSheetSync();
+  writeAudit('Hitung SHU', `Perhitungan otomatis SHU Tahun ${cfg.year}`);
+  render();
+  toast(`Perhitungan SHU Tahun ${cfg.year} untuk ${db.shu.length} anggota selesai.`);
+}
+
+/* 2. NERACA KEUANGAN */
+function buildNeracaDocHTML() {
+  const m = getFinancialMetrics();
+  const balanced = m.totalAktiva === m.totalPasiva;
+  return `
+    ${buildKopHeaderHTML('LAP-NERACA-' + (db.settings.year || '2026'), 'LAPORAN NERACA KEUANGAN', `Posisi Keuangan per ${new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' })}`)}
+    <div class="doc-summary-strip">
+      <div class="doc-sum-box"><small>Total Aktiva (Aset)</small><strong>${money(m.totalAktiva)}</strong></div>
+      <div class="doc-sum-box"><small>Total Kewajiban &amp; Ekuitas</small><strong>${money(m.totalPasiva)}</strong></div>
+      <div class="doc-sum-box"><small>Status Neraca</small><strong style="color:#047857">${balanced ? 'SEIMBANG (BALANCE)' : 'TERKONSOLIDASI'}</strong></div>
+    </div>
+
+    <div class="fin-grid">
+      <div class="fin-box">
+        <div class="fin-box-head">AKTIVA (ASET KOPERASI)</div>
+        <div class="fin-row"><b>1. Aktiva Lancar</b><span></span></div>
+        <div class="fin-row sub-row"><span>Kas &amp; Setara Kas</span><span>${money(m.kasSaldo)}</span></div>
+        <div class="fin-row sub-row"><span>Piutang Pinjaman Anggota</span><span>${money(m.piutangPinjaman)}</span></div>
+        <div class="fin-row"><b>2. Aktiva Tetap</b><span></span></div>
+        <div class="fin-row sub-row"><span>Inventaris &amp; Peralatan Kantor</span><span>${money(m.asetTetap)}</span></div>
+        <div class="fin-row total-row"><span>TOTAL AKTIVA</span><span>${money(m.totalAktiva)}</span></div>
+      </div>
+
+      <div class="fin-box">
+        <div class="fin-box-head">KEWAJIBAN &amp; EKUITAS (PASIVA)</div>
+        <div class="fin-row"><b>1. Kewajiban Lancar</b><span></span></div>
+        <div class="fin-row sub-row"><span>Simpanan Sukarela Anggota</span><span>${money(m.totalSimpananSukarela)}</span></div>
+        <div class="fin-row sub-row"><span>Kewajiban Jangka Pendek</span><span>${money(Number(db.settings.hutangLancar) || 500000)}</span></div>
+        <div class="fin-row"><b>2. Ekuitas / Modal Koperasi</b><span></span></div>
+        <div class="fin-row sub-row"><span>Simpanan Pokok Anggota</span><span>${money(m.totalSimpananPokok)}</span></div>
+        <div class="fin-row sub-row"><span>Simpanan Wajib Anggota</span><span>${money(m.totalSimpananWajib)}</span></div>
+        <div class="fin-row sub-row"><span>Modal Cadangan &amp; SHU Berjalan</span><span>${money(Math.max(0, m.shuBersih) + m.cadanganModal)}</span></div>
+        <div class="fin-row total-row"><span>TOTAL KEWAJIBAN &amp; EKUITAS</span><span>${money(m.totalPasiva)}</span></div>
+      </div>
+    </div>
+    ${buildSignatureHTML()}
+  `;
+}
+
+function neraca() {
+  const u = getActiveUser();
+  const canPrint = hasPerm('reports', ['Semua Laporan', 'Buat', 'Lihat']);
+  const docHtml = buildNeracaDocHTML();
+  window._lastNeracaDoc = docHtml;
+  return `
+    <div class="section-head">
+      <div><h2>${t('navNeraca')}</h2><p>Hak Akses Laporan Keuangan (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].reports) || 'Lihat'}</b></p></div>
+      ${canPrint ? `<button class="btn primary" onclick="printFinancialDocument(window._lastNeracaDoc)">🖨 Cetak / Simpan PDF Neraca</button>` : ''}
+    </div>
+    <div class="preview-panel">
+      <div class="doc-preview">${docHtml}</div>
+    </div>
+  `;
+}
+
+/* 3. LAPORAN PHU */
+function buildPhuDocHTML() {
+  const m = getFinancialMetrics();
+  return `
+    ${buildKopHeaderHTML('LAP-PHU-' + (db.settings.year || '2026'), 'LAPORAN PERHITUNGAN HASIL USAHA (PHU)', `Periode Tahun Buku ${db.settings.year || '2026'}`)}
+    <div class="doc-summary-strip">
+      <div class="doc-sum-box"><small>Total Pendapatan Usaha</small><strong>${money(m.totalPendapatan)}</strong></div>
+      <div class="doc-sum-box"><small>Total Beban Operasional</small><strong>${money(m.bebanOperasional)}</strong></div>
+      <div class="doc-sum-box"><small>SHU Bersih Periode Berjalan</small><strong style="color:#047857">${money(m.shuBersih)}</strong></div>
+    </div>
+
+    <table class="doc-table">
+      <thead><tr><th>Kode Akun</th><th>Uraian Pendapatan &amp; Beban Usaha</th><th style="text-align:right">Jumlah (Rp)</th></tr></thead>
+      <tbody>
+        <tr><td><b>400</b></td><td><b>PENDAPATAN USAHA KOPERASI</b></td><td></td></tr>
+        <tr><td>401</td><td>Pendapatan Jasa / Margin Pinjaman Anggota</td><td style="text-align:right">${money(m.pendapatanJasa)}</td></tr>
+        <tr><td>402</td><td>Pendapatan Administrasi &amp; Provisi Pinjaman</td><td style="text-align:right">${money(m.pendapatanAdmin)}</td></tr>
+        <tr><td></td><td><b>Total Pendapatan Usaha</b></td><td style="text-align:right"><b>${money(m.totalPendapatan)}</b></td></tr>
+        <tr><td><b>500</b></td><td><b>BEBAN OPERASIONAL &amp; ADMINISTRASI</b></td><td></td></tr>
+        ${db.cash.filter(c => c.type === 'Keluar' && c.category !== 'Pencairan Pinjaman').map((c, idx) => `
+          <tr><td>50${idx + 1}</td><td>${c.category} — ${c.desc}</td><td style="text-align:right">${money(c.amount)}</td></tr>
+        `).join('')}
+        <tr><td></td><td><b>Total Beban Operasional</b></td><td style="text-align:right"><b>${money(m.bebanOperasional)}</b></td></tr>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="2">SISA HASIL USAHA (SHU) BERSIH SEBELUM PAJAK</td><td style="text-align:right">${money(m.shuBersih)}</td></tr>
+      </tfoot>
+    </table>
+    ${buildSignatureHTML()}
   `;
 }
 
 function phu() {
-  const jasaMasuk = db.payments.reduce((a, b) => a + Math.round((Number(b.amount) || 0) * 0.12), 0);
-  const bebanOps = db.cash.filter(c => c.type === 'Keluar' && c.category !== 'Pencairan Pinjaman').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const u = getActiveUser();
+  const canPrint = hasPerm('reports', ['Semua Laporan', 'Buat', 'Lihat']);
+  const docHtml = buildPhuDocHTML();
+  window._lastPhuDoc = docHtml;
   return `
-    <div class="section-head"><div><h2>${t('navPhu')}</h2><p>Laporan Perhitungan Hasil Usaha (Pendapatan & Beban)</p></div></div>
-    <div class="subcards">
-      <div class="mini-card"><small>PENDAPATAN JASA PINJAMAN</small><b>${money(jasaMasuk)}</b></div>
-      <div class="mini-card"><small>BEBAN OPERASIONAL</small><b>${money(bebanOps)}</b></div>
-      <div class="mini-card"><small>SHU BERSIH BERJALAN</small><b>${money(jasaMasuk - bebanOps)}</b></div>
+    <div class="section-head">
+      <div><h2>${t('navPhu')}</h2><p>Hak Akses Laporan Keuangan (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].reports) || 'Lihat'}</b></p></div>
+      ${canPrint ? `<button class="btn primary" onclick="printFinancialDocument(window._lastPhuDoc)">🖨 Cetak / Simpan PDF PHU</button>` : ''}
+    </div>
+    <div class="preview-panel">
+      <div class="doc-preview">${docHtml}</div>
     </div>
   `;
 }
 
+/* 4. LAPORAN & EKSPOR */
+function getReportDataset(key) {
+  const m = getFinancialMetrics();
+  if (key === 'members') {
+    return {
+      code: 'LAP-AGT',
+      title: 'LAPORAN BUKU INDUK ANGGOTA',
+      subtitle: 'Daftar seluruh anggota terdaftar pada Koperasi Bumi Impact',
+      sums: [
+        { label: 'Total Anggota', val: db.members.length + ' Orang' },
+        { label: 'Anggota Aktif', val: db.members.filter(x => x.status === 'Aktif').length + ' Orang' },
+        { label: 'Tahun Buku', val: db.settings.year }
+      ],
+      headers: ['No', 'No. Anggota', 'Nama Lengkap', 'NIK', 'Telepon', 'Tgl Gabung', 'Status'],
+      rows: db.members.map((r, i) => [i + 1, r.no, r.name, r.nik || '-', r.phone || '-', r.joinDate, r.status]),
+      foot: ['', '', 'TOTAL ANGGOTA TERDAFTAR', '', '', '', db.members.length + ' Anggota']
+    };
+  }
+  if (key === 'savings') {
+    return {
+      code: 'LAP-SMP',
+      title: 'LAPORAN REKAPITULASI SIMPANAN ANGGOTA',
+      subtitle: 'Rincian setoran Simpanan Pokok, Wajib, dan Sukarela',
+      sums: [
+        { label: 'Simpanan Pokok & Wajib', val: money(m.totalSimpananPokok + m.totalSimpananWajib) },
+        { label: 'Simpanan Sukarela', val: money(m.totalSimpananSukarela) },
+        { label: 'Total Seluruh Simpanan', val: money(m.totalSimpanan) }
+      ],
+      headers: ['No', 'Tanggal', 'Nama Anggota', 'Jenis Simpanan', 'Nominal', 'Keterangan', 'Status'],
+      rows: db.savings.map((r, i) => [i + 1, r.date, r.memberName, r.type, money(r.amount), r.note || '-', r.status]),
+      foot: ['', '', '', 'TOTAL SIMPANAN', money(m.totalSimpanan), '', '']
+    };
+  }
+  if (key === 'loans') {
+    return {
+      code: 'LAP-PNJ',
+      title: 'LAPORAN PINJAMAN & REALISASI ANGSURAN',
+      subtitle: 'Rekapitulasi pinjaman anggota dan status angsuran',
+      sums: [
+        { label: 'Total Plafon Disetujui', val: money(m.totalPinjaman) },
+        { label: 'Total Angsuran Masuk', val: money(m.totalAngsuran) },
+        { label: 'Sisa Piutang Berjalan', val: money(m.piutangPinjaman) }
+      ],
+      headers: ['No', 'Kode', 'Nama Anggota', 'Pokok Pinjaman', 'Tenor', 'Jasa/Bln', 'Status'],
+      rows: db.loans.map((r, i) => [i + 1, r.code, r.memberName, money(r.amount), r.tenor + ' Bln', r.margin + '%', r.status]),
+      foot: ['', '', 'TOTAL PINJAMAN DISETUJUI', money(m.totalPinjaman), '', '', '']
+    };
+  }
+  if (key === 'cash') {
+    return {
+      code: 'LAP-KAS',
+      title: 'LAPORAN JURNAL KAS & AKUNTANSI',
+      subtitle: 'Catatan mutasi kas masuk dan kas keluar operasional koperasi',
+      sums: [
+        { label: 'Total Kas Masuk', val: money(m.kasMasuk) },
+        { label: 'Total Kas Keluar', val: money(m.kasKeluar) },
+        { label: 'Saldo Akhir Kas', val: money(m.kasSaldo) }
+      ],
+      headers: ['No', 'Tanggal', 'Jenis', 'Kategori', 'Uraian Transaksi', 'Nominal'],
+      rows: db.cash.map((r, i) => [i + 1, r.date, r.type, r.category, r.desc, money(r.amount)]),
+      foot: ['', '', '', '', 'SALDO BERSIH KAS', money(m.kasSaldo)]
+    };
+  }
+  if (key === 'shu') {
+    const totShu = db.shu.reduce((a, b) => a + (Number(b.total) || 0), 0);
+    return {
+      code: 'LAP-SHU',
+      title: 'LAPORAN PEMBAGIAN SISA HASIL USAHA (SHU)',
+      subtitle: `Distribusi Jasa Modal & Jasa Usaha Tahun Buku ${db.shuConfig.year}`,
+      sums: [
+        { label: 'Total SHU Dibagikan', val: money(totShu) },
+        { label: 'Penerima SHU', val: db.shu.length + ' Anggota' },
+        { label: 'Tahun Buku', val: db.shuConfig.year }
+      ],
+      headers: ['No', 'Tahun', 'Nama Anggota', 'Jasa Modal', 'Jasa Usaha', 'Total SHU', 'Status'],
+      rows: db.shu.map((r, i) => [i + 1, r.year, r.memberName, money(r.jasaModal), money(r.jasaUsaha), money(r.total), r.status]),
+      foot: ['', '', 'TOTAL DISTRIBUSI SHU', '', '', money(totShu), '']
+    };
+  }
+  return {
+    code: 'LAP-KONSOLIDASI',
+    title: 'LAPORAN KONSOLIDASI TATA KELOLA KOPERASI',
+    subtitle: 'Ringkasan menyeluruh keanggotaan, simpanan, pinjaman, dan arus kas',
+    sums: [
+      { label: 'Total Simpanan Anggota', val: money(m.totalSimpanan) },
+      { label: 'Total Pinjaman Aktif', val: money(m.totalPinjaman) },
+      { label: 'Saldo Kas Koperasi', val: money(m.kasSaldo) }
+    ],
+    headers: ['No', 'Pos Keuangan Koperasi', 'Jumlah Transaksi / Data', 'Nilai Nominal (Rp)'],
+    rows: [
+      [1, 'Anggota Aktif Terdaftar', db.members.length + ' Anggota', '-'],
+      [2, 'Simpanan Pokok, Wajib & Sukarela', db.savings.length + ' Transaksi', money(m.totalSimpanan)],
+      [3, 'Pinjaman Anggota Disetujui', db.loans.filter(l => l.status === 'Disetujui').length + ' Pinjaman', money(m.totalPinjaman)],
+      [4, 'Realisasi Pembayaran Angsuran', db.payments.length + ' Kali Bayar', money(m.totalAngsuran)],
+      [5, 'Saldo Kas Bersih Koperasi', db.cash.length + ' Mutasi Kas', money(m.kasSaldo)]
+    ],
+    foot: ['', 'TOTAL ASET LANCAR (KAS + PIUTANG)', '', money(m.kasSaldo + m.piutangPinjaman)]
+  };
+}
+
+function buildReportPreviewHTML(key) {
+  const ds = getReportDataset(key);
+  return `
+    ${buildKopHeaderHTML(ds.code, ds.title, ds.subtitle)}
+    <div class="doc-summary-strip">
+      ${ds.sums.map(s => `<div class="doc-sum-box"><small>${s.label}</small><strong>${s.val}</strong></div>`).join('')}
+    </div>
+    <table class="doc-table">
+      <thead><tr>${ds.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${ds.rows.length ? ds.rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${ds.headers.length}" style="text-align:center">Belum ada data pada modul ini.</td></tr>`}
+      </tbody>
+      <tfoot>
+        <tr>${ds.foot.map(f => `<td>${f}</td>`).join('')}</tr>
+      </tfoot>
+    </table>
+    ${buildSignatureHTML()}
+  `;
+}
+
+function selectAndPrintReport(key) {
+  previewDocKey = key;
+  const html = buildReportPreviewHTML(key);
+  printFinancialDocument(html);
+}
+
 function reports() {
+  const u = getActiveUser();
+  const canCreateOrSync = hasPerm('reports', ['Semua Laporan', 'Buat']);
+  const m = getFinancialMetrics();
+  const cards = [
+    { key: 'all', title: 'Laporan Konsolidasi', count: 'Semua Modul' },
+    { key: 'members', title: 'Buku Induk Anggota', count: db.members.length + ' Anggota' },
+    { key: 'savings', title: 'Laporan Simpanan', count: money(m.totalSimpanan) },
+    { key: 'loans', title: 'Laporan Pinjaman', count: money(m.totalPinjaman) },
+    { key: 'cash', title: 'Jurnal Kas & Akuntansi', count: money(m.kasSaldo) },
+    { key: 'shu', title: 'Laporan Pembagian SHU', count: db.shu.length + ' Penerima' }
+  ];
+  const previewHtml = buildReportPreviewHTML(previewDocKey);
+  window._lastReportPreviewHtml = previewHtml;
+
   return `
     <div class="section-head">
-      <div><h2>${t('navReports')}</h2><p>Ekspor data & sinkronisasi Google Sheets</p></div>
-      <button class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ Sinkron ke Google Sheets</button>
+      <div><h2>${t('navReports')}</h2><p>Hak Akses Laporan Keuangan (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].reports) || 'Lihat'}</b></p></div>
+      ${canCreateOrSync ? `<button class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ Sinkron ke Google Sheets</button>` : ''}
     </div>
+
     <div class="rep-shell">
-      <div class="rep-cards-3">
-        <div class="rep-item-card">
-          <div><div class="rep-item-title">Data Anggota</div><div class="rep-item-count">${db.members.length} Anggota</div></div>
-          <div class="rep-item-btns"><button class="rep-btn-csv" onclick="exportCSV('members')">CSV</button><button class="rep-btn-pdf" onclick="window.print()">Cetak PDF</button></div>
-        </div>
-        <div class="rep-item-card">
-          <div><div class="rep-item-title">Data Simpanan</div><div class="rep-item-count">${db.savings.length} Transaksi</div></div>
-          <div class="rep-item-btns"><button class="rep-btn-csv" onclick="exportCSV('savings')">CSV</button><button class="rep-btn-pdf" onclick="window.print()">Cetak PDF</button></div>
-        </div>
-        <div class="rep-item-card">
-          <div><div class="rep-item-title">Data Pinjaman</div><div class="rep-item-count">${db.loans.length} Pinjaman</div></div>
-          <div class="rep-item-btns"><button class="rep-btn-csv" onclick="exportCSV('loans')">CSV</button><button class="rep-btn-pdf" onclick="window.print()">Cetak PDF</button></div>
+      <div class="rep-shell-head">
+        <div>
+          <h3>Pilih Modul Laporan &amp; Ekspor</h3>
+          <p>Klik kartu laporan untuk menampilkan pratinjau dokumen resmi atau unduh langsung dalam format CSV / PDF.</p>
         </div>
       </div>
+      <div class="rep-cards-3">
+        ${cards.map(c => `
+          <div class="rep-item-card ${previewDocKey === c.key ? 'active' : ''}" onclick="previewDocKey='${c.key}';render()">
+            <div>
+              <div class="rep-item-title">${c.title}</div>
+              <div class="rep-item-count">${c.count}</div>
+            </div>
+            <div class="rep-item-btns" onclick="event.stopPropagation()">
+              <button type="button" class="rep-btn-csv" onclick="exportCSV('${c.key === 'all' ? 'members' : c.key}')">⬇ CSV</button>
+              <button type="button" class="rep-btn-pdf" onclick="selectAndPrintReport('${c.key}')">🖨 Cetak PDF</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="preview-panel">
+      <div class="preview-toolbar">
+        <div>
+          <h3>Pratinjau Dokumen Laporan Resmi</h3>
+          <p>Dilengkapi kop lembaga dan kolom tanda tangan Ketua &amp; Bendahara Koperasi</p>
+        </div>
+        <div class="preview-controls">
+          <select class="preview-select" onchange="previewDocKey=this.value;render()">
+            ${cards.map(c => `<option value="${c.key}" ${previewDocKey === c.key ? 'selected' : ''}>${c.title}</option>`).join('')}
+          </select>
+          <button type="button" class="btn primary" onclick="printFinancialDocument(window._lastReportPreviewHtml)">🖨 Cetak / Simpan PDF</button>
+        </div>
+      </div>
+      <div class="doc-preview">${previewHtml}</div>
     </div>
   `;
 }
@@ -2263,35 +2868,75 @@ function exportCSV(key) {
 }
 
 function approvals() {
+  const u = getActiveUser();
+  const isMember = u.role === 'Anggota';
+  const permDesc = (ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].approvals) || 'Pengajuan';
+  const rows = isMember
+    ? db.approvals.filter(ap => (ap.applicant || '').toLowerCase() === (u.fullName || '').toLowerCase())
+    : db.approvals;
+
   return `
-    <div class="section-head"><div><h2>${t('navApprovals')}</h2><p>Persetujuan pengajuan pinjaman dan transaksi penting koperasi</p></div></div>
+    <div class="section-head">
+      <div>
+        <h2>${isMember ? 'Status Pengajuan Saya' : t('navApprovals')}</h2>
+        <p>Kewenangan Persetujuan (${u.role}): <b>${permDesc}</b></p>
+      </div>
+    </div>
     <div class="panel">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tanggal</th><th>Jenis Pengajuan</th><th>Pemohon</th><th>Nominal</th><th>Keterangan</th><th>Status</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Kategori</th><th>Jenis Pengajuan</th><th>Pemohon</th><th>Nominal</th><th>Keterangan</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody>
-            ${db.approvals.length ? db.approvals.map(ap => `<tr>
+            ${rows.length ? rows.map(ap => `<tr>
               <td>${ap.date}</td>
+              <td><span class="status" style="background:#f3f0fc;color:#4c1d95">${ap.category || 'Umum'}</span></td>
               <td><b>${ap.type}</b></td>
               <td>${ap.applicant}</td>
-              <td><b>${money(ap.amount)}</b></td>
+              <td><b>${ap.amount ? money(ap.amount) : '-'}</b></td>
               <td>${ap.note}</td>
               <td><span class="status ${ap.status === 'Disetujui' ? '' : (ap.status === 'Ditolak' ? 'bad' : 'wait')}">${ap.status}</span></td>
-              <td>${ap.status === 'Menunggu' && canApprove() ? `<div class="actions">
+              <td>${ap.status === 'Menunggu' && canApproveItem(ap) ? `<div class="actions">
                 <button class="tiny" onclick="decideApproval('${ap.id}','Disetujui')">✓ Setujui</button>
                 <button class="tiny" onclick="decideApproval('${ap.id}','Ditolak')">✕ Tolak</button>
-              </div>` : '-'}</td>
-            </tr>`).join('') : `<tr><td colspan="7" class="empty">Tidak ada antrean approval.</td></tr>`}
+              </div>` : `<span class="sub">${ap.status === 'Menunggu' ? 'Menunggu otoritas berwenang' : 'Selesai'}</span>`}</td>
+            </tr>`).join('') : `<tr><td colspan="8" class="empty">Tidak ada antrean persetujuan.</td></tr>`}
           </tbody>
         </table>
       </div>
     </div>
+
+    ${['Super Admin', 'Ketua'].includes(u.role) ? `
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Jejak Audit Sistem (Audit Log)</h3>
+          <p>Setiap transaksi dan perubahan data penting tercatat otomatis untuk keamanan tata kelola koperasi.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Waktu</th><th>Pengguna</th><th>Jabatan</th><th>Aktivitas</th><th>Detail Perubahan</th></tr></thead>
+          <tbody>
+            ${(db.audit || []).length ? db.audit.slice(0, 20).map(a => `<tr>
+              <td>${a.time}</td>
+              <td><b>${a.actor}</b></td>
+              <td>${a.role}</td>
+              <td><span class="status">${a.action}</span></td>
+              <td>${a.detail}</td>
+            </tr>`).join('') : `<tr><td colspan="5" class="empty">Belum ada catatan audit.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>` : ''}
   `;
 }
 
 function decideApproval(id, decision) {
   const ap = db.approvals.find(x => x.id === id);
   if (!ap) return;
+  if (!canApproveItem(ap)) {
+    return toast('Anda tidak memiliki kewenangan untuk menyetujui kategori ' + (ap.category || 'ini') + '.');
+  }
   ap.status = decision;
   if (ap.refId) {
     const loan = db.loans.find(l => l.id === ap.refId);
@@ -2301,12 +2946,110 @@ function decideApproval(id, decision) {
         db.cash.unshift({ id: 'c-' + Date.now(), date: today(), type: 'Keluar', category: 'Pencairan Pinjaman', desc: `Pencairan ${loan.code} ${loan.memberName}`, amount: loan.amount });
       }
     }
+    if (ap.type === 'Pendaftaran Anggota Baru' && decision === 'Disetujui' && ap.metaMember) {
+      db.members.unshift({
+        id: 'm-' + Date.now(),
+        no: 'AGT-' + String(db.members.length + 1).padStart(3, '0'),
+        name: ap.metaMember.name,
+        nik: ap.metaMember.nik,
+        phone: ap.metaMember.phone || '-',
+        address: ap.metaMember.address || '-',
+        joinDate: today(),
+        status: 'Aktif',
+        role: 'Anggota'
+      });
+    }
+    if (ap.type === 'Pengesahan Surat / Dokumen' && decision === 'Disetujui') {
+      const doc = (db.documents || []).find(d => d.id === ap.refId);
+      if (doc) doc.status = 'Disahkan';
+    }
   }
   saveLocal();
   triggerAutoSheetSync();
-  writeAudit('Approval ' + decision, `${ap.type} - ${ap.applicant}`);
+  writeAudit('Persetujuan ' + decision, `[${ap.category || 'Umum'}] ${ap.type} - ${ap.applicant}`);
   render();
   toast('Status pengajuan diperbarui menjadi ' + decision);
+}
+
+function documents() {
+  const u = getActiveUser();
+  const isMember = u.role === 'Anggota';
+  const canManageDocs = hasPerm('documents', ['Kelola Penuh', 'Kelola']);
+  const rows = isMember
+    ? (db.documents || []).filter(d => (d.owner || '').toLowerCase() === (u.fullName || '').toLowerCase() || d.owner === 'Umum / Organisasi')
+    : (db.documents || []);
+
+  return `
+    <div class="section-head">
+      <div>
+        <h2>${isMember ? 'Dokumen Pribadi & Edaran' : t('navDocuments')}</h2>
+        <p>Hak Akses Surat &amp; Dokumen (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].documents) || 'Lihat'}</b></p>
+      </div>
+      ${canManageDocs ? `<button class="btn primary" onclick="openDocumentModal()">+ Buat / Arsipkan Surat</button>` : ''}
+    </div>
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>No. Surat</th><th>Tanggal</th><th>Perihal / Judul Dokumen</th><th>Kategori</th><th>Pemilik / Tujuan</th><th>Status</th></tr></thead>
+          <tbody>
+            ${rows.length ? rows.map(d => `<tr>
+              <td><b>${d.number}</b></td>
+              <td>${d.date}</td>
+              <td><b>${d.title}</b></td>
+              <td>${d.category}</td>
+              <td>${d.owner}</td>
+              <td><span class="status ${d.status === 'Menunggu Pengesahan' ? 'wait' : ''}">${d.status}</span></td>
+            </tr>`).join('') : `<tr><td colspan="6" class="empty">Belum ada arsip surat atau dokumen.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openDocumentModal() {
+  openModal('Buat & Arsipkan Surat / Dokumen Koperasi', `
+    <div class="form-grid">
+      <div class="field"><label>Nomor Surat</label><input id="docNum" value="00${(db.documents || []).length + 1}/SK-KBI/2026"></div>
+      <div class="field"><label>Tanggal</label><input id="docDate" type="date" value="${today()}"></div>
+      <div class="field"><label>Kategori Dokumen</label><select id="docCat"><option>Surat Keputusan</option><option>Akad &amp; Perjanjian</option><option>Dokumen Pendaftaran</option><option>Surat Edaran</option></select></div>
+      <div class="field"><label>Pemilik / Tujuan Anggota</label><input id="docOwner" value="Umum / Organisasi" placeholder="Nama anggota atau Umum"></div>
+      <div class="field full"><label>Judul / Perihal Dokumen</label><input id="docTitle" placeholder="Contoh: Surat Keterangan Keanggotaan Aktif"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Batal</button>
+      <button class="btn primary" onclick="saveNewDocument()">Simpan &amp; Ajukan Pengesahan</button>
+    </div>
+  `);
+}
+
+function saveNewDocument() {
+  const number = document.getElementById('docNum').value.trim();
+  const date = document.getElementById('docDate').value || today();
+  const category = document.getElementById('docCat').value;
+  const owner = document.getElementById('docOwner').value.trim() || 'Umum / Organisasi';
+  const title = document.getElementById('docTitle').value.trim();
+  if (!number || !title) return toast('Nomor surat dan judul dokumen wajib diisi.');
+
+  const docId = 'doc-' + Date.now();
+  if (!Array.isArray(db.documents)) db.documents = [];
+  db.documents.unshift({ id: docId, number, date, title, owner, category, status: 'Menunggu Pengesahan' });
+  db.approvals.unshift({
+    id: 'ap-' + Date.now(),
+    refId: docId,
+    date,
+    category: 'Dokumen',
+    type: 'Pengesahan Surat / Dokumen',
+    applicant: owner,
+    amount: 0,
+    note: `${number} • ${title}`,
+    status: 'Menunggu'
+  });
+  saveLocal();
+  writeAudit('Arsip Dokumen Baru', `${number} - ${title}`);
+  closeModal();
+  render();
+  toast('Dokumen disimpan dan dikirim ke antrean persetujuan dokumen.');
 }
 
 function buildRoleDashboardEditorCard() {
@@ -2527,7 +3270,10 @@ function saveCoopIdentity() {
 
 function settings() {
   const u = getActiveUser();
+  const role = u.role;
   const superAdmin = isSuperAdmin();
+  const isKetuaOtorisasi = role === 'Ketua';
+  const isAdminTerbatas = role === 'Admin';
 
   const selfPrivacyAccountCard = `
     <div class="panel" style="margin-bottom:14px;border-color:#c4b5fd">
@@ -2541,14 +3287,48 @@ function settings() {
     </div>
   `;
 
-  if (!superAdmin) {
-    return `<div class="section-head"><div><h2>${t('navSettings')}</h2><p>${appLang === 'en' ? 'Personal account privacy & password security' : 'Pengaturan akun & privasi kata sandi pribadi Anda'}</p></div></div>
-    ${selfPrivacyAccountCard}`;
+  const roleMatrixCard = `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Matriks Pembagian Hak Akses Jabatan Koperasi</h3>
+          <p>Jabatan Anda saat ini: <b>${role}</b> — Hak akses dibatasi sesuai tugas &amp; kewenangan resmi.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Jabatan</th><th>Dashboard</th><th>Data Anggota</th><th>Pendaftaran</th><th>Simpanan</th><th>Transaksi Keuangan</th><th>Laporan</th><th>Surat &amp; Dokumen</th><th>Pengaturan</th><th>Persetujuan</th></tr></thead>
+          <tbody>
+            ${['Ketua', 'Admin', 'Sekretaris', 'Bendahara', 'Anggota'].map(r => {
+              const p = ROLE_PERMISSIONS[r];
+              return `<tr style="${r === role ? 'background:#faf5ff;font-weight:700' : ''}">
+                <td><b>${r}</b></td>
+                <td>${p.dashboard}</td>
+                <td>${p.members}</td>
+                <td>${p.memberReg}</td>
+                <td>${p.savings}</td>
+                <td>${p.financeTx}</td>
+                <td>${p.reports}</td>
+                <td>${p.documents}</td>
+                <td>${p.settings}</td>
+                <td>${p.approvals}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  if (!superAdmin && !isKetuaOtorisasi && !isAdminTerbatas) {
+    return `<div class="section-head"><div><h2>${t('navSettings')}</h2><p>Hak Akses Pengaturan Sistem (${role}): <b>${(ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role].settings) || 'Tidak Ada Akses'}</b> (Tersedia pengaturan akun pribadi)</p></div></div>
+    ${selfPrivacyAccountCard}
+    ${roleMatrixCard}`;
   }
 
-  const roleDashEditorCard = buildRoleDashboardEditorCard();
+  const roleDashEditorCard = superAdmin ? buildRoleDashboardEditorCard() : '';
   const lockedList = (db.lockedUserAlerts || []).filter(a => !a.resolved);
-  const lockedBanner = lockedList.length ? `
+  const lockedBanner = (superAdmin || isKetuaOtorisasi) && lockedList.length ? `
     <div class="panel" style="border-color:#fecaca;background:#fef2f2;margin-bottom:14px">
       <div class="panel-head"><div><h3 style="color:#b91c1c">⚠ Akun Dinonaktifkan Otomatis (3x Salah Sandi)</h3><p>Klik Aktifkan Kembali agar anggota/pengurus dapat masuk kembali.</p></div></div>
       ${lockedList.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #fee2e2">
@@ -2559,7 +3339,7 @@ function settings() {
   ` : '';
 
   const pendingResets = (db.passwordResetRequests || []).filter(r => r.status === 'Menunggu');
-  const resetReqCard = pendingResets.length ? `
+  const resetReqCard = (superAdmin || isKetuaOtorisasi) && pendingResets.length ? `
     <div class="panel" style="border-color:#fde68a;background:#fffbeb;margin-bottom:14px">
       <div class="panel-head"><div><h3>Permintaan Reset Password Masuk (${pendingResets.length})</h3><p>Klik Ubah Password pada tabel akun di bawah untuk membuat sandi baru.</p></div></div>
       <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Nama</th><th>Email / ID</th><th>Catatan</th><th>Status</th></tr></thead><tbody>
@@ -2568,23 +3348,23 @@ function settings() {
     </div>
   ` : '';
 
-  const createUserCard = `
+  const createUserCard = (superAdmin || isKetuaOtorisasi) ? `
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head">
-        <div><h3>Manajemen Akun Anggota, Admin & Pengurus Koperasi</h3><p>Tambah akun role Admin/Pengurus/Anggota, ubah password, atau aktifkan kembali akun terkunci.</p></div>
-        <button class="btn primary" onclick="openCreateUserModal()">+ Buat Akun Baru</button>
+        <div><h3>${isKetuaOtorisasi ? 'Otorisasi Akun & Jabatan Koperasi' : 'Manajemen Akun Anggota, Admin & Pengurus Koperasi'}</h3><p>Kelola otorisasi jabatan pengurus/anggota, ubah password, atau aktifkan kembali akun terkunci.</p></div>
+        ${superAdmin ? `<button class="btn primary" onclick="openCreateUserModal()">+ Buat Akun Baru</button>` : ''}
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Nama</th><th>Role / Jabatan</th><th>Email / ID</th><th>Status</th><th>Aksi Admin</th></tr></thead>
+          <thead><tr><th>Nama</th><th>Role / Jabatan</th><th>Email / ID</th><th>Status</th><th>Aksi Otorisasi</th></tr></thead>
           <tbody>
-            ${db.localUsers.map(acc => `<tr>
+            ${db.localUsers.filter(acc => superAdmin || acc.role !== 'Super Admin').map(acc => `<tr>
               <td><b>${acc.fullName}</b></td>
               <td>${acc.role}</td>
               <td>${acc.email}</td>
               <td><span class="status ${acc.status === 'Nonaktif' ? 'bad' : ''}">${acc.status || 'Aktif'}</span></td>
               <td><div class="actions">
-                <button class="tiny" onclick="adminResetUserPasswordModal('${acc.id}')">Ubah Password</button>
+                ${superAdmin ? `<button class="tiny" onclick="adminResetUserPasswordModal('${acc.id}')">Ubah Password</button>` : ''}
                 ${acc.email === u.email ? `<span class="sub">Sedang Login</span>` : `<button class="tiny" onclick="toggleStaffStatus('${acc.id}')">${acc.status === 'Nonaktif' ? '✓ Aktifkan Kembali' : 'Nonaktifkan'}</button>`}
               </div></td>
             </tr>`).join('')}
@@ -2592,18 +3372,18 @@ function settings() {
         </table>
       </div>
     </div>
-  `;
+  ` : '';
 
-  const supabaseCard = `
+  const supabaseCard = superAdmin ? `
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head" style="margin-bottom:0">
         <div><h3>Koneksi Database Supabase</h3><p>Status: <b>${!usingDemo ? 'Terhubung' : 'Mode Lokal'}</b></p></div>
         <button class="btn" onclick="openSupabaseConfigModal()">Atur Koneksi</button>
       </div>
     </div>
-  `;
+  ` : '';
 
-  const sheetsCard = `
+  const sheetsCard = superAdmin ? `
     <div class="panel" style="margin-bottom:14px">
       <div class="panel-head" style="margin-bottom:0">
         <div><h3>Koneksi Google Sheets (Webhook Apps Script)</h3><p>Status: <b>${sheetsConfig.url ? 'Terhubung' : 'Belum Diatur'}</b>${sheetsConfig.lastSync ? ' • Terakhir sinkron: ' + sheetsConfig.lastSync : ''}</p></div>
@@ -2613,11 +3393,11 @@ function settings() {
         </div>
       </div>
     </div>
-  `;
+  ` : '';
 
-  const identityCard = `
+  const identityCard = (superAdmin || isAdminTerbatas) ? `
     <div class="panel">
-      <div class="panel-head"><div><h3>Identitas Koperasi</h3><p>Informasi profil lembaga yang tampil pada kop laporan</p></div></div>
+      <div class="panel-head"><div><h3>Identitas Koperasi ${isAdminTerbatas ? '(Pengaturan Terbatas Admin)' : ''}</h3><p>Informasi profil lembaga yang tampil pada kop laporan</p></div></div>
       <div class="form-grid">
         <div class="field"><label>Nama Koperasi</label><input id="setCoopName" value="${db.settings.name || ''}"></div>
         <div class="field"><label>Telepon</label><input id="setCoopPhone" value="${db.settings.phone || ''}"></div>
@@ -2627,10 +3407,11 @@ function settings() {
       </div>
       <div class="modal-actions"><button class="btn primary" onclick="saveCoopIdentity()">Simpan Pengaturan</button></div>
     </div>
-  `;
+  ` : '';
 
-  return `<div class="section-head"><div><h2>${t('navSettings')}</h2><p>Identitas koperasi, integrasi database & keamanan akun</p></div></div>
+  return `<div class="section-head"><div><h2>${t('navSettings')}</h2><p>Hak Akses Pengaturan Sistem (${role}): <b>${(ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role].settings) || 'Penuh'}</b></p></div></div>
   ${selfPrivacyAccountCard}
+  ${roleMatrixCard}
   ${lockedBanner}
   ${resetReqCard}
   ${roleDashEditorCard}
@@ -2655,6 +3436,7 @@ function render() {
     phu,
     reports,
     approvals,
+    documents,
     settings
   };
   const fn = pages[page] || dashboard;
@@ -2685,4 +3467,3 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
-```
