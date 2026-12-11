@@ -491,7 +491,7 @@ td b{font-size:10.5px}
 const money = n => new Intl.NumberFormat('id-ID', {style:'currency', currency:'IDR', maximumFractionDigits:0}).format(Number(n)||0);
 const today = () => new Date().toISOString().slice(0,10);
 
-/* Logo Daun di dalam Bola Bumi Krem berlatar Hijau Tua (#112a18) sesuai gambar */
+/* Logo Daun di dalam Bola Bumi Krem berlatar Hijau Tua (#112a18) */
 const LOGO_SVG = `<svg viewBox="0 0 200 200" width="200" height="200" xmlns="http://www.w3.org/2000/svg">
   <rect width="200" height="200" rx="42" fill="#112a18"/>
   <defs>
@@ -908,10 +908,6 @@ function canApprove() {
   return ['Super Admin', 'Ketua'].includes(String(getActiveUser()?.role || '').trim());
 }
 
-function isFinance() {
-  return ['Super Admin', 'Admin', 'Ketua', 'Bendahara'].includes(String(getActiveUser()?.role || '').trim());
-}
-
 function getAllowedPages() {
   const role = String(getActiveUser()?.role || 'Anggota').trim();
   return ROLE_ACCESS[role] || ROLE_ACCESS['Anggota'];
@@ -1063,17 +1059,6 @@ async function reactivateLockedAccount(lockId, userId, emailOrId) {
   saveLocal();
   render();
   toast('Akun berhasil diaktifkan kembali');
-}
-
-async function writeAudit(action, detail) {
-  if (!sb) return;
-  try {
-    await sb.from('audit_logs').insert([{
-      user_id: authSession?.user?.id || null,
-      action,
-      detail
-    }]);
-  } catch (_) {}
 }
 
 async function insertWithSchemaFallback(tableName, payload, requiredKeys = []) {
@@ -2289,10 +2274,37 @@ function settings() {
     </div>
   ` : '';
 
-  return `<div class="section-head"><div><h2>${t('nav_settings')}</h2><p>Identitas koperasi &amp; keamanan akun</p></div></div>
+  const sheetsCard = superAdmin ? `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Koneksi Google Sheets (Webhook Apps Script)</h3>
+          <p>Status: <b>${sheetsConfig.url ? 'Terhubung' : 'Belum diatur'}</b>${sheetsConfig.lastSync ? ` · Terakhir sinkron: ${sheetsConfig.lastSync}` : ''}</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ Sinkron Sekarang</button>
+          <button type="button" class="btn" onclick="sheetsConfigVisible=!sheetsConfigVisible;render()">${sheetsConfigVisible ? 'Sembunyikan' : 'Atur Google Sheets'}</button>
+        </div>
+      </div>
+      ${sheetsConfigVisible ? `<form action="javascript:void(0)" onsubmit="return saveSheetsCfg(event)">
+        <div class="form-grid">
+          ${field('URL Web App Google Apps Script','url',sheetsConfig.url,'url',true,null,true)}
+          ${field('Secret Token Keamanan','secret',sheetsConfig.secret,'text',false)}
+          ${field('Auto-Sync Otomatis','autoSync',sheetsConfig.autoSync ? 'Aktif' : 'Nonaktif','select',true,['Aktif','Nonaktif'])}
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="resetDefaultSheetsCfg()">Gunakan URL Default</button>
+          <button type="submit" class="btn primary">Simpan &amp; Sinkronkan</button>
+        </div>
+      </form>` : ''}
+    </div>
+  ` : '';
+
+  return `<div class="section-head"><div><h2>${t('nav_settings')}</h2><p>Identitas koperasi, integrasi database &amp; keamanan akun</p></div></div>
   ${securityAlertCard}
   ${accountsCard}
   ${supabaseCard}
+  ${sheetsCard}
   <div class="panel">
     <div class="panel-head"><div><h3>Identitas Koperasi</h3></div></div>
     <form action="javascript:void(0)" onsubmit="return saveCoopSettings(event)">
@@ -2348,6 +2360,29 @@ function clearSbCfg() {
   localStorage.removeItem('kbi_supabase_cfg');
   sbConfig = { url: '', key: '' }; sb = null; authSession = null; currentProfile = null;
   updateSidebarConnectionStatus(); render(); toast('Koneksi Supabase dihapus');
+}
+async function saveSheetsCfg(e) {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  sheetsConfig = {
+    ...sheetsConfig,
+    url: String(d.url || '').trim(),
+    secret: String(d.secret || '').trim(),
+    autoSync: d.autoSync === 'Aktif'
+  };
+  localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
+  sheetsConfigVisible = false;
+  updateSidebarConnectionStatus();
+  render();
+  await syncAllToGoogleSheets(false);
+  return false;
+}
+function resetDefaultSheetsCfg() {
+  sheetsConfig = { url: DEFAULT_SHEETS_URL, secret: 'kbi-rahasia-2026', autoSync: true, lastSync: sheetsConfig.lastSync || '' };
+  localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
+  updateSidebarConnectionStatus();
+  render();
+  toast('URL Google Sheets default dipulihkan');
 }
 async function saveCoopSettings(e) {
   e.preventDefault();
@@ -2482,4 +2517,3 @@ setupAuthListenerAndSession().then(() => render());
 </script>
 </body>
 </html>
-```
