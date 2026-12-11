@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1045,16 +1045,29 @@ async function reactivateLockedAccount(lockId, userId, emailOrId) {
   if (item) item.resolved = true;
 
   const acc = findAccountRecordByIdentifier(emailOrId);
+  const targetId = userId || acc?.id || '';
   if (acc) {
     acc.status = 'Aktif';
+    acc.failed_login_attempts = 0;
     db.staffStatuses = db.staffStatuses || {};
     db.staffStatuses[acc.id] = 'Aktif';
   }
-  if (sb && userId && !userId.startsWith('local-')) {
+  if (sb && targetId && !String(targetId).startsWith('local-')) {
+    let ok = false;
     try {
-      await sb.rpc('super_admin_reactivate_user', { p_target_user_id: userId });
-      await loadProfileAndData(true);
+      const { error } = await sb.rpc('super_admin_reactivate_user', { p_target_user_id: targetId });
+      if (!error) ok = true;
     } catch (_) {}
+    if (!ok) {
+      const { error: updErr } = await sb.from('profiles')
+        .update({ status: 'Aktif', failed_login_attempts: 0, locked_at: null })
+        .eq('id', targetId);
+      if (updErr) {
+        toast('Gagal update database Supabase: ' + updErr.message);
+        return;
+      }
+    }
+    await loadProfileAndData(true);
   }
   saveLocal();
   render();
@@ -1424,34 +1437,42 @@ function getRoleCounts() {
 }
 
 let readNotifIds = [];
-try { readNotifIds = JSON.parse(localStorage.getItem('kbi_read_notifs_v1') || '[]'); } catch (e) {}
-function saveReadNotifIds() { try { localStorage.setItem('kbi_read_notifs_v1', JSON.stringify(readNotifIds)); } catch (e) {} }
+try {
+  readNotifIds = JSON.parse(localStorage.getItem('kbi_read_notifs') || '[]');
+} catch (_) {
+  readNotifIds = [];
+}
+function saveReadNotifIds() {
+  try { localStorage.setItem('kbi_read_notifs', JSON.stringify(readNotifIds)); } catch (_) {}
+}
 
 function getSystemNotifications() {
   const list = [];
+  const sec = getLoginSecurityState();
+  const activeLocks = (sec.lockedAccounts || []).filter(x => !x.resolved);
+
   if (isSuperAdmin()) {
-    const sec = getLoginSecurityState();
-    (sec.lockedAccounts || []).filter(x => !x.resolved).forEach(lk => {
+    activeLocks.forEach(lk => {
       list.push({
-        id: 'sec-lock-' + lk.id,
-        title: '🚨 Akun dinonaktifkan (3x salah sandi)',
-        desc: `Akun ${lk.full_name} (${lk.identifier}) dikunci otomatis setelah 3 kali gagal memasukkan password. Periksa keamanan & aktifkan kembali di Pengaturan.`,
+        id: 'lock-notif-' + lk.id,
+        title: `🚨 Akun Dinonaktifkan (3x Salah Sandi): ${lk.full_name}`,
+        desc: `Email/ID: ${lk.identifier} (${lk.role || 'Anggota'}) dikunci otomatis karena salah sandi 3 kali. Buka Pengaturan untuk mengaktifkan kembali.`,
         date: lk.locked_at || today(),
         targetPage: 'settings'
       });
     });
-    (db.passwordResetRequests || []).forEach(r => {
-      if (r.status !== 'Selesai Direset') {
-        list.push({
-          id: 'pwd-req-' + r.id,
-          title: 'Permintaan reset password anggota',
-          desc: `${r.full_name} (${r.identifier}) meminta reset password.`,
-          date: r.requested_at || today(),
-          targetPage: 'settings'
-        });
-      }
+
+    (db.passwordResetRequests || []).filter(r => r.status === 'Menunggu Admin').forEach(req => {
+      list.push({
+        id: 'pwd-req-' + req.id,
+        title: `🔑 Permintaan Reset Password: ${req.full_name}`,
+        desc: `Akun ${req.identifier} mengajukan reset password pada ${req.requested_at || today()}.`,
+        date: req.requested_at || today(),
+        targetPage: 'settings'
+      });
     });
   }
+
   (db.loans || []).forEach(ln => {
     if ((ln.status || '') === 'Menunggu Persetujuan') {
       list.push({
@@ -1463,6 +1484,7 @@ function getSystemNotifications() {
       });
     }
   });
+
   list.push({
     id: 'welcome-kbi-system',
     title: 'Selamat datang',
@@ -1470,6 +1492,7 @@ function getSystemNotifications() {
     date: today(),
     targetPage: 'dashboard'
   });
+
   return list.map(item => ({ ...item, isRead: readNotifIds.includes(item.id) }));
 }
 
@@ -2210,6 +2233,7 @@ function settings() {
   const superAdmin = isSuperAdmin();
   const sec = getLoginSecurityState();
   const activeLocks = (sec.lockedAccounts || []).filter(x => !x.resolved);
+  const pwdReqs = (db.passwordResetRequests || []).filter(r => r.status === 'Menunggu Admin');
 
   const securityAlertCard = (superAdmin && activeLocks.length) ? `
     <div class="panel" style="margin-bottom:14px;border-color:#fca5a5;background:#fef2f2">
@@ -2229,6 +2253,324 @@ function settings() {
           `<button type="button" class="btn primary" style="padding:6px 12px;font-size:11px" onclick="reactivateLockedAccount('${lk.id}','${lk.userId||''}','${String(lk.identifier||'').replace(/'/g,"\\'")}')">✓ Aktifkan Kembali</button>`
         ])
       )}
+    </div>
+  ` : '';
+
+  const pwdResetCard = (superAdmin && pwdReqs.length) ? `
+    <div class="panel" style="margin-bottom:14px;border-color:#fde68a;background:#fffbeb">
+      <div class="panel-head">
+        <div>
+          <h3 style="color:#92400e">🔑 Permintaan Reset Password Anggota</h3>
+          <p style="color:#78350f">Atur ulang sandi sementara untuk akun berikut atau tandai selesai.</p>
+        </div>
+      </div>
+      ${table(
+        ['Tanggal', 'Nama', 'Email / ID', 'Aksi'],
+        pwdReqs.map(req => [
+          req.requested_at || '-',
+          `<b>${req.full_name}</b>`,
+          req.identifier,
+          `<div class="actions">
+            <button type="button" class="btn primary" style="padding:6px 10px;font-size:11px" onclick="openResetPasswordModal('','${String(req.identifier||'').replace(/'/g,"\\'")}','${String(req.full_name||'').replace(/'/g,"\\'")}','${req.id}')">Atur Sandi Baru</button>
+            <button type="button" class="tiny" onclick="dismissPasswordRequest('${req.id}')">Tutup</button>
+          </div>`
+        ])
+      )}
+    </div>
+  ` : '';
+
+  const combinedUsers = [...(db.users || []), ...(db.localUsers || [])];
+  const seen = new Set();
+  const allAccounts = combinedUsers.filter(usr => {
+    const k = String(usr.email || usr.id).toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
+  const accountsCard = superAdmin ? `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div><h3>Manajemen Akun &amp; Role Koperasi</h3><p>Super Admin dapat menambahkan akun role Admin, Pengurus, maupun Anggota, mengatur ulang sandi, serta mengaktifkan kembali akun nonaktif.</p></div>
+        <button type="button" class="btn primary" onclick="openCreateUserModal()">＋ Buat Akun Baru</button>
+      </div>
+      ${table(['Nama', 'Role / Jabatan', 'Email / ID', 'Status', 'Aksi'], allAccounts.map(usr => {
+        const st = usr.status || (db.staffStatuses && db.staffStatuses[usr.id]) || 'Aktif';
+        const isSelf = u && String(u.id) === String(usr.id);
+        const safeEmail = String(usr.email || usr.member_no || '').replace(/'/g, "\\'");
+        const safeName = String(usr.full_name || '').replace(/'/g, "\\'");
+        return [
+          `<b>${usr.full_name || '-'}</b>`,
+          usr.role || 'Anggota',
+          usr.email || usr.member_no || '-',
+          badge(st),
+          isSelf ? '<span class="sub">Sedang Login</span>' : `<div class="actions">
+            <button type="button" class="tiny" onclick="toggleStaffStatus('${usr.id}','${st}')">${st === 'Aktif' ? 'Nonaktifkan' : '✓ Aktifkan Kembali'}</button>
+            <button type="button" class="tiny" onclick="openResetPasswordModal('${usr.id}','${safeEmail}','${safeName}','')">Reset Sandi</button>
+            <button type="button" class="tiny" style="color:#dc2626;border-color:#fecaca;background:#fef2f2" onclick="deleteStaffAccount('${usr.id}','${safeName}')">Hapus</button>
+          </div>`
+        ];
+      }))}
+    </div>
+  ` : '';
+
+  const roleList = ['Super Admin','Admin','Ketua','Bendahara','Sekretaris','Anggota'];
+  const rCfg = getRoleDashboardConfig(selectedDashRoleTab);
+  const roleDashboardCard = superAdmin ? `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Kustomisasi Tampilan Dashboard per Role</h3>
+          <p>Atur judul sambutan, warna tema banner, dan widget yang muncul pada dashboard tiap jabatan.</p>
+        </div>
+        <select class="preview-select" onchange="selectedDashRoleTab=this.value;render()">
+          ${roleList.map(r => `<option value="${r}" ${selectedDashRoleTab===r?'selected':''}>Role: ${r}</option>`).join('')}
+        </select>
+      </div>
+      <form action="javascript:void(0)" onsubmit="return saveRoleDashboardConfig(event)">
+        <div class="form-grid">
+          ${field('Eyebrow / Label Atas', 'eyebrow', rCfg.eyebrow, 'text', true)}
+          ${field('Judul Sambutan (gunakan {name})', 'title', rCfg.title, 'text', true)}
+          ${field('Deskripsi Sambutan', 'subtitle', rCfg.subtitle, 'text', false, null, true)}
+          <div class="field full">
+            <label>Warna Tema Banner</label>
+            <select name="bannerColor">
+              <option value="linear-gradient(125deg,#4c1d95 0%,#5b21b6 58%,#7c3aed 100%)" ${rCfg.bannerColor.includes('#4c1d95')?'selected':''}>Ungu Utama (Koperasi Bumi Impact)</option>
+              <option value="linear-gradient(125deg,#1e3a8a 0%,#1d4ed8 58%,#2563eb 100%)" ${rCfg.bannerColor.includes('#1e3a8a')?'selected':''}>Biru Eksekutif (Ketua)</option>
+              <option value="linear-gradient(125deg,#065f46 0%,#047857 58%,#059669 100%)" ${rCfg.bannerColor.includes('#065f46')?'selected':''}>Hijau Zamrud (Keuangan)</option>
+              <option value="linear-gradient(125deg,#075985 0%,#0369a1 58%,#0284c7 100%)" ${rCfg.bannerColor.includes('#075985')?'selected':''}>Biru Langit (Administrasi)</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Pilih Widget yang Ditampilkan</label>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;padding:8px 0;font-size:12px">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="showWelcome" ${rCfg.showWelcome?'checked':''}> Banner Sambutan</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="statUsers" ${rCfg.statUsers?'checked':''}> Kartu Total Akun</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="statMembers" ${rCfg.statMembers?'checked':''}> Kartu Anggota Aktif</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="statSavings" ${rCfg.statSavings?'checked':''}> Kartu Total Simpanan</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="statCash" ${rCfg.statCash?'checked':''}> Kartu Kas / Pinjaman</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="showChart" ${rCfg.showChart?'checked':''}> Grafik Arus Kas</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="showRoles" ${rCfg.showRoles?'checked':''}> Distribusi Role</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" name="showQuickMenu" ${rCfg.showQuickMenu?'checked':''}> Pintasan Menu</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="resetRoleDashboardConfig()">Reset Default Role</button>
+          <button type="submit" class="btn primary">Simpan Tampilan Role</button>
+        </div>
+      </form>
+    </div>
+  ` : '';
+
+  const supabaseCard = superAdmin ? `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div><h3>Koneksi Database Supabase</h3><p>Status: <b>${sb ? 'Terhubung' : 'Mode Lokal'}</b></p></div>
+        <button type="button" class="btn" onclick="sbConfigVisible=!sbConfigVisible;render()">${sbConfigVisible ? 'Sembunyikan' : 'Atur Koneksi'}</button>
+      </div>
+      ${sbConfigVisible ? `<form action="javascript:void(0)" onsubmit="return saveSbCfg(event)">
+        <div class="form-grid">${field('Project URL','url',sbConfig.url,'text',true)}${field('Anon Public Key','key',sbConfig.key,'password',true)}</div>
+        <div class="modal-actions">${sb ? `<button type="button" class="btn danger" onclick="clearSbCfg()">Putuskan</button>` : ''}<button type="submit" class="btn primary">Simpan &amp; Hubungkan</button></div>
+      </form>` : ''}
+    </div>
+  ` : '';
+
+  const sheetsCard = superAdmin ? `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div>
+          <h3>Koneksi Google Sheets (Webhook Apps Script)</h3>
+          <p>Status: <b>${sheetsConfig.url ? 'Terhubung' : 'Belum diatur'}</b>${sheetsConfig.lastSync ? ` · Terakhir sinkron: ${sheetsConfig.lastSync}` : ''}</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ Sinkron Sekarang</button>
+          <button type="button" class="btn" onclick="sheetsConfigVisible=!sheetsConfigVisible;render()">${sheetsConfigVisible ? 'Sembunyikan' : 'Atur Google Sheets'}</button>
+        </div>
+      </div>
+      ${sheetsConfigVisible ? `<form action="javascript:void(0)" onsubmit="return saveSheetsCfg(event)">
+        <div class="form-grid">
+          ${field('URL Web App Google Apps Script','url',sheetsConfig.url,'url',true,null,true)}
+          ${field('Secret Token Keamanan','secret',sheetsConfig.secret,'text',false)}
+          ${field('Auto-Sync Otomatis','autoSync',sheetsConfig.autoSync ? 'Aktif' : 'Nonaktif','select',true,['Aktif','Nonaktif'])}
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="resetDefaultSheetsCfg()">Gunakan URL Default</button>
+          <button type="submit" class="btn primary">Simpan &amp; Sinkronkan</button>
+        </div>
+      </form>` : ''}
+    </div>
+  ` : '';
+
+  return `<div class="section-head"><div><h2>${t('nav_settings')}</h2><p>Identitas koperasi, manajemen role, integrasi database &amp; keamanan akun</p></div></div>
+  ${securityAlertCard}
+  ${pwdResetCard}
+  ${accountsCard}
+  ${roleDashboardCard}
+  ${supabaseCard}
+  ${sheetsCard}
+  <div class="panel">
+    <div class="panel-head"><div><h3>Identitas Koperasi</h3></div></div>
+    <form action="javascript:void(0)" onsubmit="return saveCoopSettings(event)">
+      <div class="form-grid">
+        ${field('Nama Koperasi','name',db.settings.name,'text',true)}
+        ${field('Telepon','phone',db.settings.phone)}
+        ${field('Email','email',db.settings.email,'email')}
+        ${field('Tahun Buku','fiscal',db.settings.fiscal)}
+        ${field('Alamat','address',db.settings.address,'text',false,null,true)}
+      </div>
+      <div class="modal-actions"><button type="submit" class="btn primary">Simpan Pengaturan</button></div>
+    </form>
+  </div>`;
+}
+
+function openResetPasswordModal(userId, emailOrId, fullName, reqId) {
+  openModal('Reset Password Akun · ' + (fullName || emailOrId), `
+    <form action="javascript:void(0)" onsubmit="return submitResetPassword(event)">
+      <input type="hidden" name="userId" value="${userId}">
+      <input type="hidden" name="identifier" value="${emailOrId}">
+      <input type="hidden" name="reqId" value="${reqId}">
+      <div class="notice-box">Akun: <b>${fullName || '-'}</b> (${emailOrId})</div>
+      <div class="form-grid">
+        ${field('Password Baru (min. 6 karakter)', 'new_password', '', 'text', true, null, true)}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn primary">Simpan Password Baru</button>
+      </div>
+    </form>
+  `);
+}
+
+function submitResetPassword(e) {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const key = String(d.identifier || '').trim().toLowerCase();
+  const acc = (db.localUsers || []).find(u => String(u.id) === String(d.userId) || String(u.email || '').toLowerCase() === key || String(u.member_no || '').toLowerCase() === key);
+  if (acc) {
+    acc.password = d.new_password;
+    acc.status = 'Aktif';
+  }
+  const sec = getLoginSecurityState();
+  delete sec.attempts[key];
+  sec.lockedAccounts.forEach(lk => {
+    if (String(lk.identifier || '').toLowerCase() === key) lk.resolved = true;
+  });
+  if (d.reqId && db.passwordResetRequests) {
+    const req = db.passwordResetRequests.find(r => r.id === d.reqId);
+    if (req) req.status = 'Selesai';
+  }
+  saveLocal();
+  closeModal();
+  render();
+  toast('Password baru berhasil diperbarui & akun aktif');
+  return false;
+}
+
+function dismissPasswordRequest(reqId) {
+  if (!db.passwordResetRequests) return;
+  const req = db.passwordResetRequests.find(r => r.id === reqId);
+  if (req) req.status = 'Ditutup';
+  saveLocal();
+  render();
+}
+
+async function deleteStaffAccount(userId, fullName) {
+  if (!isSuperAdmin()) return;
+  db.localUsers = (db.localUsers || []).filter(u => String(u.id) !== String(userId));
+  db.users = (db.users || []).filter(u => String(u.id) !== String(userId));
+  if (sb && !String(userId).startsWith('local-')) {
+    try { await sb.from('profiles').delete().eq('id', userId); } catch (_) {}
+  }
+  saveLocal();
+  render();
+  toast('Akun ' + fullName + ' dihapus');
+}
+
+async function toggleMemberStatus(memberId, currentStatus) {
+  if (!isSuperAdmin()) return;
+  const next = currentStatus === 'Aktif' ? 'Nonaktif' : 'Aktif';
+  const m = (db.members || []).find(x => String(x.id) === String(memberId));
+  if (m) m.status = next;
+  if (sb) {
+    await sb.from('members').update({ status: next }).eq('id', memberId);
+    await loadProfileAndData(true);
+  } else {
+    saveLocal();
+  }
+  render();
+  toast('Status anggota diubah menjadi ' + next);
+}
+
+async function deleteInactiveMember(memberId, fullName, status) {
+  if (!isSuperAdmin() || status !== 'Nonaktif') return;
+  db.members = (db.members || []).filter(x => String(x.id) !== String(memberId));
+  if (sb) {
+    await sb.from('members').delete().eq('id', memberId);
+    await loadProfileAndData(true);
+  } else {
+    saveLocal();
+  }
+  render();
+  toast('Data anggota ' + fullName + ' dihapus');
+}
+
+async function deleteRecordFromTable(tableName, recordId, label) {
+  if (!isSuperAdmin()) return;
+  const mapKey = {
+    savings_transactions: 'savings',
+    loans: 'loans',
+    installment_payments: 'payments',
+    cash_transactions: 'cash'
+  }[tableName];
+  if (mapKey && db[mapKey]) {
+    db[mapKey] = db[mapKey].filter(x => String(x.id) !== String(recordId));
+  }
+  if (sb) {
+    await sb.from(tableName).delete().eq('id', recordId);
+    await loadProfileAndData(true);
+  } else {
+    saveLocal();
+  }
+  render();
+  toast('Data ' + label + ' dihapus');
+}
+
+async function saveRoleDashboardConfig(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const cfg = {
+    eyebrow: fd.get('eyebrow') || '',
+    title: fd.get('title') || 'Selamat datang, {name}',
+    subtitle: fd.get('subtitle') || '',
+    bannerColor: fd.get('bannerColor') || DEFAULT_DASHBOARD_CONFIGS['Anggota'].bannerColor,
+    showWelcome: fd.get('showWelcome') === 'on',
+    statUsers: fd.get('statUsers') === 'on',
+    statMembers: fd.get('statMembers') === 'on',
+    statSavings: fd.get('statSavings') === 'on',
+    statCash: fd.get('statCash') === 'on',
+    showChart: fd.get('showChart') === 'on',
+    showRoles: fd.get('showRoles') === 'on',
+    showQuickMenu: fd.get('showQuickMenu') === 'on'
+  };
+  db.dashboardConfigs = db.dashboardConfigs || structuredClone(DEFAULT_DASHBOARD_CONFIGS);
+  db.dashboardConfigs[selectedDashRoleTab] = cfg;
+  if (sb) {
+    await sb.from('cooperative_settings').upsert([{ id: 1, dashboard_configs: db.dashboardConfigs }]);
+  }
+  saveLocal();
+  render();
+  toast('Tampilan dashboard role ' + selectedDashRoleTab + ' disimpan');
+  return false;
+}
+
+function resetRoleDashboardConfig() {
+  db.dashboardConfigs = db.dashboardConfigs || structuredClone(DEFAULT_DASHBOARD_CONFIGS);
+  db.dashboardConfigs[selectedDashRoleTab] = structuredClone(DEFAULT_DASHBOARD_CONFIGS[selectedDashRoleTab] || DEFAULT_DASHBOARD_CONFIGS['Anggota']);
+  saveLocal();
+  render();
+  toast('Tampilan role ' + selectedDashRoleTab + ' dikembalikan ke default');
+}
     </div>
   ` : '';
 
@@ -2326,20 +2668,40 @@ async function toggleStaffStatus(userId, currentStatus) {
   const acc = [...(db.users || []), ...(db.localUsers || [])].find(u => String(u.id) === String(userId));
   if (acc) {
     acc.status = next;
+    if (next === 'Aktif') acc.failed_login_attempts = 0;
     db.staffStatuses = db.staffStatuses || {};
     db.staffStatuses[acc.id] = next;
     if (next === 'Aktif') {
       const sec = getLoginSecurityState();
       const k = String(acc.email || '').toLowerCase();
       delete sec.attempts[k];
-      sec.lockedAccounts.forEach(lk => { if (String(lk.identifier || '').toLowerCase() === k) lk.resolved = true; });
+      sec.lockedAccounts.forEach(lk => {
+        if (String(lk.userId) === String(userId) || String(lk.identifier || '').toLowerCase() === k) lk.resolved = true;
+      });
     }
   }
   if (sb && !String(userId).startsWith('local-')) {
     if (next === 'Aktif') {
-      try { await sb.rpc('super_admin_reactivate_user', { p_target_user_id: userId }); } catch (_) {}
+      let ok = false;
+      try {
+        const { error } = await sb.rpc('super_admin_reactivate_user', { p_target_user_id: userId });
+        if (!error) ok = true;
+      } catch (_) {}
+      if (!ok) {
+        const { error: updErr } = await sb.from('profiles')
+          .update({ status: 'Aktif', failed_login_attempts: 0, locked_at: null })
+          .eq('id', userId);
+        if (updErr) {
+          toast('Gagal mengaktifkan di database: ' + updErr.message);
+          return;
+        }
+      }
     } else {
-      await sb.from('profiles').update({ status: next }).eq('id', userId);
+      const { error: deactErr } = await sb.from('profiles').update({ status: 'Nonaktif' }).eq('id', userId);
+      if (deactErr) {
+        toast('Gagal menonaktifkan di database: ' + deactErr.message);
+        return;
+      }
     }
     await loadProfileAndData(true);
   }
@@ -2517,3 +2879,4 @@ setupAuthListenerAndSession().then(() => render());
 </script>
 </body>
 </html>
+```
