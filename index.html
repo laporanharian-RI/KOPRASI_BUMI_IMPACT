@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -652,274 +651,201 @@ function toggleAppLang() {
   render();
 }
 
-const ROLE_ACCESS = {
-  'Super Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
-  'Admin': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
-  'Ketua': ['dashboard','members','savings','loans','installments','cash','shu','reports','neraca','phu','approvals','settings','notifications'],
-  'Bendahara': ['dashboard','savings','loans','installments','cash','shu','reports','neraca','phu','settings','notifications'],
-  'Sekretaris': ['dashboard','members','reports','neraca','phu','settings','notifications'],
-  'Anggota': ['dashboard','savings','loans','installments','settings','notifications']
+const EN_EXACT_MAP = {
+  'Dashboard': 'Dashboard',
+  'Manajemen Anggota': 'Member Management',
+  'Simpanan': 'Savings',
+  'Pinjaman': 'Loans',
+  'Pembayaran Angsuran': 'Installment Payments',
+  'Kas & Akuntansi': 'Cash & Accounting',
+  'Manajemen SHU': 'SHU Management',
+  'Neraca Keuangan': 'Balance Sheet',
+  'Laporan PHU': 'Income Statement (PHU)',
+  'Laporan & Ekspor': 'Reports & Export',
+  'Approval Center': 'Approval Center',
+  'Pengaturan': 'Settings',
+  'Notifikasi': 'Notifications',
+  'Pusat Notifikasi': 'Notification Center',
+  'Identitas koperasi & konfigurasi sistem': 'Cooperative identity & system configuration',
+  'Pengaturan Tampilan Dashboard per Role': 'Role-Based Dashboard View Settings',
+  'Atur banner sapaan, warna tema banner, dan komponen kartu/grafik yang tampil saat masing-masing role login.': 'Configure welcome banners, theme colors, and cards/charts shown when each role logs in.',
+  'Teks Label Atas Banner (Eyebrow)': 'Banner Eyebrow Label',
+  'Tema Warna Banner Dashboard': 'Dashboard Banner Color Theme',
+  'Judul Sapaan Banner (gunakan {name} untuk nama user)': 'Banner Greeting Title (use {name} for user name)',
+  'Deskripsi / Subjudul Banner': 'Banner Description / Subtitle',
+  'Banner Sambutan Utama (Header atas dashboard)': 'Main Welcome Banner (Top dashboard header)',
+  'Kartu Statistik: Total Akun Pengguna': 'Stat Card: Total User Accounts',
+  'Kartu Statistik: Anggota Aktif': 'Stat Card: Active Members',
+  'Kartu Statistik: Total Simpanan': 'Stat Card: Total Savings',
+  'Kartu Statistik: Saldo Kas / Pinjaman Aktif': 'Stat Card: Cash Balance / Active Loans',
+  'Panel Pintasan Menu Cepat sesuai Role': 'Role-Based Quick Menu Shortcuts Panel',
+  'Grafik Arus Kas Koperasi (Pemasukan & Pengeluaran)': 'Cooperative Cash Flow Chart (Inflows & Outflows)',
+  'Panel Distribusi Hak Akses Akun (6 Jabatan)': 'Account Role Distribution Panel (6 Positions)',
+  'Manajemen Akun Anggota, Admin & Pengurus Koperasi': 'Member, Admin & Board Account Management',
+  'Tambah akun role Admin/Pengurus/Anggota, ubah password, aktifkan kembali akun terkunci, atau hapus akun nonaktif.': 'Create Admin/Board/Member accounts, reset passwords, reactivate locked accounts, or remove inactive accounts.',
+  '＋ Buat Akun Baru': '+ Create New Account',
+  'Nama Anggota / Pengurus': 'Member / Board Name',
+  'Role / Jabatan': 'Role / Position',
+  'No. Induk / Email': 'Member ID / Email',
+  'Aksi Admin': 'Admin Actions',
+  'Ubah Password': 'Change Password',
+  'Nonaktifkan': 'Deactivate',
+  'Aktifkan': 'Activate',
+  '✓ Aktifkan Kembali': '✓ Reactivate Account',
+  'Hapus': 'Delete',
+  'Akun Sedang Login': 'Currently Logged In',
+  'Manajemen Penghapusan Berkas & Data Nonaktif (Super Admin)': 'Purge Records & Inactive Data Management (Super Admin)',
+  'Hapus berkas transaksi yang sudah dimasukkan atau bersihkan data anggota yang sudah tidak aktif.': 'Delete recorded transaction files or purge inactive member records.',
+  'Koneksi Database Supabase': 'Supabase Database Connection',
+  'Tampilkan & Edit URL / Key': 'Show & Edit URL / Key',
+  'Sembunyikan URL & Key': 'Hide URL & Key',
+  'Simpan & Hubungkan': 'Save & Connect',
+  'Putuskan': 'Disconnect',
+  'Koneksi Google Sheets (Webhook Apps Script)': 'Google Sheets Connection (Apps Script Webhook)',
+  '↻ Sinkron Sekarang': '↻ Sync Now',
+  'Atur Google Sheets': 'Configure Google Sheets',
+  'Sembunyikan Form Konfigurasi': 'Hide Configuration Form',
+  'Simpan Konfigurasi Sheets': 'Save Sheets Configuration',
+  'Putuskan Sheets': 'Disconnect Sheets',
+  'Backup & Restore Semua Data (JSON)': 'Backup & Restore All Data (JSON)',
+  'Unduh cadangan lengkap seluruh data koperasi atau pulihkan dari file backup JSON.': 'Download a complete backup of all cooperative data or restore from a JSON backup file.',
+  '⇩ Unduh Backup Semua Data (.json)': '⇩ Download Full Backup (.json)',
+  '⇧ Restore dari File JSON': '⇧ Restore from JSON File',
+  'Identitas Koperasi': 'Cooperative Identity',
+  'Nama Koperasi': 'Cooperative Name',
+  'Telepon': 'Phone',
+  'Tahun Buku': 'Fiscal Year',
+  'Alamat': 'Address',
+  'Simpan Pengaturan': 'Save Settings',
+  '＋ Tambah Anggota': '+ Add Member',
+  '＋ Catat Simpanan': '+ Record Savings',
+  '＋ Ajukan Pinjaman': '+ Request Loan',
+  '＋ Catat Angsuran': '+ Record Installment',
+  '＋ Catat Kas': '+ Record Cash',
+  '＋ Hitung & Simpan SHU': '+ Calculate & Save SHU',
+  'Kendali penuh sistem & manajemen akun': 'Full system control & account management',
+  'Administrasi operasional & input transaksi': 'Operational administration & transaction entry',
+  'Otoritas approval penuh': 'Full approval authority',
+  'Kas, simpanan & SHU': 'Cash, savings & SHU management',
+  'Keanggotaan & laporan': 'Membership & official reports',
+  'Layanan mandiri anggota': 'Member self-service portal',
+  'Belum ada data untuk ditampilkan.': 'No data available to display.',
+  'Belum ada akun terdaftar.': 'No registered accounts yet.',
+  'Aktif': 'Active',
+  'Nonaktif': 'Inactive',
+  'Terverifikasi': 'Verified',
+  'Menunggu': 'Pending',
+  'Menunggu Persetujuan': 'Pending Approval',
+  'Disetujui': 'Approved',
+  'Ditolak': 'Rejected',
+  'Masuk': 'Inflow',
+  'Keluar': 'Outflow',
+  'Setoran': 'Deposit',
+  'Penarikan': 'Withdrawal',
+  'Pokok': 'Principal',
+  'Wajib': 'Mandatory',
+  'Sukarela': 'Voluntary',
+  'Tandai semua dibaca': 'Mark all as read',
+  'Tandai dibaca': 'Mark read',
+  'Dibaca': 'Read',
+  'Baru': 'New',
+  'Batal': 'Cancel',
+  'Simpan': 'Save',
+  'Tutup': 'Close',
+  'Keluar': 'Logout',
+  'Laporan & Ekspor Resmi': 'Official Reports & Export',
+  'Pratinjau Dokumen Siap Cetak': 'Print-Ready Document Preview',
+  '▣ Cetak / Simpan PDF': '▣ Print / Save PDF',
+  '↻ Sinkron ke Google Sheets': '↻ Sync to Google Sheets',
+  'Filter Tanggal Posisi Neraca': 'Balance Sheet As-Of Date Filter',
+  'Filter Periode Laporan PHU': 'Income Statement (PHU) Period Filter'
 };
 
-const ROLE_META = [
-  { role: 'Super Admin', desc: 'Kendali penuh sistem & manajemen akun', defaultCount: 1 },
-  { role: 'Admin', desc: 'Administrasi operasional & input transaksi', defaultCount: 1 },
-  { role: 'Ketua', desc: 'Otoritas approval penuh', defaultCount: 1 },
-  { role: 'Bendahara', desc: 'Kas, simpanan & SHU', defaultCount: 1 },
-  { role: 'Sekretaris', desc: 'Keanggotaan & laporan', defaultCount: 1 },
-  { role: 'Anggota', desc: 'Layanan mandiri anggota', defaultCount: 2 }
+const EN_PHRASE_PAIRS = [
+  ['SUPER ADMINISTRATOR - KENDALI PENUH SISTEM', 'SUPER ADMINISTRATOR - FULL SYSTEM CONTROL'],
+  ['ADMINISTRATOR OPERASIONAL KOPERASI', 'COOPERATIVE OPERATIONAL ADMINISTRATOR'],
+  ['KETUA PENGURUS - OTORITAS & PENGAWASAN', 'CHAIRMAN - AUTHORITY & OVERSIGHT'],
+  ['BENDAHARA - KEUANGAN, KAS & SHU', 'TREASURER - FINANCE, CASH & SHU'],
+  ['SEKRETARIS - ADMINISTRASI & KEANGGOTAAN', 'SECRETARY - ADMINISTRATION & MEMBERSHIP'],
+  ['PORTAL LAYANAN MANDIRI ANGGOTA', 'MEMBER SELF-SERVICE PORTAL'],
+  ['Kelola struktur akun 6 jabatan pengurus, admin & anggota, konfigurasi sistem, serta pengawasan operasional.', 'Manage 6 board, admin & member role structures, system configurations, and operational oversight.'],
+  ['Pengaturan Tampilan Dashboard per Role', 'Role-Based Dashboard View Settings'],
+  ['Komponen / Widget yang Ditampilkan di Dashboard', 'Components / Widgets Displayed on Dashboard'],
+  ['Simpan Tampilan Dashboard', 'Save Dashboard View for'],
+  ['Reset Default', 'Reset Default'],
+  ['Permintaan Reset Password Masuk', 'Incoming Password Reset Requests'],
+  ['Bersihkan Daftar', 'Clear List'],
+  ['Hapus Semua Berkas & Anggota Nonaktif', 'Purge All Records & Inactive Members'],
+  ['Hapus Anggota Nonaktif', 'Delete Inactive Members'],
+  ['Hapus Berkas Simpanan', 'Delete Savings Records'],
+  ['Hapus Berkas Pinjaman', 'Delete Loan Records'],
+  ['Hapus Berkas Angsuran', 'Delete Installment Records'],
+  ['Hapus Berkas Kas', 'Delete Cash Records'],
+  ['Hapus Berkas SHU', 'Delete SHU Records'],
+  ['Hapus Semua Log', 'Delete All Logs'],
+  ['Hapus Semua', 'Delete All'],
+  ['Status:', 'Status:'],
+  ['Terhubung', 'Connected'],
+  ['Mode Lokal', 'Local Mode'],
+  ['Terakhir sinkron:', 'Last synced:'],
+  ['Sinkronisasi otomatis ke Google Sheets setiap kali ada penambahan/perubahan data', 'Automatically sync to Google Sheets whenever data is added or updated'],
+  ['Ringkasan data siap backup saat ini:', 'Current data summary ready for backup:'],
+  ['Anggota ·', 'Members ·'],
+  ['Simpanan ·', 'Savings ·'],
+  ['Pinjaman ·', 'Loans ·'],
+  ['Angsuran ·', 'Installments ·'],
+  ['Kas ·', 'Cash ·'],
+  ['Menunggu Ketua', 'Awaiting Chairman'],
+  ['Khusus Ketua', 'Chairman Only'],
+  ['Baca Alasan & Proses', 'Review Reason & Process'],
+  ['Masuk Kas', 'Post to Cash'],
+  ['baris data', 'records'],
+  ['pengajuan', 'requests'],
+  ['No. Anggota', 'Member No.'],
+  ['Nama Lengkap', 'Full Name'],
+  ['No. Telepon', 'Phone No.'],
+  ['Tgl Bergabung', 'Join Date'],
+  ['Bergabung', 'Joined'],
+  ['Kontak', 'Contact'],
+  ['Tanggal', 'Date'],
+  ['Nominal', 'Amount'],
+  ['Jenis', 'Category'],
+  ['Tipe', 'Type'],
+  ['Arah', 'Direction'],
+  ['Kategori', 'Category'],
+  ['Keterangan', 'Description'],
+  ['Pemohon', 'Applicant'],
+  ['Referensi', 'Reference'],
+  ['Tahun Buku', 'Fiscal Year'],
+  ['Bagian SHU Diterima', 'Received SHU Share'],
+  ['Jasa Modal / Usaha', 'Capital / Business Share'],
+  ['Rincian Pembagian SHU Anggota', 'Member SHU Distribution Details'],
+  ['Hasil perhitungan SHU yang tersimpan di database', 'SHU calculation results stored in database'],
+  ['Posisi Aset, Liabilitas, dan Ekuitas Koperasi sesuai standar akuntansi koperasi', 'Cooperative Assets, Liabilities, and Equity position according to cooperative accounting standards'],
+  ['Ikhtisar Pendapatan, Beban Operasional & Perkoperasian, serta Sisa Hasil Usaha (SHU) Bersih', 'Summary of Revenue, Operating & Cooperative Expenses, and Net Surplus (SHU)']
 ];
 
-const DEFAULT_DASHBOARD_CONFIGS = {
-  'Super Admin': {
-    showWelcome: true,
-    eyebrow: 'SUPER ADMINISTRATOR - KENDALI PENUH SISTEM',
-    title: 'Selamat datang, {name}',
-    subtitle: 'Kelola struktur akun 6 jabatan pengurus, admin & anggota, konfigurasi sistem, serta pengawasan operasional.',
-    bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)',
-    statUsers: true,
-    statMembers: true,
-    statSavings: true,
-    statCash: true,
-    showChart: true,
-    showRoles: true,
-    showQuickMenu: false
-  },
-  'Admin': {
-    showWelcome: true,
-    eyebrow: 'ADMINISTRATOR OPERASIONAL KOPERASI',
-    title: 'Selamat datang, {name}',
-    subtitle: 'Kelola pencatatan transaksi harian simpanan, pinjaman, angsuran, kas, dan laporan operasional koperasi.',
-    bannerColor: 'linear-gradient(125deg,#6d28d9 0%,#5b21b6 58%,#4c1d95 100%)',
-    statUsers: false,
-    statMembers: true,
-    statSavings: true,
-    statCash: true,
-    showChart: true,
-    showRoles: false,
-    showQuickMenu: true
-  },
-  'Ketua': {
-    showWelcome: true,
-    eyebrow: 'KETUA PENGURUS - OTORITAS & PENGAWASAN',
-    title: 'Selamat datang, {name}',
-    subtitle: 'Pantau kesehatan keuangan koperasi, tinjau pengajuan pinjaman, dan sahkan laporan strategis.',
-    bannerColor: 'linear-gradient(125deg,#4f46e5 0%,#4338ca 58%,#312e81 100%)',
-    statUsers: false,
-    statMembers: true,
-    statSavings: true,
-    statCash: true,
-    showChart: true,
-    showRoles: true,
-    showQuickMenu: true
-  },
-  'Bendahara': {
-    showWelcome: true,
-    eyebrow: 'BENDAHARA - KEUANGAN, KAS & SHU',
-    title: 'Halo, {name}',
-    subtitle: 'Kelola arus kas masuk/keluar, verifikasi simpanan, angsuran pinjaman, Neraca, dan PHU.',
-    bannerColor: 'linear-gradient(125deg,#059669 0%,#047857 58%,#065f46 100%)',
-    statUsers: false,
-    statMembers: true,
-    statSavings: true,
-    statCash: true,
-    showChart: true,
-    showRoles: false,
-    showQuickMenu: true
-  },
-  'Sekretaris': {
-    showWelcome: true,
-    eyebrow: 'SEKRETARIS - ADMINISTRASI & KEANGGOTAAN',
-    title: 'Halo, {name}',
-    subtitle: 'Kelola buku induk anggota, kelengkapan dokumen koperasi, serta pencetakan laporan resmi.',
-    bannerColor: 'linear-gradient(125deg,#0284c7 0%,#0369a1 58%,#075985 100%)',
-    statUsers: true,
-    statMembers: true,
-    statSavings: true,
-    statCash: false,
-    showChart: false,
-    showRoles: true,
-    showQuickMenu: true
-  },
-  'Anggota': {
-    showWelcome: true,
-    eyebrow: 'PORTAL LAYANAN MANDIRI ANGGOTA',
-    title: 'Selamat datang, {name}',
-    subtitle: 'Pantau ringkasan simpanan, status pengajuan pinjaman, dan riwayat pembayaran angsuran Anda.',
-    bannerColor: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#4c1d95 100%)',
-    statUsers: false,
-    statMembers: false,
-    statSavings: true,
-    statCash: true,
-    showChart: false,
-    showRoles: false,
-    showQuickMenu: true
-  }
-};
-
-let selectedDashRoleTab = 'Anggota';
-
-const seed = {
-  members: [],
-  savings: [],
-  loans: [],
-  payments: [],
-  cash: [],
-  approvals: [],
-  shu: [],
-  users: [],
-  settings: { name:'KOPERASI BUMI IMPACT', address:'Jakarta, Indonesia', phone:'021-000000', email:'admin@koperasi.id', fiscal:'2025', prefix:'KBI' },
-  dashboardConfigs: structuredClone(DEFAULT_DASHBOARD_CONFIGS),
-  localUsers: [
-    { id:'local-admin', email:'admin', password:'admin123', full_name:'Super Admin', role:'Super Admin', member_no:'ADM-001', status:'Aktif', failed_login_attempts:0 }
-  ],
-  localUserId: null,
-  securityAlerts: [],
-  passwordResetRequests: [],
-  staffStatuses: {}
-};
-
-let db;
-try {
-  const parsed = JSON.parse(localStorage.getItem('kbi_state_v2')) || {};
-  db = Object.assign(structuredClone(seed), parsed);
-  if (!Array.isArray(db.localUsers) || !db.localUsers.length) {
-    db.localUsers = structuredClone(seed.localUsers);
-  } else if (!db.localUsers.some(u => String(u.email || '').toLowerCase() === 'admin')) {
-    db.localUsers.unshift(structuredClone(seed.localUsers[0]));
-  }
-} catch (e) {
-  db = structuredClone(seed);
-}
-
-let page = 'dashboard', previewDocKey = 'members';
-
-function saveLocal() {
-  try { localStorage.setItem('kbi_state_v2', JSON.stringify(db)); } catch (e) {}
-}
-function toast(msg) {
-  const tEl = document.getElementById('toast');
-  if (!tEl) return;
-  tEl.textContent = msg;
-  tEl.classList.add('show');
-  setTimeout(() => tEl.classList.remove('show'), 2800);
-}
-
-function renderBrandLogos() {
-  const hero = document.getElementById('heroLogo');
-  const side = document.getElementById('sideLogo');
-  if (hero) hero.innerHTML = LOGO_SVG;
-  if (side) side.innerHTML = LOGO_SVG;
-}
-
-function buildAppIconDataUrl() {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG);
-}
-
-function setupShortcutIcons() {
-  try {
-    const svgUrl = buildAppIconDataUrl();
-    const fav = document.getElementById('faviconLink');
-    const apple = document.getElementById('appleTouchIconLink');
-    const man = document.getElementById('manifestLink');
-    if (fav) fav.href = svgUrl;
-    if (apple) apple.href = svgUrl;
-
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const makePng = (sz) => {
-          const c = document.createElement('canvas');
-          c.width = sz; c.height = sz;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#112a18';
-          ctx.fillRect(0, 0, sz, sz);
-          ctx.drawImage(img, 0, 0, sz, sz);
-          return c.toDataURL('image/png');
-        };
-        const png192 = makePng(192);
-        const png512 = makePng(512);
-        if (fav) fav.href = png192;
-        if (apple) apple.href = png192;
-        if (man) {
-          const manifestObj = {
-            name: (db?.settings?.name) || 'KOPERASI BUMI IMPACT',
-            short_name: 'Bumi Impact',
-            start_url: './',
-            display: 'standalone',
-            background_color: '#112a18',
-            theme_color: '#6d28d9',
-            icons: [
-              { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-              { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-            ]
-          };
-          man.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-        }
-      } catch (_) {}
-    };
-    img.src = svgUrl;
-  } catch (_) {}
-}
-
-function formatShortSheetRows(items) {
-  return (items || []).map((item, idx) => ({
-    ...item,
-    id: `KPR-${String(idx + 1).padStart(3, '0')}`
-  }));
-}
-
-async function syncAllToGoogleSheets(silent = false) {
-  const gasUrl = String(sheetsConfig.url || DEFAULT_SHEETS_URL || '').trim();
-  if (!gasUrl || !gasUrl.startsWith('http')) {
-    if (!silent) toast('URL Google Apps Script belum diatur di menu Pengaturan');
-    return false;
-  }
-  if (isSyncingSheets) return false;
-  isSyncingSheets = true;
-  if (!silent) toast('Menyinkronkan data ke Google Sheets...');
-
-  try {
-    if (sb && authSession?.user) {
-      await loadProfileAndData(true);
+function applyDeepLanguageTranslation(rootEl) {
+  if (appLang !== 'en' || !rootEl) return;
+  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    const parentTag = node.parentElement?.tagName;
+    if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'CODE') continue;
+    const raw = node.nodeValue;
+    if (!raw || !raw.trim()) continue;
+    const trimmed = raw.trim();
+    if (EN_EXACT_MAP[trimmed]) {
+      node.nodeValue = raw.replace(trimmed, EN_EXACT_MAP[trimmed]);
+      continue;
     }
-
-    const cleanApprovals = (db.approvals || []).filter(a => !String(a.id || '').startsWith('loan-ref-'));
-    const payload = {
-      secret: String(sheetsConfig.secret || '').trim(),
-      mode: 'full_sync',
-      exported_at: new Date().toISOString(),
-      data: {
-        members: formatShortSheetRows(db.members),
-        savings: formatShortSheetRows(db.savings),
-        loans: formatShortSheetRows(db.loans),
-        payments: formatShortSheetRows(db.payments),
-        cash: formatShortSheetRows(db.cash),
-        approvals: formatShortSheetRows(cleanApprovals),
-        shu: formatShortSheetRows(db.shu)
+    let updated = raw;
+    for (const [idStr, enStr] of EN_PHRASE_PAIRS) {
+      if (updated.includes(idStr)) {
+        updated = updated.split(idStr).join(enStr);
       }
-    };
-
-    await fetch(gasUrl, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-
-    sheetsConfig.lastSync = new Date().toLocaleString('id-ID');
-    localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
-    updateSidebarConnectionStatus();
-    if (!silent) {
-      render();
-      toast('Data berhasil dikirim ke Google Sheets');
     }
-    return true;
-  } catch (err) {
-    if (!silent) toast('Gagal sinkron ke Google Sheets: ' + (err?.message || err));
-    return false;
-  } finally {
-    isSyncingSheets = false;
+    if (updated !== raw) node.nodeValue = updated;
   }
 }
 
@@ -4682,7 +4608,10 @@ function render() {
   document.querySelectorAll('.nav[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === page));
 
   const views = { dashboard, members, savings, loans, installments, cash, shu, reports, neraca, phu, approvals, settings, notifications };
-  document.getElementById('view').innerHTML = (views[page] || dashboard)();
+  const viewEl = document.getElementById('view');
+  viewEl.innerHTML = (views[page] || dashboard)();
+  applyDeepLanguageTranslation(viewEl);
+  applyDeepLanguageTranslation(document.querySelector('.topbar'));
   applySupabaseCardVisibility(user.role);
   if (page === 'dashboard') setTimeout(drawChart, 20);
 }
@@ -4720,4 +4649,3 @@ window.addEventListener('resize', () => { if (page === 'dashboard') drawChart();
 </script>
 </body>
 </html>
-```
