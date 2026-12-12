@@ -1659,6 +1659,80 @@ function updateConnectionStatusUI() {
   }
 }
 
+async function callEdgeFunction(fnName, payload, extraHeaders = {}) {
+  if (!sb || usingDemo) return { ok: false, offline: true, error: 'Mode lokal aktif' };
+  const { data: sessionData } = await sb.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+
+  const headers = {
+    'Content-Type': 'application/json',
+    'apikey': sbConfig.anonKey,
+    ...extraHeaders
+  };
+  if (accessToken) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
+  }
+
+  const res = await fetch(`${sbConfig.url}/functions/v1/${fnName}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  const rawText = await res.text();
+  let json = {};
+  try { json = JSON.parse(rawText); } catch (_) { json = { raw: rawText }; }
+
+  if (!res.ok) {
+    throw new Error(json.error || `Edge Function ${fnName} gagal (${res.status})`);
+  }
+  return { ok: true, data: json };
+}
+
+async function pushRecordToEdgeSheets(type, table, record) {
+  if (!sheetsConfig.autoSync) return;
+  try {
+    await callEdgeFunction(
+      'sync-to-sheets',
+      { type, table, record },
+      { 'x-kbi-sync-secret': sheetsConfig.secret || '' }
+    );
+  } catch (err) {
+    console.warn('Fallback sinkronisasi Apps Script langsung:', err.message);
+    triggerAutoSheetSync(`${table}_${type}`);
+  }
+}
+
+async function syncAdminUsersFromEdge() {
+  if (!sb || usingDemo || !isSuperAdmin()) return;
+  try {
+    const res = await callEdgeFunction('admin-users', { action: 'list' });
+    if (res.ok && Array.isArray(res.data?.users)) {
+      res.data.users.forEach(u => {
+        const idx = db.localUsers.findIndex(
+          x => x.id === u.id || (x.email && x.email.toLowerCase() === (u.email || '').toLowerCase())
+        );
+        const mapped = {
+          id: u.id,
+          memberNo: u.username || 'USR',
+          fullName: mapLegacyMemberName(u.full_name || u.email || 'Pengguna'),
+          email: u.email || '',
+          password: idx >= 0 ? db.localUsers[idx].password : '',
+          role: normalizeRole(u.role || 'Anggota'),
+          status: idx >= 0 ? (db.localUsers[idx].status || 'Aktif') : 'Aktif',
+          isRemote: true
+        };
+        if (idx >= 0) db.localUsers[idx] = { ...db.localUsers[idx], ...mapped };
+        else db.localUsers.push(mapped);
+      });
+      saveLocal();
+    }
+  } catch (err) {
+    console.warn('admin-users list skip:', err.message);
+  }
+}
+
+
 async function syncAllToGoogleSheets(silent = false, extraAction = 'sync_all') {
   if (!sheetsConfig.url) {
     if (!silent) toast(appLang === 'en' ? 'Google Sheets Apps Script URL is not configured.' : 'URL Google Sheets Apps Script belum terpasang.');
@@ -1859,6 +1933,7 @@ async function loadProfileAndData(forceRefresh = false) {
         }
       }
     }
+    await syncAdminUsersFromEdge();
     normalizeLoadedRecords();
     saveLocal();
     updateNotifDot();
@@ -2725,7 +2800,7 @@ async function submitMemberRegistration() {
     try { await sb.from('approvals').insert({ id: apRegObj.id, ref_id: apRegObj.refId, category: apRegObj.category, date: apRegObj.date, type: apRegObj.type, applicant: apRegObj.applicant, amount: apRegObj.amount, note: apRegObj.note, status: apRegObj.status }); } catch (_) {}
   }
   saveLocal();
-  triggerAutoSheetSync();
+  if (apRegObj) pushRecordToEdgeSheets('INSERT', 'approvals', apRegObj);
   writeAudit('Ajukan Pendaftaran Anggota', `${name} (NIK: ${nik})`);
   closeModal();
   render();
@@ -2776,7 +2851,7 @@ async function saveMember(id) {
       await sb.from('members').upsert({ id: obj.id, member_no: obj.no, full_name: obj.name, nik: obj.nik, phone: obj.phone, join_date: obj.joinDate, status: obj.status, address: obj.address });
     } catch (_) {}
   }
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets(id ? 'UPDATE' : 'INSERT', 'members', obj);
   writeAudit(id ? 'Edit Anggota' : 'Tambah Anggota', obj.name);
   closeModal();
   render();
@@ -2787,7 +2862,7 @@ async function deleteMember(id) {
   db.members = db.members.filter(x => x.id !== id);
   saveLocal();
   if (sb && !usingDemo) { try { await sb.from('members').delete().eq('id', id); } catch (_) {} }
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets('DELETE', 'members', { id });
   render();
   toast('Data anggota dihapus.');
 }
@@ -2990,7 +3065,7 @@ async function saveSaving() {
   if (sb && !usingDemo) {
     try { await sb.from('savings').insert({ id: obj.id, member_id: obj.memberId, member_name: obj.memberName, type: obj.type, doc_proof_type: obj.docProofType, amount: obj.amount, date: obj.date, note: obj.note, photos: obj.photos, status: obj.status }); } catch (_) {}
   }
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets('INSERT', 'savings', obj);
   writeAudit('Setoran Simpanan', `${mem.name} - ${docProofType} (${money(amount)}, ${photos.length} foto)`);
   closeModal();
   render();
@@ -3129,7 +3204,8 @@ async function saveLoan() {
   }
 
   saveLocal();
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets('INSERT', 'loans', obj);
+  pushRecordToEdgeSheets('INSERT', 'approvals', apObj);
   writeAudit('Ajukan Pinjaman', `${mem.name} (${money(amount)}, ${photos.length} foto) - Menunggu Persetujuan Ketua`);
   closeModal();
   render();
@@ -3277,7 +3353,8 @@ async function saveInstallment() {
     try { await sb.from('cash_transactions').insert({ id: cashObj.id, date: cashObj.date, type: cashObj.type, category: cashObj.category, doc_proof_type: cashObj.docProofType, description: cashObj.desc, amount: cashObj.amount, photos: cashObj.photos }); } catch (_) {}
   }
 
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets('INSERT', 'loan_payments', payObj);
+  pushRecordToEdgeSheets('INSERT', 'cash_transactions', cashObj);
   writeAudit('Pembayaran Angsuran', `${l.code} ke-${ke} (${money(amount)}, ${photos.length} foto)`);
   closeModal();
   render();
@@ -3406,7 +3483,7 @@ async function saveCash() {
   if (sb && !usingDemo) {
     try { await sb.from('cash_transactions').insert({ id: obj.id, date: obj.date, type: obj.type, category: obj.category, doc_proof_type: obj.docProofType, description: obj.desc, amount: obj.amount, photos: obj.photos }); } catch (_) {}
   }
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets('INSERT', 'cash_transactions', obj);
   writeAudit('Input Kas', `${obj.type} - ${docProofType} (${money(obj.amount)}, ${photos.length} foto)`);
   closeModal();
   render();
@@ -3419,7 +3496,7 @@ async function deleteCashEntry(id) {
   if (sb && !usingDemo) {
     try { await sb.from('cash_transactions').delete().eq('id', id); } catch (_) {}
   }
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets('DELETE', 'cash_transactions', { id });
   render();
   toast(appLang === 'en' ? 'Cash entry deleted.' : 'Transaksi kas dihapus.');
 }
@@ -4082,7 +4159,7 @@ async function decideApproval(id, decision) {
   if (sb && !usingDemo) {
     try { await sb.from('approvals').update({ status: decision, decided_by: ap.decidedBy }).eq('id', id); } catch (_) {}
   }
-  triggerAutoSheetSync();
+  pushRecordToEdgeSheets('UPDATE', 'approvals', ap);
   writeAudit(`Approval ${decision}`, `${ap.type} - ${ap.applicant} (${money(ap.amount)}) oleh ${ap.decidedBy}`);
   render();
   toast(`Pengajuan "${ap.type}" telah ${decision} oleh Ketua.`);
@@ -4291,11 +4368,11 @@ function previewLetterModal(id) {
 function openCreateAccountModal() {
   if (!isSuperAdmin()) return toast('Hanya Super Admin yang dapat membuat akun pengguna baru.');
   openModal('Buat Akun Pengguna Baru (Anggota / Pengurus)', `
-    <div class="notice-box">Akun baru langsung aktif dan dapat digunakan untuk login ke sistem Koperasi Bumi Impact.</div>
+    <div class="notice-box">Akun baru langsung aktif di Supabase Auth & dapat digunakan untuk login ke sistem Koperasi Bumi Impact.</div>
     <div class="form-grid">
       <div class="field"><label>Nama Lengkap</label><input id="newAccName" placeholder="Nama lengkap pengguna"></div>
       <div class="field"><label>Email Login</label><input id="newAccEmail" type="email" placeholder="nama@koperasi.id"></div>
-      <div class="field"><label>Password Login</label><input id="newAccPass" type="text" value="123456"></div>
+      <div class="field"><label>Password Login (min. 6 karakter)</label><input id="newAccPass" type="text" value="123456"></div>
       <div class="field"><label>Role / Jabatan</label><select id="newAccRole">
         <option>Anggota</option>
         <option>Admin</option>
@@ -4316,23 +4393,40 @@ function openCreateAccountModal() {
 async function createNewUserAccount() {
   if (!isSuperAdmin()) return toast('Hanya Super Admin yang berwenang membuat akun.');
   const fullName = document.getElementById('newAccName').value.trim();
-  const email = document.getElementById('newAccEmail').value.trim();
+  const email = document.getElementById('newAccEmail').value.trim().toLowerCase();
   const password = document.getElementById('newAccPass').value;
   const role = normalizeRole(document.getElementById('newAccRole').value);
-  const memberNo = document.getElementById('newAccNo').value.trim() || ('USR-' + Date.now().toString().slice(-4));
+  const memberNo = document.getElementById('newAccNo').value.trim() || ('AGT-' + Date.now().toString().slice(-4));
   const status = document.getElementById('newAccStatus').value || 'Aktif';
 
-  if (!fullName || !email || !password) return toast('Nama lengkap, email, dan password wajib diisi.');
-  if (db.localUsers.some(u => (u.email || '').toLowerCase() === email.toLowerCase())) {
+  if (!fullName || !email || password.length < 6) {
+    return toast('Nama lengkap, email, dan password minimal 6 karakter wajib diisi.');
+  }
+  if (db.localUsers.some(u => (u.email || '').toLowerCase() === email)) {
     return toast('Email tersebut sudah terdaftar pada akun lain.');
   }
 
-  const newId = 'u-' + Date.now();
-  const accObj = { id: newId, memberNo, fullName, email, password, role, status };
+  let newId = 'u-' + Date.now();
+  if (sb && !usingDemo) {
+    try {
+      const res = await callEdgeFunction('Create-user', {
+        email,
+        password,
+        full_name: fullName,
+        role,
+        member_no: memberNo
+      });
+      if (res.data?.user?.id) newId = res.data.user.id;
+    } catch (err) {
+      return toast('Gagal membuat akun di Supabase Auth: ' + err.message);
+    }
+  }
+
+  const accObj = { id: newId, memberNo, fullName, email, password, role, status, isRemote: true };
   db.localUsers.push(accObj);
 
   if (role === 'Anggota' && !db.members.some(m => normKey(m.name) === normKey(fullName))) {
-    db.members.unshift({
+    const newMem = {
       id: 'm-' + Date.now(),
       no: memberNo,
       name: fullName,
@@ -4342,14 +4436,15 @@ async function createNewUserAccount() {
       joinDate: today(),
       status: status === 'Aktif' ? 'Aktif' : 'Nonaktif',
       role: 'Anggota'
-    });
+    };
+    db.members.unshift(newMem);
+    pushRecordToEdgeSheets('INSERT', 'members', newMem);
   }
 
   saveLocal();
   if (sb && !usingDemo) {
     try { await sb.from('profiles').upsert({ id: newId, member_no: memberNo, full_name: fullName, email, role, status }); } catch (_) {}
   }
-  triggerAutoSheetSync();
   writeAudit('Buat Akun Baru', `Akun ${fullName} (${email}) sebagai ${role}`);
   closeModal();
   render();
@@ -4361,12 +4456,26 @@ async function updateUserRole(userId, newRole) {
   const u = db.localUsers.find(x => x.id === userId);
   if (!u) return;
   const norm = normalizeRole(newRole);
+
+  if (sb && !usingDemo) {
+    try {
+      await callEdgeFunction('admin-users', {
+        action: 'update',
+        user_id: u.id,
+        full_name: u.fullName,
+        username: (u.memberNo || u.email.split('@')[0]).replace(/[^A-Za-z0-9._-]/g, '_'),
+        role: norm
+      });
+    } catch (err) {
+      console.warn('admin-users update fallback:', err.message);
+      if (u.email) {
+        try { await sb.from('profiles').update({ role: norm }).ilike('email', u.email); } catch (_) {}
+      }
+    }
+  }
+
   u.role = norm;
   saveLocal();
-  if (sb && !usingDemo && u.email) {
-    try { await sb.from('profiles').update({ role: norm }).ilike('email', u.email); } catch (_) {}
-  }
-  triggerAutoSheetSync();
   writeAudit('Ubah Role Pengguna', `${u.fullName} -> ${norm}`);
   render();
   toast(`Role ${u.fullName} diubah menjadi ${norm}.`);
@@ -4385,7 +4494,6 @@ async function toggleUserActiveStatus(userId) {
   if (sb && !usingDemo && u.email) {
     try { await sb.from('profiles').update({ status: u.status }).ilike('email', u.email); } catch (_) {}
   }
-  triggerAutoSheetSync();
   writeAudit('Ubah Status Akun', `${u.fullName} -> ${u.status}`);
   render();
   toast(`Status akun ${u.fullName}: ${u.status}.`);
@@ -4396,7 +4504,7 @@ function openResetUserPasswordModal(userId) {
   const u = db.localUsers.find(x => x.id === userId);
   if (!u) return;
   openModal('Reset Sandi Akun Pengguna', `
-    <div class="notice-box">Atur kata sandi baru untuk <b>${u.fullName}</b> (${u.email || u.memberNo}).</div>
+    <div class="notice-box">Atur kata sandi baru (minimal 6 karakter) untuk <b>${u.fullName}</b> (${u.email || u.memberNo}).</div>
     <div class="field"><label>Kata Sandi Baru</label><input id="rstPassInput" type="text" value="123456"></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal()">Batal</button>
@@ -4409,7 +4517,21 @@ async function confirmResetUserPassword(userId) {
   if (!isSuperAdmin()) return;
   const u = db.localUsers.find(x => x.id === userId);
   const newPass = document.getElementById('rstPassInput').value;
-  if (!u || !newPass || newPass.length < 4) return toast('Masukkan kata sandi baru minimal 4 karakter.');
+  if (!u || !newPass || newPass.length < 6) {
+    return toast('Masukkan kata sandi baru minimal 6 karakter.');
+  }
+
+  if (sb && !usingDemo) {
+    try {
+      await callEdgeFunction('admin-reset-password', {
+        user_id: u.id,
+        new_password: newPass
+      });
+    } catch (err) {
+      return toast('Gagal memperbarui sandi di Supabase Auth: ' + err.message);
+    }
+  }
+
   u.password = newPass;
   u.status = 'Aktif';
   if (u.email) db.failedLoginAttempts[u.email.toLowerCase()] = 0;
@@ -4419,9 +4541,6 @@ async function confirmResetUserPassword(userId) {
     }
   });
   saveLocal();
-  if (sb && !usingDemo && u.email) {
-    try { await sb.rpc('super_admin_reset_password', { p_email: u.email, p_new_password: newPass }); } catch (_) {}
-  }
   writeAudit('Reset Sandi Pengguna', `Reset sandi akun ${u.fullName} (${u.email || u.memberNo})`);
   closeModal();
   render();
@@ -4439,6 +4558,17 @@ async function deleteUserAccount(userId) {
   const me = getActiveUser();
   if (target.id === me.id || (target.email && me.email && target.email.toLowerCase() === me.email.toLowerCase())) {
     return toast('Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif.');
+  }
+
+  if (sb && !usingDemo) {
+    try {
+      await callEdgeFunction('admin-users', {
+        action: 'delete',
+        user_id: target.id
+      });
+    } catch (err) {
+      return toast('Gagal menghapus akun dari Supabase Auth: ' + err.message);
+    }
   }
 
   db.deletedUsers = Array.isArray(db.deletedUsers) ? db.deletedUsers : [];
@@ -4459,7 +4589,6 @@ async function deleteUserAccount(userId) {
   if (sb && !usingDemo) {
     try {
       if (target.email) {
-        await sb.rpc('super_admin_delete_user', { p_email: target.email });
         await sb.from('profiles').delete().ilike('email', target.email);
       } else {
         await sb.from('profiles').delete().eq('id', target.id);
@@ -4467,7 +4596,6 @@ async function deleteUserAccount(userId) {
     } catch (_) {}
   }
 
-  triggerAutoSheetSync();
   writeAudit('Hapus Akun Pengguna', `Menghapus permanen akun ${target.fullName} (${target.email || target.memberNo})`);
   render();
   toast(`Akun ${target.fullName} berhasil dihapus dan diblokir dari login.`);
