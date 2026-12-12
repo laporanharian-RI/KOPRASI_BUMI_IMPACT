@@ -435,12 +435,12 @@ td b{font-size:10.5px}
       <div style="font-size:9.5px;color:#ede9fe;margin-top:20px">© Koperasi Bumi Impact</div>
     </div>
 
-    <div class="login-form-pane">
+    <div class="login-form-pane" style="position:relative;z-index:2">
       <h3>Masuk ke Akun</h3>
       <p class="sub-login">Maksimal 3 kali percobaan sandi untuk menjaga keamanan akun.</p>
       <div class="login-error" id="loginError">Email atau password tidak sesuai.</div>
 
-      <form id="loginForm" action="javascript:void(0)" onsubmit="return window.handleLogin(event)">
+      <form id="loginForm" onsubmit="event.preventDefault();if(typeof window.handleLogin==='function'){window.handleLogin(event);}return false;">
         <div class="field" style="margin-bottom:12px">
           <label for="loginIdentifier">Email / ID Anggota</label>
           <input id="loginIdentifier" type="text" placeholder="Masukkan email atau ID Anda" required autocomplete="username">
@@ -450,13 +450,14 @@ td b{font-size:10.5px}
           <input id="loginPassword" type="password" placeholder="Masukkan password Anda" required autocomplete="current-password">
         </div>
         <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
-          <button type="button" onclick="openForgotPasswordModal()" style="border:0;background:transparent;color:#6d28d9;font-size:11px;font-weight:700;padding:0;text-decoration:underline">Lupa password?</button>
+          <button type="button" onclick="if(typeof openForgotPasswordModal==='function')openForgotPasswordModal()" style="border:0;background:transparent;color:#6d28d9;font-size:11px;font-weight:700;padding:0;text-decoration:underline">Lupa password?</button>
         </div>
-        <button type="submit" class="btn primary" style="width:100%;justify-content:center;padding:11px;font-size:12px">Masuk →</button>
+        <button type="button" id="loginSubmitBtn" onclick="if(typeof window.handleLogin==='function'){window.handleLogin(event);}else{var e=document.getElementById('loginError');if(e){e.textContent='Skrip sistem belum termuat sempurna. Muat ulang halaman.';e.style.display='block';}}" class="btn primary" style="width:100%;justify-content:center;padding:11px;font-size:12px;position:relative;z-index:3;touch-action:manipulation">Masuk →</button>
       </form>
     </div>
   </div>
 </div>
+
 
 <div class="app" id="appShell" style="display:none">
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
@@ -4797,3 +4798,6 @@ setupShortcutIcons();
 initSupabaseClient();
 updateLangSwitchUI();
 if (!usingDemo) loadProfileAndData(false);
+</script>
+</body>
+</html>
