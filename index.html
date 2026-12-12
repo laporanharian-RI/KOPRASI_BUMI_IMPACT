@@ -981,7 +981,6 @@ const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_2e_gbZeeRALsD0nMuewHpQ_x5NhRsO
 const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzYGL_Dwl-dnsfxhIXNVzID3FX4xBmTkLn95g91sJMLJ7aqdM1RH16WOHJUQCuqM/exec';
 const DEFAULT_SHEETS_SECRET = 'kbi-rahasia-2026';
 
-// Koneksi tertanam langsung di script agar aman & konsisten di seluruh perangkat
 const sbConfig = { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY };
 const sheetsConfig = { url: DEFAULT_SHEETS_URL, secret: DEFAULT_SHEETS_SECRET, autoSync: true, lastSync: '' };
 try {
@@ -2671,7 +2670,7 @@ function memberRegistrationModal() {
   `);
 }
 
-function submitMemberRegistration() {
+async function submitMemberRegistration() {
   const name = document.getElementById('regName').value.trim();
   const nik = document.getElementById('regNik').value.trim();
   const phone = document.getElementById('regPhone').value.trim();
@@ -3728,134 +3727,165 @@ function getReportDataset(key) {
       sums: [
         { label: 'Simpanan Pokok & Wajib', val: money(m.totalSimpananPokok + m.totalSimpananWajib) },
         { label: 'Simpanan Sukarela', val: money(m.totalSimpananSukarela) },
-        { label: 'Total Seluruh Simpanan', val: money(m.totalSimpanan) }
+        { label: 'Total Simpanan', val: money(m.totalSimpanan) }
       ],
-      headers: ['No', 'Tanggal', 'Nama Anggota', 'Jenis Simpanan', 'Nominal', 'Keterangan', 'Status'],
-      rows: db.savings.map((r, i) => [i + 1, r.date, r.memberName, r.type, money(r.amount), r.note || '-', r.status]),
-      foot: ['', '', '', 'TOTAL SIMPANAN', money(m.totalSimpanan), '', '']
+      headers: ['No', 'Tanggal', 'Nama Anggota', 'Jenis Simpanan', 'Nominal', 'Keterangan'],
+      rows: db.savings.map((r, i) => [i + 1, r.date, r.memberName, r.type, money(r.amount), r.note || '-']),
+      foot: ['', '', '', 'TOTAL SIMPANAN', money(m.totalSimpanan), '']
     };
   }
   if (key === 'loans') {
     return {
       code: 'LAP-PNJ',
-      title: 'LAPORAN PINJAMAN & REALISASI ANGSURAN',
-      subtitle: 'Rekapitulasi pinjaman anggota dan status angsuran',
+      title: 'LAPORAN PORTOFOLIO PINJAMAN ANGGOTA',
+      subtitle: 'Daftar pengajuan, pencairan, dan status pinjaman anggota',
       sums: [
-        { label: 'Total Plafon Disetujui', val: money(m.totalPinjaman) },
-        { label: 'Total Angsuran Masuk', val: money(m.totalAngsuran) },
-        { label: 'Sisa Piutang Berjalan', val: money(m.piutangPinjaman) }
+        { label: 'Total Pinjaman', val: money(db.loans.reduce((a, b) => a + (Number(b.amount) || 0), 0)) },
+        { label: 'Pinjaman Disetujui', val: money(m.totalPinjaman) },
+        { label: 'Jumlah Kontrak', val: db.loans.length + ' Pinjaman' }
       ],
-      headers: ['No', 'Kode', 'Nama Anggota', 'Pokok Pinjaman', 'Tenor', 'Jasa/Bln', 'Status'],
-      rows: db.loans.map((r, i) => [i + 1, r.code, r.memberName, money(r.amount), r.tenor + ' Bln', r.margin + '%', r.status]),
-      foot: ['', '', 'TOTAL PINJAMAN DISETUJUI', money(m.totalPinjaman), '', '', '']
+      headers: ['No', 'Kode', 'Anggota', 'Pokok Pinjaman', 'Tenor', 'Tujuan', 'Status'],
+      rows: db.loans.map((r, i) => [i + 1, r.code, r.memberName, money(r.amount), r.tenor + ' Bln', r.purpose || '-', r.status]),
+      foot: ['', '', 'TOTAL POKOK PINJAMAN', money(db.loans.reduce((a, b) => a + (Number(b.amount) || 0), 0)), '', '', '']
+    };
+  }
+  if (key === 'installments') {
+    const totPay = db.payments.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    return {
+      code: 'LAP-AGS',
+      title: 'LAPORAN PEMBAYARAN ANGSURAN PINJAMAN',
+      subtitle: 'Rekapitulasi cicilan pinjaman yang telah diterima koperasi',
+      sums: [
+        { label: 'Total Angsuran Masuk', val: money(totPay) },
+        { label: 'Jumlah Transaksi', val: db.payments.length + ' Bayar' },
+        { label: 'Tahun Buku', val: db.settings.year }
+      ],
+      headers: ['No', 'Tanggal', 'Kode Pinjaman', 'Anggota', 'Ke-', 'Metode', 'Nominal'],
+      rows: db.payments.map((r, i) => [i + 1, r.date, r.loanCode, r.memberName, 'Ke-' + r.ke, r.method, money(r.amount)]),
+      foot: ['', '', '', '', '', 'TOTAL ANGSURAN', money(totPay)]
     };
   }
   if (key === 'cash') {
+    const totIn = db.cash.filter(c => c.type === 'Masuk').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    const totOut = db.cash.filter(c => c.type === 'Keluar').reduce((a, b) => a + (Number(b.amount) || 0), 0);
     return {
       code: 'LAP-KAS',
-      title: 'LAPORAN JURNAL KAS & AKUNTANSI',
-      subtitle: 'Catatan mutasi kas masuk dan kas keluar operasional koperasi',
+      title: 'LAPORAN BUKU KAS UMUM KOPERASI',
+      subtitle: 'Arus kas masuk dan keluar secara kronologis',
       sums: [
-        { label: 'Total Kas Masuk', val: money(m.kasMasuk) },
-        { label: 'Total Kas Keluar', val: money(m.kasKeluar) },
-        { label: 'Saldo Akhir Kas', val: money(m.kasSaldo) }
+        { label: 'Total Kas Masuk', val: money(totIn) },
+        { label: 'Total Kas Keluar', val: money(totOut) },
+        { label: 'Saldo Kas Bersih', val: money(totIn - totOut) }
       ],
-      headers: ['No', 'Tanggal', 'Jenis', 'Kategori', 'Uraian Transaksi', 'Nominal'],
+      headers: ['No', 'Tanggal', 'Jenis', 'Kategori', 'Uraian', 'Nominal'],
       rows: db.cash.map((r, i) => [i + 1, r.date, r.type, r.category, r.desc, money(r.amount)]),
-      foot: ['', '', '', '', 'SALDO BERSIH KAS', money(m.kasSaldo)]
+      foot: ['', '', '', '', 'SALDO KAS BERSIH', money(totIn - totOut)]
     };
   }
-  if (key === 'shu') {
-    const totShu = db.shu.reduce((a, b) => a + (Number(b.total) || 0), 0);
-    return {
-      code: 'LAP-SHU',
-      title: 'LAPORAN PEMBAGIAN SISA HASIL USAHA (SHU)',
-      subtitle: `Distribusi Jasa Modal & Jasa Usaha Tahun Buku ${db.shuConfig.year}`,
-      sums: [
-        { label: 'Total SHU Dibagikan', val: money(totShu) },
-        { label: 'Penerima SHU', val: db.shu.length + ' Anggota' },
-        { label: 'Tahun Buku', val: db.shuConfig.year }
-      ],
-      headers: ['No', 'Tahun', 'Nama Anggota', 'Jasa Modal', 'Jasa Usaha', 'Total SHU', 'Status'],
-      rows: db.shu.map((r, i) => [i + 1, r.year, r.memberName, money(r.jasaModal), money(r.jasaUsaha), money(r.total), r.status]),
-      foot: ['', '', 'TOTAL DISTRIBUSI SHU', '', '', money(totShu), '']
-    };
-  }
+  const totShu = db.shu.reduce((a, b) => a + (Number(b.total) || 0), 0);
   return {
-    code: 'LAP-KONSOLIDASI',
-    title: 'LAPORAN KONSOLIDASI TATA KELOLA KOPERASI',
-    subtitle: 'Ringkasan menyeluruh keanggotaan, simpanan, pinjaman, dan arus kas',
+    code: 'LAP-SHU',
+    title: 'LAPORAN PEMBAGIAN SISA HASIL USAHA (SHU)',
+    subtitle: 'Distribusi SHU anggota berdasarkan jasa modal dan jasa usaha',
     sums: [
-      { label: 'Total Simpanan Anggota', val: money(m.totalSimpanan) },
-      { label: 'Total Pinjaman Aktif', val: money(m.totalPinjaman) },
-      { label: 'Saldo Kas Koperasi', val: money(m.kasSaldo) }
+      { label: 'Total SHU Dibagikan', val: money(totShu) },
+      { label: 'Penerima SHU', val: db.shu.length + ' Anggota' },
+      { label: 'Tahun Buku', val: db.shuConfig.year || db.settings.year }
     ],
-    headers: ['No', 'Pos Keuangan Koperasi', 'Jumlah Transaksi / Data', 'Nilai Nominal (Rp)'],
-    rows: [
-      [1, 'Anggota Aktif Terdaftar', db.members.length + ' Anggota', '-'],
-      [2, 'Simpanan Pokok, Wajib & Sukarela', db.savings.length + ' Transaksi', money(m.totalSimpanan)],
-      [3, 'Pinjaman Anggota Disetujui', db.loans.filter(l => l.status === 'Disetujui').length + ' Pinjaman', money(m.totalPinjaman)],
-      [4, 'Realisasi Pembayaran Angsuran', db.payments.length + ' Kali Bayar', money(m.totalAngsuran)],
-      [5, 'Saldo Kas Bersih Koperasi', db.cash.length + ' Mutasi Kas', money(m.kasSaldo)]
-    ],
-    foot: ['', 'TOTAL ASET LANCAR (KAS + PIUTANG)', '', money(m.kasSaldo + m.piutangPinjaman)]
+    headers: ['No', 'Tahun', 'Nama Anggota', 'Jasa Modal', 'Jasa Usaha', 'Total SHU', 'Status'],
+    rows: db.shu.map((r, i) => [i + 1, r.year, r.memberName, money(r.jasaModal), money(r.jasaUsaha), money(r.total), r.status]),
+    foot: ['', '', 'TOTAL SHU ANGGOTA', '', '', money(totShu), '']
   };
 }
 
 function buildReportPreviewHTML(key) {
+  if (key === 'all') {
+    const m = getFinancialMetrics();
+    return `
+      ${buildKopHeaderHTML('LAP-KONSOLIDASI-' + (db.settings.year || '2026'), 'LAPORAN KONSOLIDASI KOPERASI', 'Ringkasan Eksekutif Anggota, Simpanan, Pinjaman, Kas & SHU')}
+      <div class="doc-summary-strip">
+        <div class="doc-sum-box"><small>Anggota Aktif</small><strong>${db.members.filter(x => x.status === 'Aktif').length} Orang</strong></div>
+        <div class="doc-sum-box"><small>Total Simpanan</small><strong>${money(m.totalSimpanan)}</strong></div>
+        <div class="doc-sum-box"><small>Saldo Kas Bersih</small><strong>${money(m.kasMasuk - m.kasKeluar)}</strong></div>
+      </div>
+      <table class="doc-table">
+        <thead><tr><th>Kategori Laporan</th><th>Jumlah Catatan</th><th>Ringkasan Nilai / Keterangan</th></tr></thead>
+        <tbody>
+          <tr><td><b>Buku Induk Anggota</b></td><td>${db.members.length} anggota</td><td>${db.members.filter(x => x.status === 'Aktif').length} anggota berstatus Aktif</td></tr>
+          <tr><td><b>Rekapitulasi Simpanan</b></td><td>${db.savings.length} transaksi</td><td>Total simpanan terhimpun: <b>${money(m.totalSimpanan)}</b></td></tr>
+          <tr><td><b>Portofolio Pinjaman</b></td><td>${db.loans.length} pinjaman</td><td>Pinjaman disetujui: <b>${money(m.totalPinjaman)}</b></td></tr>
+          <tr><td><b>Pembayaran Angsuran</b></td><td>${db.payments.length} angsuran</td><td>Total angsuran diterima: <b>${money(m.totalAngsuran)}</b></td></tr>
+          <tr><td><b>Buku Kas Umum</b></td><td>${db.cash.length} mutasi</td><td>Masuk ${money(m.kasMasuk)} • Keluar ${money(m.kasKeluar)}</td></tr>
+          <tr><td><b>Pembagian SHU</b></td><td>${db.shu.length} anggota</td><td>Total SHU: <b>${money(db.shu.reduce((a, b) => a + (Number(b.total) || 0), 0))}</b></td></tr>
+        </tbody>
+      </table>
+      ${buildSignatureHTML()}
+    `;
+  }
+
   const ds = getReportDataset(key);
   return `
-    ${buildKopHeaderHTML(ds.code, ds.title, ds.subtitle)}
+    ${buildKopHeaderHTML(ds.code + '-' + (db.settings.year || '2026'), ds.title, ds.subtitle)}
     <div class="doc-summary-strip">
       ${ds.sums.map(s => `<div class="doc-sum-box"><small>${s.label}</small><strong>${s.val}</strong></div>`).join('')}
     </div>
     <table class="doc-table">
       <thead><tr>${ds.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
       <tbody>
-        ${ds.rows.length ? ds.rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${ds.headers.length}" style="text-align:center">Belum ada data pada modul ini.</td></tr>`}
+        ${ds.rows.length ? ds.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${ds.headers.length}" class="empty">Belum ada data pada laporan ini.</td></tr>`}
       </tbody>
-      <tfoot>
-        <tr>${ds.foot.map(f => `<td>${f}</td>`).join('')}</tr>
-      </tfoot>
+      ${ds.foot ? `<tfoot><tr>${ds.foot.map(f => `<td>${f}</td>`).join('')}</tr></tfoot>` : ''}
     </table>
     ${buildSignatureHTML()}
   `;
 }
 
-function selectAndPrintReport(key) {
-  previewDocKey = key;
-  const html = buildReportPreviewHTML(key);
+function exportReportCSV(key) {
+  const ds = getReportDataset(key);
+  const lines = [ds.headers.join(',')];
+  ds.rows.forEach(r => {
+    lines.push(r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${ds.code.toLowerCase()}_koperasi_bumi_impact_${today()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`File CSV ${ds.title} berhasil diunduh.`);
+}
+
+function printReportByKey(key) {
+  previewDocKey = key || previewDocKey;
+  const html = buildReportPreviewHTML(previewDocKey);
   printFinancialDocument(html);
 }
 
 function reports() {
-  const u = getActiveUser();
-  const canCreateOrSync = hasPerm('reports', ['Semua Laporan', 'Buat']);
   const m = getFinancialMetrics();
   const cards = [
-    { key: 'all', title: appLang === 'en' ? 'Consolidated Report' : 'Laporan Konsolidasi', count: appLang === 'en' ? 'All Modules' : 'Semua Modul' },
-    { key: 'members', title: appLang === 'en' ? 'Member Registry' : 'Buku Induk Anggota', count: db.members.length + (appLang === 'en' ? ' Members' : ' Anggota') },
-    { key: 'savings', title: appLang === 'en' ? 'Savings Report' : 'Laporan Simpanan', count: money(m.totalSimpanan) },
-    { key: 'loans', title: appLang === 'en' ? 'Loans & Installments' : 'Pinjaman & Angsuran', count: money(m.totalPinjaman) },
-    { key: 'cash', title: appLang === 'en' ? 'Cash Journal' : 'Jurnal Kas & Akuntansi', count: money(m.kasSaldo) },
-    { key: 'shu', title: appLang === 'en' ? 'SHU Distribution' : 'Pembagian SHU', count: db.shu.length + (appLang === 'en' ? ' Recipients' : ' Penerima') }
+    { key: 'members', title: 'Buku Induk Anggota', count: db.members.length + ' Anggota' },
+    { key: 'savings', title: 'Rekap Simpanan', count: money(m.totalSimpanan) },
+    { key: 'loans', title: 'Portofolio Pinjaman', count: money(m.totalPinjaman) },
+    { key: 'installments', title: 'Pembayaran Angsuran', count: money(m.totalAngsuran) },
+    { key: 'cash', title: 'Buku Kas Umum', count: money(m.kasMasuk - m.kasKeluar) },
+    { key: 'shu', title: 'Pembagian SHU', count: money(db.shu.reduce((a, b) => a + (Number(b.total) || 0), 0)) }
   ];
 
-  const previewHtml = buildReportPreviewHTML(previewDocKey);
-  window._lastReportPreviewHtml = previewHtml;
+  const activePreviewHtml = buildReportPreviewHTML(previewDocKey);
+  window._lastReportPreviewHtml = activePreviewHtml;
 
   return `
     <div class="section-head">
-      <div><h2>${t('navReports')}</h2><p>${appLang === 'en' ? 'Export CSV/Excel, print official A4 PDF documents, or sync to Google Sheets' : 'Ekspor CSV/Excel, cetak dokumen resmi PDF A4, atau sinkronkan ke Google Sheets'}</p></div>
-      ${canCreateOrSync && sheetsConfig.url ? `<button class="btn primary" onclick="syncAllToGoogleSheets(false)">↻ ${appLang === 'en' ? 'Sync to Google Sheets' : 'Sinkronkan ke Google Sheets'}</button>` : ''}
+      <div><h2>${t('navReports')}</h2><p>Unduh rekap CSV, pratinjau dokumen cetak, dan simpan laporan resmi sebagai PDF</p></div>
     </div>
 
     <div class="rep-shell">
       <div class="rep-shell-head">
-        <div>
-          <h3>${appLang === 'en' ? 'Select Report Type to Export / Print' : 'Pilih Jenis Laporan untuk Ekspor / Cetak'}</h3>
-          <p>${appLang === 'en' ? 'Click any card to preview the formal letterhead layout below.' : 'Klik kartu laporan untuk melihat pratinjau kop surat resmi di bawah.'}</p>
-        </div>
+        <div><h3>Pusat Ekspor CSV &amp; Cetak PDF per Modul</h3><p>Klik tombol CSV untuk mengunduh spreadsheet atau Cetak / Simpan PDF untuk dokumen resmi berkop</p></div>
       </div>
       <div class="rep-cards-3">
         ${cards.map(c => `
@@ -3865,8 +3895,8 @@ function reports() {
               <div class="rep-item-count">${c.count}</div>
             </div>
             <div class="rep-item-btns" onclick="event.stopPropagation()">
-              <button type="button" class="rep-btn-csv" onclick="exportCSV('${c.key}')">⬇ CSV / XLS</button>
-              <button type="button" class="rep-btn-pdf" onclick="selectAndPrintReport('${c.key}')">🖨 ${appLang === 'en' ? 'Print PDF' : 'Cetak PDF'}</button>
+              <button type="button" class="rep-btn-csv" onclick="exportReportCSV('${c.key}')">⬇ CSV</button>
+              <button type="button" class="rep-btn-pdf" onclick="printReportByKey('${c.key}')">🖨 Cetak / Simpan PDF</button>
             </div>
           </div>
         `).join('')}
@@ -3875,82 +3905,62 @@ function reports() {
 
     <div class="preview-panel">
       <div class="preview-toolbar">
-        <div>
-          <h3>${appLang === 'en' ? 'Official Document Preview (A4 Format)' : 'Pratinjau Dokumen Resmi (Format A4)'}</h3>
-          <p>${appLang === 'en' ? 'Includes official cooperative header and dual signature block.' : 'Dilengkapi kop resmi koperasi dan kolom pengesahan Ketua & Bendahara.'}</p>
-        </div>
+        <div><h3>Pratinjau Dokumen Cetak / PDF</h3><p>Tampilan siap cetak ukuran A4 dengan kop koperasi dan kolom tanda tangan pengurus</p></div>
         <div class="preview-controls">
           <select class="preview-select" onchange="previewDocKey=this.value;render()">
-            ${cards.map(c => `<option value="${c.key}" ${previewDocKey === c.key ? 'selected' : ''}>${c.title}</option>`).join('')}
+            <option value="all" ${previewDocKey === 'all' ? 'selected' : ''}>Ringkasan Konsolidasi</option>
+            <option value="members" ${previewDocKey === 'members' ? 'selected' : ''}>Buku Induk Anggota</option>
+            <option value="savings" ${previewDocKey === 'savings' ? 'selected' : ''}>Rekap Simpanan</option>
+            <option value="loans" ${previewDocKey === 'loans' ? 'selected' : ''}>Portofolio Pinjaman</option>
+            <option value="installments" ${previewDocKey === 'installments' ? 'selected' : ''}>Pembayaran Angsuran</option>
+            <option value="cash" ${previewDocKey === 'cash' ? 'selected' : ''}>Buku Kas Umum</option>
+            <option value="shu" ${previewDocKey === 'shu' ? 'selected' : ''}>Pembagian SHU</option>
           </select>
-          <button type="button" class="btn" onclick="exportCSV(previewDocKey)">⬇ CSV</button>
-          <button type="button" class="btn primary" onclick="printFinancialDocument(window._lastReportPreviewHtml)">🖨 ${appLang === 'en' ? 'Print / Save PDF' : 'Cetak / Simpan PDF'}</button>
+          <button type="button" class="btn primary" onclick="printFinancialDocument(window._lastReportPreviewHtml)">🖨 Cetak / Simpan PDF</button>
         </div>
       </div>
-      <div class="doc-preview">${previewHtml}</div>
+      <div class="doc-preview">${activePreviewHtml}</div>
     </div>
   `;
 }
 
-function exportCSV(key) {
-  const ds = getReportDataset(key || 'all');
-  const lines = [
-    [db.settings.name],
-    [ds.title],
-    [ds.subtitle],
-    [],
-    ds.headers,
-    ...ds.rows,
-    ds.foot
-  ];
-  const csvContent = '\uFEFF' + lines.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${ds.code.toLowerCase()}_${today()}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  toast(appLang === 'en' ? `File ${ds.code}.csv downloaded!` : `File ${ds.code}.csv berhasil diunduh!`);
-}
-
 function approvals() {
   const u = getActiveUser();
-  const role = u.role;
-  const isMember = role === 'Anggota';
+  const isMember = u.role === 'Anggota';
   const rows = isMember
     ? db.approvals.filter(a => (a.applicant || '').toLowerCase() === (u.fullName || '').toLowerCase())
     : db.approvals;
 
   return `
     <div class="section-head">
-      <div><h2>${t('navApprovals')}</h2><p>${appLang === 'en' ? 'Approval Authority' : 'Kewenangan Persetujuan'} (${role}): <b>${(ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role].approvals) || 'Lihat'}</b></p></div>
-      ${isMember ? `<button class="btn primary" onclick="loanModal()">${t('btnAddLoan')}</button>` : ''}
+      <div>
+        <h2>${t('navApprovals')}</h2>
+        <p>${appLang === 'en' ? 'Approval authority is restricted to Ketua Koperasi' : 'Persetujuan pendaftaran anggota & transaksi keuangan khusus kewenangan Ketua Koperasi'} (Role aktif: <b>${u.role}</b>)</p>
+      </div>
     </div>
-    ${isSuperAdmin() ? `<div class="notice-box" style="background:#fef3c7;border-color:#fde68a;color:#92400e"><b>Catatan Kewenangan:</b> Persetujuan (Setujui / Tolak) pada antrean Approval Center hanya dilakukan oleh <b>Ketua Koperasi</b>.</div>` : ''}
     <div class="panel">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>${t('lblDate')}</th><th>${t('lblCategory')}</th><th>${appLang === 'en' ? 'Request Type' : 'Jenis Pengajuan'}</th><th>${appLang === 'en' ? 'Applicant' : 'Pemohon'}</th><th>${t('lblAmount')}</th><th>${t('lblNote')}</th><th>${t('lblStatus')}</th><th>${t('lblAction')}</th></tr></thead>
+          <thead><tr><th>${t('lblDate')}</th><th>${appLang === 'en' ? 'Category & Type' : 'Kategori & Jenis'}</th><th>${appLang === 'en' ? 'Applicant' : 'Pemohon'}</th><th>${t('lblAmount')}</th><th>${t('lblNote')}</th><th>${t('lblStatus')}</th><th>${t('lblAction')}</th></tr></thead>
           <tbody>
             ${rows.length ? rows.map(a => {
-              const allowedThis = a.status === 'Menunggu' && canApproveItem(a);
+              const allowedDecide = canApproveItem(a);
               return `<tr>
                 <td>${a.date}</td>
-                <td><span class="status">${a.category || 'Keuangan'}</span></td>
-                <td><b>${a.type}</b></td>
-                <td>${a.applicant}</td>
-                <td><b>${money(a.amount)}</b></td>
-                <td>${a.note}</td>
+                <td><b>${a.type}</b><span class="sub">${a.category || 'Umum'}</span></td>
+                <td><b>${a.applicant}</b></td>
+                <td>${a.amount ? money(a.amount) : '-'}</td>
+                <td>${a.note || '-'}</td>
                 <td><span class="status ${a.status === 'Disetujui' ? '' : (a.status === 'Ditolak' ? 'bad' : 'wait')}">${a.status}</span></td>
-                <td>${allowedThis ? `<div class="actions">
-                  <button class="tiny" style="background:#dcfce7;color:#166534;border-color:#86efac" onclick="decideApproval('${a.id}', 'Disetujui')">✓ ${appLang === 'en' ? 'Approve' : 'Setujui'}</button>
-                  <button class="tiny" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5" onclick="decideApproval('${a.id}', 'Ditolak')">✕ ${appLang === 'en' ? 'Reject' : 'Tolak'}</button>
-                </div>` : `<span class="sub">${a.status === 'Menunggu' ? (appLang === 'en' ? 'Awaiting Chairperson approval' : 'Menunggu persetujuan Ketua Koperasi') : (a.decidedBy ? (appLang === 'en' ? 'By ' : 'Oleh ') + a.decidedBy : '-')}</span>`}</td>
+                <td>
+                  ${a.status === 'Menunggu'
+                    ? (allowedDecide
+                        ? `<div class="actions"><button class="tiny" onclick="decideApproval('${a.id}','Disetujui')">Setujui</button><button class="tiny" onclick="decideApproval('${a.id}','Ditolak')">Tolak</button></div>`
+                        : `<span class="sub">Menunggu Ketua</span>`)
+                    : `<span class="sub">Selesai (${a.decidedBy || 'Ketua'})</span>`}
+                </td>
               </tr>`;
-            }).join('') : `<tr><td colspan="8" class="empty">${appLang === 'en' ? 'No approval queue items.' : 'Tidak ada antrean persetujuan.'}</td></tr>`}
+            }).join('') : `<tr><td colspan="7" class="empty">${appLang === 'en' ? 'No approval items found.' : 'Belum ada data approval.'}</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -3959,59 +3969,56 @@ function approvals() {
 }
 
 async function decideApproval(id, decision) {
-  if (normalizeRole(getActiveUser().role) !== 'Ketua') {
-    return toast('Persetujuan pengajuan hanya dapat dilakukan oleh Ketua Koperasi.');
+  if (!canApprove()) {
+    return toast('Hanya Ketua Koperasi yang berwenang menyetujui atau menolak pengajuan.');
   }
   const ap = db.approvals.find(x => x.id === id);
   if (!ap) return;
-  if (!canApproveItem(ap)) return toast('Persetujuan pengajuan hanya dapat dilakukan oleh Ketua Koperasi.');
-
+  const u = getActiveUser();
   ap.status = decision;
-  ap.decidedBy = getActiveUser().fullName;
+  ap.decidedBy = u.fullName;
 
-  if (ap.type === 'Pengajuan Pinjaman' && ap.refId) {
+  if (ap.refId) {
     const ln = db.loans.find(l => l.id === ap.refId);
     if (ln) {
       ln.status = decision;
       if (decision === 'Disetujui') {
-        const loanCash = {
+        const cashOut = {
           id: 'c-' + Date.now(),
           date: today(),
           type: 'Keluar',
           category: 'Pencairan Pinjaman',
-          docProofType: 'Bukti kas keluar',
-          desc: `Pencairan ${ln.code} - ${ln.memberName}`,
-          amount: ln.amount,
-          photos: Array.isArray(ln.photos) ? [...ln.photos] : []
+          docProofType: 'Bukti pencairan pinjaman',
+          desc: `Pencairan ${ln.code} ${ln.memberName}`,
+          amount: Number(ln.amount) || 0,
+          photos: Array.isArray(ln.photos) ? ln.photos : []
         };
-        db.cash.unshift(loanCash);
+        db.cash.unshift(cashOut);
         if (sb && !usingDemo) {
-          try { await sb.from('cash_transactions').insert({ id: loanCash.id, date: loanCash.date, type: loanCash.type, category: loanCash.category, doc_proof_type: loanCash.docProofType, description: loanCash.desc, amount: loanCash.amount, photos: loanCash.photos }); } catch (_) {}
+          try { await sb.from('loans').update({ status: 'Disetujui' }).eq('id', ln.id); } catch (_) {}
+          try { await sb.from('cash_transactions').insert({ id: cashOut.id, date: cashOut.date, type: cashOut.type, category: cashOut.category, doc_proof_type: cashOut.docProofType, description: cashOut.desc, amount: cashOut.amount, photos: cashOut.photos }); } catch (_) {}
         }
-      }
-      if (sb && !usingDemo) {
-        try { await sb.from('loans').update({ status: decision }).eq('id', ln.id); } catch (_) {}
+      } else if (sb && !usingDemo) {
+        try { await sb.from('loans').update({ status: 'Ditolak' }).eq('id', ln.id); } catch (_) {}
       }
     }
-  } else if (ap.type === 'Pendaftaran Anggota Baru' && decision === 'Disetujui') {
-    const meta = ap.metaMember || {};
+  }
+
+  if (ap.type === 'Pendaftaran Anggota Baru' && decision === 'Disetujui' && ap.metaMember) {
     const newMem = {
       id: 'm-' + Date.now(),
-      no: 'AGT-' + String(db.members.length + 1).padStart(3, '0'),
-      name: meta.name || ap.applicant,
-      nik: meta.nik || '-',
-      phone: meta.phone || '-',
-      address: meta.address || '-',
+      no: 'AGT-00' + (db.members.length + 1),
+      name: ap.metaMember.name,
+      nik: ap.metaMember.nik,
+      phone: ap.metaMember.phone,
+      address: ap.metaMember.address,
       joinDate: today(),
       status: 'Aktif',
       role: 'Anggota'
     };
     db.members.unshift(newMem);
-    if (sb && !usingDemo) {
-      try { await sb.from('members').upsert({ id: newMem.id, member_no: newMem.no, full_name: newMem.name, nik: newMem.nik, phone: newMem.phone, join_date: newMem.joinDate, status: newMem.status, address: newMem.address }); } catch (_) {}
-    }
     if (ap.amount > 0) {
-      const savObj = {
+      db.savings.unshift({
         id: 's-' + Date.now(),
         memberId: newMem.id,
         memberName: newMem.name,
@@ -4019,89 +4026,40 @@ async function decideApproval(id, decision) {
         docProofType: 'Bukti setoran simpanan pokok',
         amount: ap.amount,
         date: today(),
-        note: 'Setoran pokok pendaftaran disetujui',
+        note: 'Setoran pokok pendaftaran baru',
         photos: [],
         status: 'Terverifikasi'
-      };
-      db.savings.unshift(savObj);
-      if (sb && !usingDemo) {
-        try { await sb.from('savings').insert({ id: savObj.id, member_id: savObj.memberId, member_name: savObj.memberName, type: savObj.type, doc_proof_type: savObj.docProofType, amount: savObj.amount, date: savObj.date, note: savObj.note, photos: savObj.photos, status: savObj.status }); } catch (_) {}
-      }
+      });
     }
   }
 
   saveLocal();
   if (sb && !usingDemo) {
-    try { await sb.from('approvals').update({ status: decision }).eq('id', ap.id); } catch (_) {}
+    try { await sb.from('approvals').update({ status: decision, decided_by: u.fullName }).eq('id', ap.id); } catch (_) {}
   }
   triggerAutoSheetSync();
-  writeAudit('Keputusan Approval', `${ap.type} (${ap.applicant}) -> ${decision}`);
-  updateNotifDot();
+  writeAudit(`Approval ${decision}`, `${ap.type} - ${ap.applicant} (${money(ap.amount)})`);
   render();
-  toast(`Pengajuan ${ap.applicant} telah ${decision.toLowerCase()}.`);
+  toast(`Pengajuan ${ap.applicant} telah ditandai ${decision}.`);
 }
 
 function documents() {
   const u = getActiveUser();
   const isMember = u.role === 'Anggota';
-  const canManageDocs = hasPerm('documents', ['Kelola Penuh', 'Kelola']);
-  const filterCat = window._docCategoryFilter || 'ALL';
-
-  const baseRows = isMember
-    ? db.documents.filter(d => (d.owner || '').toLowerCase() === (u.fullName || '').toLowerCase() || (d.owner || '').includes('Umum'))
+  const canManageDocs = isSuperAdmin() || hasPerm('documents', ['Kelola Penuh', 'Kelola']);
+  const rows = isMember
+    ? db.documents.filter(d => (d.owner || '').toLowerCase() === (u.fullName || '').toLowerCase() || d.owner === 'Umum / Organisasi')
     : db.documents;
-
-  const rows = filterCat === 'ALL'
-    ? baseRows
-    : baseRows.filter(d => (d.category || '') === filterCat);
-
-  const countSimpanan = baseRows.filter(d => d.category === 'Dokumen Simpanan Anggota').length;
-  const countPinjaman = baseRows.filter(d => d.category === 'Dokumen Pinjaman dan Angsuran').length;
-  const countKas = baseRows.filter(d => d.category === 'Dokumen Kas dan Keuangan').length;
 
   return `
     <div class="section-head">
-      <div><h2>${isMember ? (appLang === 'en' ? 'My Personal Documents' : 'Dokumen Pribadi Saya') : t('navDocuments')}</h2><p>${appLang === 'en' ? 'Document Management Access' : 'Hak Akses Arsip & Dokumen'} (${u.role}): <b>${(ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].documents) || 'Lihat'}</b></p></div>
-      ${canManageDocs ? `<button class="btn primary" onclick="documentModal()">+ ${appLang === 'en' ? 'Upload Photo Proof / Letter' : 'Arsipkan Bukti Foto / Surat'}</button>` : ''}
+      <div><h2>${t('navDocuments')}</h2><p>${appLang === 'en' ? 'Official cooperative letters, decrees, and photo proof archive' : 'Arsip surat resmi, berita acara, serta bukti foto simpanan, pinjaman & kas koperasi'}</p></div>
+      ${canManageDocs ? `<button class="btn primary" onclick="documentModal()">+ ${appLang === 'en' ? 'Add Document / Photo Proof' : 'Tambah Surat / Bukti Foto'}</button>` : ''}
     </div>
-
-    <div class="subcards">
-      <div class="mini-card" style="cursor:pointer;${filterCat==='Dokumen Simpanan Anggota'?'border-color:#7c3aed;background:#faf8ff':''}" onclick="window._docCategoryFilter=(window._docCategoryFilter==='Dokumen Simpanan Anggota'?'ALL':'Dokumen Simpanan Anggota');render()">
-        <small>1. DOKUMEN SIMPANAN ANGGOTA</small>
-        <b>${countSimpanan} Arsip</b>
-        <span class="sub">Pokok, Wajib, Sukarela, Penarikan, Rekonsiliasi</span>
-      </div>
-      <div class="mini-card" style="cursor:pointer;${filterCat==='Dokumen Pinjaman dan Angsuran'?'border-color:#7c3aed;background:#faf8ff':''}" onclick="window._docCategoryFilter=(window._docCategoryFilter==='Dokumen Pinjaman dan Angsuran'?'ALL':'Dokumen Pinjaman dan Angsuran');render()">
-        <small>2. DOKUMEN PINJAMAN &amp; ANGSURAN</small>
-        <b>${countPinjaman} Arsip</b>
-        <span class="sub">Pencairan, Pembayaran Angsuran, Pelunasan</span>
-      </div>
-      <div class="mini-card" style="cursor:pointer;${filterCat==='Dokumen Kas dan Keuangan'?'border-color:#7c3aed;background:#faf8ff':''}" onclick="window._docCategoryFilter=(window._docCategoryFilter==='Dokumen Kas dan Keuangan'?'ALL':'Dokumen Kas dan Keuangan');render()">
-        <small>3. DOKUMEN KAS &amp; KEUANGAN</small>
-        <b>${countKas} Arsip</b>
-        <span class="sub">Kas Masuk, Kas Keluar, Transfer Bank, Operasional</span>
-      </div>
-    </div>
-
     <div class="panel">
-      <div class="panel-head">
-        <div>
-          <h3>Daftar Arsip Dokumen &amp; Bukti Foto Transaksi</h3>
-          <p>Setiap dokumen transaksi menyimpan minimal 1 foto dan maksimal 3 bukti foto.</p>
-        </div>
-        <select class="period-select" onchange="window._docCategoryFilter=this.value;render()">
-          <option value="ALL" ${filterCat==='ALL'?'selected':''}>Semua Kategori Dokumen (${baseRows.length})</option>
-          <option value="Dokumen Simpanan Anggota" ${filterCat==='Dokumen Simpanan Anggota'?'selected':''}>1. Dokumen Simpanan Anggota (${countSimpanan})</option>
-          <option value="Dokumen Pinjaman dan Angsuran" ${filterCat==='Dokumen Pinjaman dan Angsuran'?'selected':''}>2. Dokumen Pinjaman dan Angsuran (${countPinjaman})</option>
-          <option value="Dokumen Kas dan Keuangan" ${filterCat==='Dokumen Kas dan Keuangan'?'selected':''}>3. Dokumen Kas dan Keuangan (${countKas})</option>
-          <option value="Surat Keputusan" ${filterCat==='Surat Keputusan'?'selected':''}>Surat Keputusan</option>
-          <option value="Akad & Perjanjian" ${filterCat==='Akad & Perjanjian'?'selected':''}>Akad &amp; Perjanjian</option>
-          <option value="Surat Edaran" ${filterCat==='Surat Edaran'?'selected':''}>Surat Edaran</option>
-        </select>
-      </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>${appLang === 'en' ? 'Doc Number' : 'Nomor Dokumen'}</th><th>${t('lblDate')}</th><th>${appLang === 'en' ? 'Document Title & Proof Type' : 'Perihal & Jenis Bukti'}</th><th>${appLang === 'en' ? 'Category' : 'Kategori'}</th><th>${appLang === 'en' ? 'Related Party' : 'Pihak Terkait'}</th><th>Bukti Foto</th><th>${t('lblStatus')}</th>${canManageDocs ? `<th>${t('lblAction')}</th>` : ''}</tr></thead>
+          <thead><tr><th>${appLang === 'en' ? 'Doc Number' : 'No. Dokumen'}</th><th>${t('lblDate')}</th><th>${appLang === 'en' ? 'Document Title' : 'Judul / Jenis Dokumen'}</th><th>${appLang === 'en' ? 'Category' : 'Kategori'}</th><th>${appLang === 'en' ? 'Owner / Target' : 'Peruntukan'}</th><th>Bukti Foto</th><th>${t('lblStatus')}</th></tr></thead>
           <tbody>
             ${rows.length ? rows.map(d => `<tr>
               <td><b>${d.number}</b></td>
@@ -4111,8 +4069,7 @@ function documents() {
               <td>${d.owner}</td>
               <td>${renderPhotoBadgeButton(`${d.number} - ${d.title}`, d.photos)}</td>
               <td><span class="status">${d.status}</span></td>
-              ${canManageDocs ? `<td><button class="tiny" onclick="deleteDoc('${d.id}')">${appLang === 'en' ? 'Delete' : 'Hapus'}</button></td>` : ''}
-            </tr>`).join('') : `<tr><td colspan="8" class="empty">${appLang === 'en' ? 'No documents archived.' : 'Belum ada arsip surat atau bukti foto pada kategori ini.'}</td></tr>`}
+            </tr>`).join('') : `<tr><td colspan="7" class="empty">${appLang === 'en' ? 'No documents available.' : 'Belum ada dokumen tercatat.'}</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -4120,47 +4077,33 @@ function documents() {
   `;
 }
 
-function updateDocProofOptionsByCategory() {
-  const cat = document.getElementById('dCat')?.value || '';
-  const proofSel = document.getElementById('dProofType');
-  const titleInp = document.getElementById('dTitle');
-  if (!proofSel) return;
-  let opts = [];
-  if (cat === 'Dokumen Simpanan Anggota') opts = PHOTO_DOC_GROUPS.simpanan.types;
-  else if (cat === 'Dokumen Pinjaman dan Angsuran') opts = PHOTO_DOC_GROUPS.pinjaman.types;
-  else if (cat === 'Dokumen Kas dan Keuangan') opts = PHOTO_DOC_GROUPS.kas.types;
-  else opts = ['Surat Keputusan Pengurus', 'Akad & Perjanjian', 'Surat Edaran / Undangan'];
-
-  proofSel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
-  if (titleInp && (!titleInp.value || ALL_PHOTO_DOC_TYPES.includes(titleInp.value))) {
-    titleInp.value = opts[0] || '';
-  }
-}
-
 function documentModal() {
   resetPendingPhotos([]);
-  openModal(appLang === 'en' ? 'Archive Photo Proof / Official Document' : 'Arsipkan Bukti Foto Transaksi / Surat Resmi', `
+  openModal('Tambah Surat / Dokumen & Bukti Foto', `
     <div class="form-grid">
-      <div class="field"><label>${appLang === 'en' ? 'Document Number' : 'Nomor Dokumen'}</label><input id="dNum" value="BKT-${String(db.documents.length + 1).padStart(3, '0')}/KBI/${db.settings.year}"></div>
-      <div class="field"><label>${t('lblDate')}</label><input id="dDate" type="date" value="${today()}"></div>
-      <div class="field"><label>Kategori Utama Dokumen</label><select id="dCat" onchange="updateDocProofOptionsByCategory()">
-        <option value="Dokumen Simpanan Anggota">1. Dokumen Simpanan Anggota</option>
-        <option value="Dokumen Pinjaman dan Angsuran">2. Dokumen Pinjaman dan Angsuran</option>
-        <option value="Dokumen Kas dan Keuangan">3. Dokumen Kas dan Keuangan</option>
-        <option value="Surat Keputusan">Surat Keputusan</option>
-        <option value="Akad & Perjanjian">Akad &amp; Perjanjian</option>
-        <option value="Surat Edaran">Surat Edaran</option>
+      <div class="field"><label>Nomor Dokumen</label><input id="dNum" value="00${db.documents.length + 1}/KBI/${db.settings.year || '2026'}"></div>
+      <div class="field"><label>Tanggal</label><input id="dDate" type="date" value="${today()}"></div>
+      <div class="field"><label>Kategori Dokumen</label><select id="dCat">
+        <option>Dokumen Simpanan Anggota</option>
+        <option>Dokumen Pinjaman dan Angsuran</option>
+        <option>Dokumen Kas dan Keuangan</option>
+        <option>Surat Keputusan</option>
+        <option>Surat Edaran</option>
+        <option>Akad & Perjanjian</option>
+        <option>Berita Acara</option>
       </select></div>
-      <div class="field"><label>Jenis Bukti / Dokumen</label><select id="dProofType" onchange="const ti=document.getElementById('dTitle');if(ti)ti.value=this.value">
-        ${PHOTO_DOC_GROUPS.simpanan.types.map(tp => `<option value="${tp}">${tp}</option>`).join('')}
+      <div class="field"><label>Jenis Dokumen Bukti (Opsional)</label><select id="dProofType">
+        <option value="">-- Pilih Jenis Bukti Foto --</option>
+        ${ALL_PHOTO_DOC_TYPES.map(tp => `<option value="${tp}">${tp}</option>`).join('')}
       </select></div>
-      <div class="field full"><label>${appLang === 'en' ? 'Subject / Title' : 'Perihal / Judul Dokumen'}</label><input id="dTitle" value="Bukti setoran simpanan pokok" placeholder="Contoh: Bukti setoran simpanan pokok a.n. Anggota"></div>
-      <div class="field full"><label>${appLang === 'en' ? 'Member / Related Party' : 'Nama Anggota / Pihak Terkait'}</label><input id="dOwner" value="Umum / Organisasi"></div>
-      ${buildPhotoUploadFieldHTML('Bukti Foto Dokumen (Min 1 - Max 3)')}
+      <div class="field"><label>Peruntukan / Anggota</label><input id="dOwner" value="Umum / Organisasi"></div>
+      <div class="field"><label>Status</label><select id="dStatus"><option>Disahkan</option><option>Terlampir</option><option>Draft</option><option>Terkirim</option></select></div>
+      <div class="field full"><label>Judul Dokumen / Keterangan</label><input id="dTitle" placeholder="Contoh: Berita Acara Rapat Pengurus / Bukti Setoran"></div>
+      ${buildPhotoUploadFieldHTML('Lampiran Foto Dokumen (Min 1 - Max 3)')}
     </div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeModal()">${appLang === 'en' ? 'Cancel' : 'Batal'}</button>
-      <button class="btn primary" onclick="saveDocument()">${appLang === 'en' ? 'Archive Document & Photos' : 'Simpan Arsip & Foto'}</button>
+      <button class="btn" onclick="closeModal()">Batal</button>
+      <button class="btn primary" onclick="saveDocument()">Simpan Dokumen &amp; Foto</button>
     </div>
   `);
 }
@@ -4170,548 +4113,598 @@ function saveDocument() {
   const title = document.getElementById('dTitle').value.trim();
   if (!title) return toast('Judul dokumen wajib diisi.');
   const photos = [...(window._pendingPhotoProofs || [])];
-  const docProofType = document.getElementById('dProofType')?.value || title;
-  db.documents.unshift({
+  const docProofType = document.getElementById('dProofType')?.value || '';
+  const obj = {
     id: 'doc-' + Date.now(),
-    number: document.getElementById('dNum').value.trim(),
+    number: document.getElementById('dNum').value.trim() || 'DOC',
     date: document.getElementById('dDate').value || today(),
-    title,
     category: document.getElementById('dCat').value,
     docProofType,
-    owner: document.getElementById('dOwner').value.trim() || 'Umum',
-    photos,
-    status: 'Terlampir'
-  });
+    owner: document.getElementById('dOwner').value.trim() || 'Umum / Organisasi',
+    status: document.getElementById('dStatus').value,
+    title,
+    photos
+  };
+  db.documents.unshift(obj);
   saveLocal();
   triggerAutoSheetSync();
-  writeAudit('Arsip Dokumen', `${title} (${photos.length} bukti foto)`);
+  writeAudit('Tambah Dokumen', `${obj.number} - ${obj.title} (${photos.length} foto)`);
   closeModal();
   render();
-  toast(`Dokumen & ${photos.length} bukti foto berhasil diarsipkan.`);
+  toast(`Dokumen & ${photos.length} bukti foto berhasil disimpan.`);
 }
 
-function deleteDoc(id) {
-  db.documents = db.documents.filter(x => x.id !== id);
-  saveLocal();
-  triggerAutoSheetSync();
-  render();
-  toast('Dokumen dihapus.');
-}
-
-function settings() {
-  const u = getActiveUser();
-  const role = u.role;
-  const canFullSystem = isSuperAdmin();
-  const canAuthorize = role === 'Ketua';
-  const canAdminUsers = role === 'Admin';
-  const permLabel = (ROLE_PERMISSIONS[role] && ROLE_PERMISSIONS[role].settings) || 'Tidak Ada Akses';
-
-  const matrixRows = [
-    ['Dashboard', 'Semua Akses', 'Semua Akses', 'Administrasi', 'Organisasi', 'Keuangan', 'Pribadi'],
-    ['Data Anggota', 'Kelola Penuh', 'Lihat', 'Kelola', 'Lihat', 'Lihat', 'Pribadi'],
-    ['Pendaftaran Anggota', 'Kelola & Setujui', 'Setujui', 'Kelola', 'Dokumen', 'Tidak Ada Akses', 'Ajukan'],
-    ['Simpanan', 'Kelola Penuh', 'Pantau', 'Lihat', 'Tidak Ada Akses', 'Kelola', 'Pribadi'],
-    ['Transaksi Keuangan', 'Kelola & Setujui', 'Setujui', 'Kelola', 'Tidak Ada Akses', 'Kelola', 'Pribadi'],
-    ['Laporan', 'Semua Laporan', 'Lihat', 'Tidak Ada Akses', 'Tidak Ada Akses', 'Buat', 'Ringkasan'],
-    ['Surat & Dokumen', 'Kelola Penuh', 'Lihat', 'Tidak Ada Akses', 'Kelola', 'Tidak Ada Akses', 'Dokumen Pribadi'],
-    ['Pengaturan', 'Penuh', 'Otorisasi', 'Terbatas', 'Tidak Ada Akses', 'Tidak Ada Akses', 'Tidak Ada Akses'],
-    ['Approval', 'Semua Kewenangan', 'Semua Sesuai Kewenangan', 'Administrasi', 'Dokumen', 'Keuangan', 'Pengajuan']
+function getRoleDashFormHTML(roleName) {
+  const norm = normalizeRole(roleName);
+  const cfg = getRoleDashboardConfig(norm);
+  const presets = [
+    { label: 'Ungu Koperasi', val: 'linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)' },
+    { label: 'Biru Admin', val: 'linear-gradient(125deg,#2563eb 0%,#1d4ed8 58%,#1e40af 100%)' },
+    { label: 'Toska Ketua', val: 'linear-gradient(125deg,#0f766e 0%,#115e59 58%,#134e4a 100%)' },
+    { label: 'Hijau Bendahara', val: 'linear-gradient(125deg,#059669 0%,#047857 58%,#065f46 100%)' },
+    { label: 'Indigo Sekretaris', val: 'linear-gradient(125deg,#4f46e5 0%,#4338ca 58%,#3730a3 100%)' }
   ];
-
-  const allRoles = ['Super Admin', 'Ketua', 'Admin', 'Sekretaris', 'Bendahara', 'Anggota'];
-  const editCfg = getRoleDashboardConfig(selectedDashRoleTab);
+  const curColor = cfg.bannerColor || presets[0].val;
+  const matchedPreset = presets.some(p => p.val === curColor);
 
   return `
-    <div class="section-head">
-      <div><h2>${t('navSettings')}</h2><p>${t('settingsSubtitle')} (${role}): <b>${permLabel}</b></p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn primary" onclick="accountModal()">🔐 ${appLang === 'en' ? 'My Account & Password' : 'Akun & Sandi Saya'}</button>
-        ${canFullSystem ? `<button class="btn" onclick="openAddUserAccountModal()">+ ${appLang === 'en' ? 'Create New Account' : 'Buat Akun Baru'}</button>` : ''}
-      </div>
-    </div>
-
-    ${canFullSystem ? `
-    <div class="panel" style="border-color:#c4b5fd;background:linear-gradient(180deg,#ffffff 0%,#faf8ff 100%)">
-      <div class="panel-head">
-        <div>
-          <h3>💾 ${appLang === 'en' ? 'Full System Backup & Restore (JSON + Photo Proofs)' : 'Backup & Restore Data Lengkap (JSON + Bukti Foto)'}</h3>
-          <p>${appLang === 'en'
-            ? 'Download a complete JSON snapshot including all member records, transactions, settings, and attached photo proofs, or restore from an existing backup file.'
-            : 'Unduh cadangan lengkap seluruh database aplikasi dalam format JSON (termasuk seluruh lampiran bukti foto) atau pulihkan data dari file JSON cadangan.'}</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn primary" onclick="downloadBackupJSON()">⬇ ${appLang === 'en' ? 'Download JSON Backup' : 'Download Backup JSON'}</button>
-          <button type="button" class="btn" onclick="triggerRestoreBackupInput()">⬆ ${appLang === 'en' ? 'Restore from JSON' : 'Restore dari JSON'}</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted)">
-        <span>• Anggota: <b style="color:var(--ink)">${db.members.length}</b></span>
-        <span>• Simpanan: <b style="color:var(--ink)">${db.savings.length}</b></span>
-        <span>• Pinjaman: <b style="color:var(--ink)">${db.loans.length}</b></span>
-        <span>• Angsuran: <b style="color:var(--ink)">${db.payments.length}</b></span>
-        <span>• Kas: <b style="color:var(--ink)">${db.cash.length}</b></span>
-        <span>• Arsip Dokumen: <b style="color:var(--ink)">${db.documents.length}</b></span>
-        <span>• Total Bukti Foto Tersimpan: <b style="color:#6d28d9">${countAllPhotosInDb()} Foto</b></span>
-      </div>
-    </div>` : ''}
-
-    ${(canFullSystem || canAdminUsers) ? `
-    <div class="panel">
-      <div class="panel-head">
-        <div>
-          <h3>${t('userMgmtTitle')}</h3>
-          <p>${t('userMgmtSub')}</p>
-        </div>
-        ${(canFullSystem || canAdminUsers) ? `<button class="btn primary" onclick="openAddUserAccountModal()">+ ${appLang === 'en' ? 'Add Account' : 'Tambah Akun'}</button>` : ''}
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>ID / No.</th><th>Nama Lengkap</th><th>Email / Username</th><th>Jabatan / Role</th><th>Status Akun</th><th>Aksi</th></tr></thead>
-          <tbody>
-            ${db.localUsers.map(usr => `<tr>
-              <td><b>${usr.memberNo || '-'}</b></td>
-              <td><b>${usr.fullName}</b></td>
-              <td>${usr.email}</td>
-              <td>
-                ${(canFullSystem || canAdminUsers) ? `<select class="tiny" onchange="changeUserRole('${usr.id}', this.value)">
-                  <option value="Super Admin" ${normalizeRole(usr.role)==='Super Admin'?'selected':''} ${!canFullSystem?'disabled':''}>Super Admin</option>
-                  <option value="Ketua" ${normalizeRole(usr.role)==='Ketua'?'selected':''}>Ketua</option>
-                  <option value="Admin" ${normalizeRole(usr.role)==='Admin'?'selected':''}>Admin</option>
-                  <option value="Sekretaris" ${normalizeRole(usr.role)==='Sekretaris'?'selected':''}>Sekretaris</option>
-                  <option value="Bendahara" ${normalizeRole(usr.role)==='Bendahara'?'selected':''}>Bendahara</option>
-                  <option value="Anggota" ${normalizeRole(usr.role)==='Anggota'?'selected':''}>Anggota</option>
-                </select>` : `<span class="status">${normalizeRole(usr.role)}</span>`}
-              </td>
-              <td><span class="status ${usr.status === 'Aktif' ? '' : 'bad'}">${usr.status || 'Aktif'}</span></td>
-              <td><div class="actions">
-                ${usr.status === 'Nonaktif' ? `<button class="tiny" style="background:#dcfce7;color:#166534;border-color:#86efac" onclick="reactivateLockedAccount('${(usr.email || '').replace(/'/g, "\\'")}')">✓ Aktifkan</button>` : ''}
-                ${(canFullSystem || canAdminUsers) ? `<button class="tiny" onclick="openResetUserPassModal('${usr.id}')">🔑 Reset Sandi</button>` : ''}
-                ${canFullSystem && (usr.email || '').toLowerCase() !== 'admin' && usr.id !== u.id ? `<button class="tiny" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5" onclick="confirmDeleteUserAccount('${usr.id}')">🗑 Hapus Akun</button>` : ''}
-              </div></td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>` : ''}
-
-    ${(canFullSystem || canAuthorize) ? `
-    <div class="panel">
-      <div class="panel-head">
-        <div>
-          <h3>${appLang === 'en' ? 'Cooperative Identity & Authorized Signatories' : 'Identitas Koperasi & Pejabat Penandatangan Laporan'}</h3>
-          <p>${appLang === 'en' ? 'Displayed on the official letterhead and signature block of Balance Sheet, PHU, and PDF reports.' : 'Ditampilkan pada kop surat resmi dan kolom tanda tangan Laporan Neraca, PHU, dan Cetak PDF.'}</p>
-        </div>
+    <div style="border:1px solid var(--line);border-radius:16px;padding:14px;background:#faf8ff">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <b style="font-size:13px;color:var(--ink)">Konfigurasi Tampilan Dashboard: ${norm}</b>
+        <span class="status">${ROLE_META[norm]?.icon || '👤'} ${norm}</span>
       </div>
       <div class="form-grid">
-        <div class="field"><label>Nama Resmi Koperasi</label><input id="setCoopName" value="${db.settings.name || 'KOPERASI BUMI IMPACT'}"></div>
-        <div class="field"><label>Tahun Buku Aktif</label><input id="setCoopYear" value="${db.settings.year || '2026'}"></div>
-        <div class="field"><label>Email Koperasi</label><input id="setCoopEmail" value="${db.settings.email || ''}"></div>
-        <div class="field"><label>Telepon / Kontak</label><input id="setCoopPhone" value="${db.settings.phone || ''}"></div>
-        <div class="field"><label>Nama Ketua Koperasi (Penandatangan Kiri)</label><input id="setKetuaName" value="${db.settings.ketuaName || 'Ketua Koperasi'}"></div>
-        <div class="field"><label>Nama Bendahara Koperasi (Penandatangan Kanan)</label><input id="setBendaharaName" value="${db.settings.bendaharaName || 'Bendahara Koperasi'}"></div>
-        <div class="field full"><label>Alamat Lengkap Kantor Koperasi</label><input id="setCoopAddr" value="${db.settings.address || ''}"></div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn primary" onclick="saveCooperativeSettings()">${appLang === 'en' ? 'Save Cooperative Settings' : 'Simpan Identitas & Pengaturan'}</button>
-      </div>
-    </div>` : ''}
-
-    ${canFullSystem ? `
-    <div class="panel">
-      <div class="panel-head">
-        <div>
-          <h3>${t('roleDashEditorTitle')}</h3>
-          <p>${t('roleDashEditorSub')}</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn" style="padding:7px 12px;font-size:11px" onclick="toggleSettingsSection('roleDash')">${getSectionToggleLabel(settingsSections.roleDash)}</button>
-          ${settingsSections.roleDash ? `<select class="period-select" onchange="selectedDashRoleTab=this.value;render()">
-            ${allRoles.map(r => `<option value="${r}" ${selectedDashRoleTab === r ? 'selected' : ''}>Role: ${r}</option>`).join('')}
-          </select>` : ''}
-        </div>
-      </div>
-
-      ${settingsSections.roleDash ? `
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
-        ${allRoles.map(r => `<button type="button" class="btn ${selectedDashRoleTab === r ? 'primary' : ''}" style="padding:7px 11px;font-size:11px" onclick="selectedDashRoleTab='${r}';render()">${ROLE_META[r].icon} ${r}</button>`).join('')}
-      </div>
-
-      <div class="form-grid">
-        <div class="field"><label>Label Atas Banner (Indonesia)</label><input id="rdEyebrow" value="${editCfg.eyebrow || ''}"></div>
-        <div class="field"><label>Label Atas Banner (English)</label><input id="rdEyebrowEn" value="${editCfg.eyebrowEn || ''}"></div>
-        <div class="field"><label>Judul Sapaan (Indonesia — gunakan {name})</label><input id="rdTitle" value="${editCfg.title || 'Selamat datang, {name}'}"></div>
-        <div class="field"><label>Judul Sapaan (English — gunakan {name})</label><input id="rdTitleEn" value="${editCfg.titleEn || 'Welcome, {name}'}"></div>
-        <div class="field full"><label>Subjudul Keterangan (Indonesia)</label><input id="rdSubtitle" value="${editCfg.subtitle || ''}"></div>
-        <div class="field full"><label>Subjudul Keterangan (English)</label><input id="rdSubtitleEn" value="${editCfg.subtitleEn || ''}"></div>
+        <div class="field"><label>Label Eyebrow (ID)</label><input id="rdEyebrow" value="${cfg.eyebrow || ''}"></div>
+        <div class="field"><label>Eyebrow Label (EN)</label><input id="rdEyebrowEn" value="${cfg.eyebrowEn || ''}"></div>
+        <div class="field"><label>Judul Sapaan (ID) — gunakan {name}</label><input id="rdTitle" value="${cfg.title || 'Selamat datang, {name}'}"></div>
+        <div class="field"><label>Welcome Title (EN) — use {name}</label><input id="rdTitleEn" value="${cfg.titleEn || 'Welcome, {name}'}"></div>
+        <div class="field full"><label>Subjudul / Deskripsi Banner (ID)</label><input id="rdSub" value="${cfg.subtitle || ''}"></div>
+        <div class="field full"><label>Banner Subtitle (EN)</label><input id="rdSubEn" value="${cfg.subtitleEn || ''}"></div>
         <div class="field full">
-          <label>Warna Tema Banner Dashboard (${selectedDashRoleTab})</label>
-          <select id="rdBannerColor">
-            <option value="linear-gradient(125deg,#7c3aed 0%,#6d28d9 58%,#5b21b6 100%)" ${editCfg.bannerColor.includes('#7c3aed')?'selected':''}>Ungu Royal (Default KBI)</option>
-            <option value="linear-gradient(125deg,#2563eb 0%,#1d4ed8 58%,#1e40af 100%)" ${editCfg.bannerColor.includes('#2563eb')?'selected':''}>Biru Administrasi</option>
-            <option value="linear-gradient(125deg,#0f766e 0%,#115e59 58%,#134e4a 100%)" ${editCfg.bannerColor.includes('#0f766e')?'selected':''}>Hijau Teal Eksekutif (Ketua)</option>
-            <option value="linear-gradient(125deg,#059669 0%,#047857 58%,#065f46 100%)" ${editCfg.bannerColor.includes('#059669')?'selected':''}>Hijau Zamrud Keuangan (Bendahara)</option>
-            <option value="linear-gradient(125deg,#4f46e5 0%,#4338ca 58%,#3730a3 100%)" ${editCfg.bannerColor.includes('#4f46e5')?'selected':''}>Indigo Organisasi (Sekretaris)</option>
-          </select>
+          <label>Warna Tema Banner Dashboard</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            ${presets.map(pr => `<button type="button" class="tiny" style="background:${pr.val};color:#fff;border-color:transparent" onclick="document.getElementById('rdBannerColor').value=this.dataset.grad" data-grad="${pr.val}">${pr.label}</button>`).join('')}
+          </div>
+          <input id="rdBannerColor" value="${curColor}" placeholder="CSS linear-gradient atau warna hex">
+          ${!matchedPreset ? `<span class="sub">Warna kustom aktif</span>` : ''}
         </div>
       </div>
 
-      <div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#faf8ff">
-        <div style="font-size:11px;font-weight:800;margin-bottom:8px;color:var(--ink)">Komponen Widget yang Ditampilkan di Dashboard ${selectedDashRoleTab}:</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:11.5px">
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowWelcome" ${editCfg.showWelcome?'checked':''}> Banner Sapaan Utama</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowTotalUsers" ${editCfg.showTotalUsers?'checked':''}> Kartu Total Akun Pengguna</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowActiveMembers" ${editCfg.showActiveMembers?'checked':''}> Kartu Anggota Aktif</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowTotalSavings" ${editCfg.showTotalSavings?'checked':''}> Kartu Total Simpanan</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowCashBalance" ${editCfg.showCashBalance?'checked':''}> Kartu Saldo Kas / Pinjaman</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowQuickActions" ${editCfg.showQuickActions?'checked':''}> Pintasan Menu Cepat</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowCashChart" ${editCfg.showCashChart?'checked':''}> Grafik Arus Kas Bulanan</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="rdShowRoleDist" ${editCfg.showRoleDist?'checked':''}> Daftar Struktur Role Akun</label>
-        </div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:11.5px">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowWelcome" ${cfg.showWelcome !== false ? 'checked' : ''}> Banner Sambutan</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowUsers" ${cfg.showTotalUsers ? 'checked' : ''}> Kartu Total Akun</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowMembers" ${cfg.showActiveMembers ? 'checked' : ''}> Kartu Anggota Aktif</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowSavings" ${cfg.showTotalSavings ? 'checked' : ''}> Kartu Simpanan</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowCash" ${cfg.showCashBalance ? 'checked' : ''}> Kartu Saldo Kas / Pinjaman</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowQuick" ${cfg.showQuickActions ? 'checked' : ''}> Pintasan Modul Cepat</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowChart" ${cfg.showCashChart ? 'checked' : ''}> Grafik Arus Kas</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer"><input type="checkbox" id="rdShowRoles" ${cfg.showRoleDist ? 'checked' : ''}> Kartu Struktur Role</label>
       </div>
 
-      <div class="modal-actions">
-        <button type="button" class="btn" onclick="resetRoleDashboardConfig('${selectedDashRoleTab}')">Reset Default ${selectedDashRoleTab}</button>
-        <button type="button" class="btn primary" onclick="saveRoleDashboardConfig('${selectedDashRoleTab}')">Simpan Tampilan Dashboard ${selectedDashRoleTab}</button>
-      </div>` : ''}
-    </div>` : ''}
-
-    ${canFullSystem ? `
-    <div class="panel" style="border-color:#fecaca;background:#fffafa">
-      <div class="panel-head">
-        <div>
-          <h3 style="color:#b91c1c">${t('clearDataTitle')}</h3>
-          <p>${t('clearDataSub')}</p>
-        </div>
-        <button class="btn danger" onclick="openClearDataModal()">${t('btnClearData')}</button>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button type="button" class="btn" onclick="resetSingleRoleDashboard('${norm}')">Reset Default ${norm}</button>
+        <button type="button" class="btn primary" onclick="saveSingleRoleDashboard('${norm}')">Simpan Tampilan ${norm}</button>
       </div>
-    </div>` : ''}
-
-    <div class="panel">
-      <div class="panel-head">
-        <div>
-          <h3>${t('matrixTitle')}</h3>
-          <p>${t('matrixSub')}</p>
-        </div>
-        <button type="button" class="btn" style="padding:7px 12px;font-size:11px" onclick="toggleSettingsSection('matrix')">${getSectionToggleLabel(settingsSections.matrix)}</button>
-      </div>
-      ${settingsSections.matrix ? `
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Menu / Fitur</th><th>Super Admin</th><th>Ketua</th><th>Admin</th><th>Sekretaris</th><th>Bendahara</th><th>Anggota</th></tr></thead>
-          <tbody>
-            ${matrixRows.map(r => `<tr>
-              <td><b>${r[0]}</b></td>
-              <td><span class="status">${r[1]}</span></td>
-              <td>${r[2]}</td>
-              <td>${r[3]}</td>
-              <td>${r[4]}</td>
-              <td>${r[5]}</td>
-              <td>${r[6]}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>` : ''}
     </div>
   `;
 }
 
-function saveCooperativeSettings() {
-  db.settings.name = document.getElementById('setCoopName').value.trim() || 'KOPERASI BUMI IMPACT';
-  db.settings.year = document.getElementById('setCoopYear').value.trim() || '2026';
-  db.settings.email = document.getElementById('setCoopEmail').value.trim();
-  db.settings.phone = document.getElementById('setCoopPhone').value.trim();
-  db.settings.ketuaName = document.getElementById('setKetuaName').value.trim() || 'Ketua Koperasi';
-  db.settings.bendaharaName = document.getElementById('setBendaharaName').value.trim() || 'Bendahara Koperasi';
-  db.settings.address = document.getElementById('setCoopAddr').value.trim();
-  saveLocal();
-  writeAudit('Ubah Identitas Koperasi', db.settings.name);
-  render();
-  toast('Identitas koperasi dan pejabat penandatangan berhasil disimpan.');
-}
-
-function saveRoleDashboardConfig(roleName) {
+function saveSingleRoleDashboard(roleName) {
+  const norm = normalizeRole(roleName);
   db.roleDashboardConfigs = db.roleDashboardConfigs || {};
-  db.roleDashboardConfigs[roleName] = {
-    eyebrow: document.getElementById('rdEyebrow').value.trim(),
-    eyebrowEn: document.getElementById('rdEyebrowEn').value.trim(),
-    title: document.getElementById('rdTitle').value.trim() || 'Selamat datang, {name}',
-    titleEn: document.getElementById('rdTitleEn').value.trim() || 'Welcome, {name}',
-    subtitle: document.getElementById('rdSubtitle').value.trim(),
-    subtitleEn: document.getElementById('rdSubtitleEn').value.trim(),
-    bannerColor: document.getElementById('rdBannerColor').value,
-    showWelcome: document.getElementById('rdShowWelcome').checked,
-    showTotalUsers: document.getElementById('rdShowTotalUsers').checked,
-    showActiveMembers: document.getElementById('rdShowActiveMembers').checked,
-    showTotalSavings: document.getElementById('rdShowTotalSavings').checked,
-    showCashBalance: document.getElementById('rdShowCashBalance').checked,
-    showQuickActions: document.getElementById('rdShowQuickActions').checked,
-    showCashChart: document.getElementById('rdShowCashChart').checked,
-    showRoleDist: document.getElementById('rdShowRoleDist').checked
+  db.roleDashboardConfigs[norm] = {
+    eyebrow: (document.getElementById('rdEyebrow')?.value || '').trim(),
+    eyebrowEn: (document.getElementById('rdEyebrowEn')?.value || '').trim(),
+    title: (document.getElementById('rdTitle')?.value || 'Selamat datang, {name}').trim(),
+    titleEn: (document.getElementById('rdTitleEn')?.value || 'Welcome, {name}').trim(),
+    subtitle: (document.getElementById('rdSub')?.value || '').trim(),
+    subtitleEn: (document.getElementById('rdSubEn')?.value || '').trim(),
+    bannerColor: (document.getElementById('rdBannerColor')?.value || '').trim() || DEFAULT_DASHBOARD_CONFIGS[norm]?.bannerColor,
+    showWelcome: !!document.getElementById('rdShowWelcome')?.checked,
+    showTotalUsers: !!document.getElementById('rdShowUsers')?.checked,
+    showActiveMembers: !!document.getElementById('rdShowMembers')?.checked,
+    showTotalSavings: !!document.getElementById('rdShowSavings')?.checked,
+    showCashBalance: !!document.getElementById('rdShowCash')?.checked,
+    showQuickActions: !!document.getElementById('rdShowQuick')?.checked,
+    showCashChart: !!document.getElementById('rdShowChart')?.checked,
+    showRoleDist: !!document.getElementById('rdShowRoles')?.checked
   };
   saveLocal();
-  writeAudit('Atur Dashboard Role', `Memperbarui tampilan dashboard untuk role ${roleName}`);
-  render();
-  toast(`Pengaturan tampilan dashboard untuk ${roleName} berhasil disimpan!`);
+  writeAudit('Atur Dashboard Role', `Memperbarui tampilan dashboard untuk role ${norm}`);
+  toast(`Tampilan dashboard untuk role ${norm} berhasil disimpan.`);
 }
 
-function resetRoleDashboardConfig(roleName) {
-  db.roleDashboardConfigs[roleName] = JSON.parse(JSON.stringify(DEFAULT_DASHBOARD_CONFIGS[roleName] || DEFAULT_DASHBOARD_CONFIGS['Anggota']));
+function resetSingleRoleDashboard(roleName) {
+  const norm = normalizeRole(roleName);
+  db.roleDashboardConfigs = db.roleDashboardConfigs || {};
+  db.roleDashboardConfigs[norm] = JSON.parse(JSON.stringify(DEFAULT_DASHBOARD_CONFIGS[norm] || DEFAULT_DASHBOARD_CONFIGS['Anggota']));
   saveLocal();
   render();
-  toast(`Tampilan dashboard ${roleName} dikembalikan ke pengaturan default.`);
+  toast(`Tampilan dashboard ${norm} dikembalikan ke pengaturan default.`);
 }
 
-function openAddUserAccountModal() {
-  const canSuper = isSuperAdmin();
-  openModal('Buat Akun Pengguna Baru', `
-    <div class="form-grid">
-      <div class="field"><label>No. ID / Anggota</label><input id="nuNo" value="USR-${String(db.localUsers.length + 1).padStart(3, '0')}"></div>
-      <div class="field"><label>Jabatan / Role</label><select id="nuRole">
-        <option value="Anggota">Anggota</option>
-        <option value="Admin">Admin</option>
-        <option value="Bendahara">Bendahara</option>
-        <option value="Sekretaris">Sekretaris</option>
-        <option value="Ketua">Ketua</option>
-        ${canSuper ? '<option value="Super Admin">Super Admin</option>' : ''}
-      </select></div>
-      <div class="field full"><label>Nama Lengkap</label><input id="nuName" placeholder="Nama lengkap pengguna"></div>
-      <div class="field"><label>Email / Username Login</label><input id="nuEmail" placeholder="email@gmail.com"></div>
-      <div class="field"><label>Password Awal</label><input id="nuPass" value="123456"></div>
+function settings() {
+  const u = getActiveUser();
+  const fullAccess = isSuperAdmin();
+  const canAuthorize = u.role === 'Ketua';
+  const canAdminLimited = u.role === 'Admin';
+  const permLabel = fullAccess ? 'Penuh' : (canAuthorize ? 'Otorisasi' : (canAdminLimited ? 'Terbatas' : ((ROLE_PERMISSIONS[u.role] && ROLE_PERMISSIONS[u.role].settings) || 'Tidak Ada Akses')));
+
+  const rolesList = ['Super Admin', 'Ketua', 'Admin', 'Sekretaris', 'Bendahara', 'Anggota'];
+  const dashConfigurableRoles = ['Admin', 'Ketua', 'Bendahara', 'Sekretaris', 'Anggota'];
+  if (!dashConfigurableRoles.includes(selectedDashRoleTab)) selectedDashRoleTab = 'Anggota';
+
+  const matrixHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>${t('matrixTitle')}</h3><p>${t('matrixSub')}</p></div>
+        <button type="button" class="tiny" onclick="toggleSettingsSection('matrix')">${getSectionToggleLabel(settingsSections.matrix)}</button>
+      </div>
+      ${settingsSections.matrix ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Jabatan / Role</th><th>Dashboard</th><th>Anggota</th><th>Pendaftaran</th><th>Simpanan</th><th>Transaksi</th><th>Laporan</th><th>Dokumen</th><th>Pengaturan</th><th>Approval</th></tr></thead>
+          <tbody>
+            ${rolesList.map(r => {
+              const p = ROLE_PERMISSIONS[r];
+              return `<tr>
+                <td><b>${r}</b></td>
+                <td>${p.dashboard}</td>
+                <td>${p.members}</td>
+                <td>${p.memberReg}</td>
+                <td>${p.savings}</td>
+                <td>${p.financeTx}</td>
+                <td>${p.reports}</td>
+                <td>${p.documents}</td>
+                <td>${p.settings}</td>
+                <td>${p.approvals}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>` : `<div class="sub">Bagian matriks hak akses disembunyikan.</div>`}
     </div>
-    <div class="modal-actions">
-      <button class="btn" onclick="closeModal()">Batal</button>
-      <button class="btn primary" onclick="saveNewUserAccount()">Simpan Akun</button>
-    </div>
-  `);
-}
+  `;
 
-function saveNewUserAccount() {
-  const fullName = document.getElementById('nuName').value.trim();
-  const email = document.getElementById('nuEmail').value.trim().toLowerCase();
-  const password = document.getElementById('nuPass').value.trim() || '123456';
-  const role = normalizeRole(document.getElementById('nuRole').value);
-  const memberNo = document.getElementById('nuNo').value.trim() || 'USR';
-  if (!fullName || !email) return toast('Nama lengkap dan email wajib diisi.');
-  if (db.localUsers.some(u => (u.email || '').toLowerCase() === email)) {
-    return toast('Email / username tersebut sudah terdaftar.');
+  if (!fullAccess) {
+    return `
+      <div class="section-head">
+        <div><h2>${t('navSettings')}</h2><p>${t('settingsSubtitle')} (${u.role}): <b>${permLabel}</b></p></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div><h3>${appLang === 'en' ? 'My Account & Privacy' : 'Akun & Privasi Saya'}</h3><p>${appLang === 'en' ? 'Manage your personal password and account details' : 'Kelola kata sandi pribadi dan profil akun Anda sendiri'}</p></div></div>
+        <button type="button" class="btn primary" onclick="accountModal()">🔑 ${appLang === 'en' ? 'Change My Password / Account' : 'Ubah Sandi / Profil Akun Saya'}</button>
+      </div>
+
+      ${canAdminLimited ? `
+      <div class="panel">
+        <div class="panel-head"><div><h3>Pengaturan Terbatas Admin</h3><p>Admin dapat mengatur identitas dasar koperasi dan menambah akun anggota baru.</p></div></div>
+        <div class="form-grid">
+          <div class="field"><label>Nama Koperasi</label><input id="admKbiName" value="${db.settings.name}"></div>
+          <div class="field"><label>Tahun Buku</label><input id="admKbiYear" value="${db.settings.year}"></div>
+          <div class="field full"><label>Alamat Koperasi</label><input id="admKbiAddr" value="${db.settings.address}"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="openCreateMemberAccountModal()">+ Tambah Akun Anggota</button>
+          <button type="button" class="btn primary" onclick="saveLimitedAdminSettings()">Simpan Pengaturan Terbatas</button>
+        </div>
+      </div>` : ''}
+
+      ${matrixHTML}
+    `;
   }
-  db.deletedUsers = (Array.isArray(db.deletedUsers) ? db.deletedUsers : []).filter(d =>
-    (d.email || '').toLowerCase() !== email && (d.memberNo || '').toLowerCase() !== memberNo.toLowerCase()
-  );
-  db.localUsers.push({ id: 'u-' + Date.now(), memberNo, fullName, email, password, role, status: 'Aktif' });
-  saveLocal();
-  writeAudit('Buat Akun Baru', `${fullName} (${email}) sebagai ${role}`);
-  closeModal();
-  render();
-  toast(`Akun ${fullName} (${role}) berhasil dibuat.`);
-}
 
-async function changeUserRole(userId, newRole) {
-  const usr = db.localUsers.find(x => x.id === userId);
-  if (!usr) return;
-  usr.role = normalizeRole(newRole);
-  saveLocal();
-  if (sb && !usingDemo) {
-    try { await sb.from('profiles').update({ role: usr.role }).eq('id', userId); } catch (_) {}
-  }
-  writeAudit('Ubah Role Akun', `${usr.fullName} -> ${usr.role}`);
-  render();
-  toast(`Jabatan ${usr.fullName} diubah menjadi ${usr.role}.`);
-}
+  const pendingLocks = (db.lockedUserAlerts || []).filter(a => !a.resolved);
+  const pendingResets = (db.passwordResetRequests || []).filter(r => r.status === 'Menunggu');
 
-function openResetUserPassModal(userId) {
-  const usr = db.localUsers.find(x => x.id === userId);
-  if (!usr) return;
-  const rnd = generateStrongRandomPassword(10);
-  openModal(`Reset Password: ${usr.fullName}`, `
-    <div class="field" style="margin-bottom:10px">
-      <label>Password Baru untuk ${usr.email}</label>
-      <div style="display:flex;gap:6px">
-        <input id="adminSetNewPass" value="${rnd}">
-        <button type="button" class="tiny" onclick="document.getElementById('adminSetNewPass').value=generateStrongRandomPassword(10)">🎲 Acak</button>
+  return `
+    <div class="section-head">
+      <div><h2>${t('navSettings')}</h2><p>${t('settingsSubtitle')} (${u.role}): <b>${permLabel}</b></p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" onclick="accountModal()">🔑 ${appLang === 'en' ? 'My Password' : 'Ubah Sandi Saya'}</button>
+        <button type="button" class="btn primary" onclick="openCreateMemberAccountModal()">+ Tambah Akun Anggota</button>
+        <button type="button" class="btn" onclick="downloadBackupJSON()">💾 Backup JSON</button>
+        <button type="button" class="btn" onclick="triggerRestoreBackupInput()">♻ Restore JSON</button>
+        <button type="button" class="btn danger" onclick="openClearDataModal()">${t('btnClearData')}</button>
       </div>
     </div>
-    <div class="modal-actions">
-      <button class="btn" onclick="closeModal()">Batal</button>
-      <button class="btn primary" onclick="applyAdminResetPass('${usr.id}')">Simpan Password Baru</button>
+
+    ${(pendingLocks.length || pendingResets.length) ? `
+    <div class="panel" style="border-color:#fca5a5">
+      <div class="panel-head"><div><h3>⚠ Peringatan Keamanan Akun & Permintaan Reset Sandi</h3><p>Tindak lanjuti akun yang terkunci (3x salah sandi) atau permintaan reset kata sandi.</p></div></div>
+      ${pendingLocks.map(al => `
+        <div class="notif-card-item unread">
+          <div>
+            <div class="notif-card-title">Akun Terkunci: ${al.fullName} (${al.identifier}) <span class="notif-pill-new">3x Salah Sandi</span></div>
+            <div class="notif-card-meta">Jabatan: ${al.role} • Waktu: ${al.time}</div>
+          </div>
+          <button type="button" class="btn primary" style="padding:7px 12px;font-size:11px" onclick="reactivateLockedAccount('${al.identifier.replace(/'/g, "\\'")}', '${al.id}')">Aktifkan Kembali</button>
+        </div>
+      `).join('')}
+      ${pendingResets.map(pr => `
+        <div class="notif-card-item unread">
+          <div>
+            <div class="notif-card-title">Reset Sandi: ${pr.fullName} (${pr.identifier})</div>
+            <div class="notif-card-meta">Catatan: ${pr.note} • Tanggal: ${pr.time}</div>
+          </div>
+          <button type="button" class="btn" style="padding:7px 12px;font-size:11px" onclick="openResetPasswordModal('${pr.identifier.replace(/'/g, "\\'")}', '${pr.id}')">Set Sandi Baru</button>
+        </div>
+      `).join('')}
+    </div>` : ''}
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>${t('roleDashEditorTitle')}</h3><p>${t('roleDashEditorSub')}</p></div>
+        <button type="button" class="tiny" onclick="toggleSettingsSection('roleDash')">${getSectionToggleLabel(settingsSections.roleDash)}</button>
+      </div>
+      ${settingsSections.roleDash ? `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        ${dashConfigurableRoles.map(r => `<button type="button" class="${selectedDashRoleTab === r ? 'btn primary' : 'btn'}" style="padding:7px 12px;font-size:11px" onclick="selectedDashRoleTab='${r}';render()">${ROLE_META[r]?.icon || '👤'} ${r}</button>`).join('')}
+      </div>
+      ${getRoleDashFormHTML(selectedDashRoleTab)}` : `<div class="sub">Bagian pengaturan tampilan dashboard per role disembunyikan.</div>`}
     </div>
-  `);
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>${t('userMgmtTitle')}</h3><p>${t('userMgmtSub')}</p></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Jabatan / Role</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            ${db.localUsers.map(usr => {
+              const rNorm = normalizeRole(usr.role);
+              const isLocked = usr.status === 'Nonaktif';
+              return `<tr>
+                <td><b>${usr.memberNo || '-'}</b></td>
+                <td><b>${usr.fullName}</b></td>
+                <td>${usr.email}</td>
+                <td>
+                  <select class="period-select" style="padding:5px 8px;font-size:11px" onchange="changeUserRole('${usr.id}', this.value)">
+                    ${rolesList.map(rl => `<option value="${rl}" ${rNorm === rl ? 'selected' : ''}>${rl}</option>`).join('')}
+                  </select>
+                </td>
+                <td><span class="status ${isLocked ? 'bad' : ''}">${usr.status || 'Aktif'}</span></td>
+                <td>
+                  <div class="actions">
+                    ${isLocked ? `<button type="button" class="tiny" style="background:#dcfce7;color:#166534;border-color:#86efac" onclick="reactivateLockedAccount('${usr.email}')">Aktifkan Kembali</button>` : ''}
+                    <button type="button" class="tiny" onclick="openResetPasswordModal('${usr.email}')">Reset Sandi</button>
+                    ${rNorm !== 'Super Admin' ? `<button type="button" class="tiny" style="color:#dc2626" onclick="deleteUserAccount('${usr.id}')">Hapus Akun</button>` : ''}
+                  </div>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${matrixHTML}
+
+    <div class="panel">
+      <div class="panel-head"><div><h3>Identitas Koperasi, Neraca &amp; Penandatangan Laporan</h3><p>Data ini tampil pada kop laporan, neraca keuangan, PHU, dan tanda tangan dokumen.</p></div></div>
+      <div class="form-grid">
+        <div class="field"><label>Nama Koperasi</label><input id="setName" value="${db.settings.name}"></div>
+        <div class="field"><label>Tahun Buku</label><input id="setYear" value="${db.settings.year}"></div>
+        <div class="field"><label>Email Resmi</label><input id="setEmail" value="${db.settings.email}"></div>
+        <div class="field"><label>Telepon</label><input id="setPhone" value="${db.settings.phone}"></div>
+        <div class="field full"><label>Alamat Koperasi</label><input id="setAddress" value="${db.settings.address}"></div>
+        <div class="field"><label>Nama Ketua Koperasi (TTD)</label><input id="setKetua" value="${db.settings.ketuaName || ''}"></div>
+        <div class="field"><label>Nama Bendahara Koperasi (TTD)</label><input id="setBendahara" value="${db.settings.bendaharaName || ''}"></div>
+        <div class="field"><label>Aset Tetap / Inventaris (Rp)</label><input id="setAsetTetap" type="number" value="${db.settings.asetTetap || 15000000}"></div>
+        <div class="field"><label>Kewajiban Jangka Pendek Lainnya (Rp)</label><input id="setHutangLancar" type="number" value="${db.settings.hutangLancar || 500000}"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn primary" onclick="saveCooperativeSettings()">Simpan Identitas &amp; Laporan</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>Koneksi Database Supabase &amp; Google Sheets</h3><p>Status integrasi database relasional Supabase dan sinkronisasi spreadsheet Google Sheets.</p></div>
+        <button type="button" class="tiny" onclick="toggleSettingsSection('connections')">${getSectionToggleLabel(settingsSections.connections)}</button>
+      </div>
+      ${settingsSections.connections ? `
+      <div class="notice-box" style="margin-bottom:12px">
+        <div><b>Supabase URL:</b> ${sbConfig.url}</div>
+        <div><b>Status Supabase:</b> ${!usingDemo ? 'Terhubung (Online)' : 'Mode Lokal'}</div>
+        <div><b>Google Sheets Webhook:</b> ${sheetsConfig.url ? 'Terpasang (Auto-Sync Aktif)' : 'Belum terpasang'}</div>
+        ${sheetsConfig.lastSync ? `<div><b>Sinkronisasi Terakhir:</b> ${sheetsConfig.lastSync}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" onclick="manualRefreshAll(true)">↻ Muat Ulang Data Supabase</button>
+        <button type="button" class="btn primary" onclick="syncAllToGoogleSheets(false)">📊 Sinkronkan ke Google Sheets</button>
+      </div>` : `<div class="sub">Bagian informasi koneksi Supabase &amp; Google Sheets disembunyikan.</div>`}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><div><h3>Log Audit Aktivitas Sistem</h3><p>Rekam jejak perubahan data dan hak akses pengguna.</p></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Waktu</th><th>Pengguna</th><th>Role</th><th>Aksi</th><th>Detail</th></tr></thead>
+          <tbody>
+            ${db.audit.slice(0, 15).map(a => `<tr>
+              <td>${a.time}</td>
+              <td><b>${a.actor}</b></td>
+              <td>${a.role}</td>
+              <td><span class="status">${a.action}</span></td>
+              <td>${a.detail}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
-function applyAdminResetPass(userId) {
-  const usr = db.localUsers.find(x => x.id === userId);
-  const newP = (document.getElementById('adminSetNewPass')?.value || '').trim();
-  if (!usr || newP.length < 4) return toast('Password minimal 4 karakter.');
-  usr.password = newP;
-  usr.status = 'Aktif';
-  db.failedLoginAttempts[(usr.email || '').toLowerCase()] = 0;
-  db.passwordResetRequests.forEach(r => {
-    if ((r.identifier || '').toLowerCase() === (usr.email || '').toLowerCase()) r.status = 'Selesai';
-  });
+function saveLimitedAdminSettings() {
+  db.settings.name = (document.getElementById('admKbiName')?.value || db.settings.name).trim();
+  db.settings.year = (document.getElementById('admKbiYear')?.value || db.settings.year).trim();
+  db.settings.address = (document.getElementById('admKbiAddr')?.value || db.settings.address).trim();
   saveLocal();
-  writeAudit('Reset Password Akun', `Reset sandi untuk ${usr.email}`);
-  closeModal();
+  writeAudit('Update Pengaturan Admin', `Memperbarui nama/tahun/alamat koperasi`);
   render();
-  toast(`Password ${usr.fullName} berhasil diperbarui dan akun aktif.`);
+  toast('Pengaturan terbatas Admin berhasil disimpan.');
 }
 
-function confirmDeleteUserAccount(userId) {
-  if (!isSuperAdmin()) {
-    return toast('Hanya Super Admin yang dapat menghapus akun.');
-  }
-  const usr = db.localUsers.find(x => x.id === userId);
-  if (!usr) return;
-  const activeU = getActiveUser();
-  if ((usr.email || '').toLowerCase() === 'admin' || usr.id === activeU.id) {
-    return toast('Akun Super Admin utama tidak dapat dihapus.');
-  }
-  openModal('Konfirmasi Hapus Akun Permanen', `
-    <div class="notice-box" style="background:#fef2f2;border-color:#fecaca;color:#991b1b">
-      <b>Peringatan Keamanan:</b> Anda akan menghapus akun <b>${usr.fullName}</b> (${usr.email} • Role: <b>${usr.role}</b>).<br><br>
-      Setelah dihapus, pengguna ini <b>tidak akan dapat lagi masuk</b> ke website Koperasi Bumi Impact.
+function saveCooperativeSettings() {
+  db.settings = {
+    ...db.settings,
+    name: (document.getElementById('setName')?.value || db.settings.name).trim(),
+    year: (document.getElementById('setYear')?.value || db.settings.year).trim(),
+    email: (document.getElementById('setEmail')?.value || db.settings.email).trim(),
+    phone: (document.getElementById('setPhone')?.value || db.settings.phone).trim(),
+    address: (document.getElementById('setAddress')?.value || db.settings.address).trim(),
+    ketuaName: (document.getElementById('setKetua')?.value || 'Ketua Koperasi').trim(),
+    bendaharaName: (document.getElementById('setBendahara')?.value || 'Bendahara Koperasi').trim(),
+    asetTetap: Number(document.getElementById('setAsetTetap')?.value) || 0,
+    hutangLancar: Number(document.getElementById('setHutangLancar')?.value) || 0
+  };
+  saveLocal();
+  writeAudit('Simpan Pengaturan Koperasi', `Memperbarui identitas & konfigurasi neraca/laporan`);
+  render();
+  toast('Identitas koperasi dan pengaturan laporan berhasil disimpan.');
+}
+
+function openCreateMemberAccountModal() {
+  const nextNum = 'AGT-00' + (db.members.length + 1);
+  openModal('Tambah Akun Anggota Baru', `
+    <div class="form-grid">
+      <div class="field"><label>No. Anggota</label><input id="newAccNo" value="${nextNum}"></div>
+      <div class="field"><label>Nama Lengkap Anggota</label><input id="newAccName" placeholder="Nama lengkap sesuai KTP"></div>
+      <div class="field"><label>Email Login Anggota</label><input id="newAccEmail" type="email" placeholder="nama.anggota@gmail.com"></div>
+      <div class="field"><label>Password Awal</label><input id="newAccPass" type="text" value="123456"></div>
+      <div class="field"><label>No. Telepon / WA</label><input id="newAccPhone" placeholder="0812..."></div>
+      <div class="field"><label>NIK</label><input id="newAccNik" placeholder="16 digit NIK"></div>
+      <div class="field full"><label>Alamat</label><input id="newAccAddr" placeholder="Alamat domisili"></div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="closeModal()">Batal</button>
-      <button type="button" class="btn danger" onclick="deleteUserAccount('${usr.id}')">🗑 Ya, Hapus Akun Permanen</button>
+      <button type="button" class="btn primary" onclick="createMemberAccount()">Buat Akun Anggota</button>
     </div>
   `);
 }
 
-async function deleteUserAccount(userId) {
-  if (!isSuperAdmin()) {
-    return toast('Hanya Super Admin yang dapat menghapus akun.');
-  }
-  const usr = db.localUsers.find(x => x.id === userId);
-  if (!usr) return;
-  const activeU = getActiveUser();
-  if ((usr.email || '').toLowerCase() === 'admin' || usr.id === activeU.id) {
-    return toast('Akun Super Admin utama tidak dapat dihapus.');
+function createMemberAccount() {
+  const no = (document.getElementById('newAccNo')?.value || '').trim() || ('AGT-00' + (db.members.length + 1));
+  const fullName = (document.getElementById('newAccName')?.value || '').trim();
+  const email = (document.getElementById('newAccEmail')?.value || '').trim().toLowerCase();
+  const password = (document.getElementById('newAccPass')?.value || '').trim() || '123456';
+  const phone = (document.getElementById('newAccPhone')?.value || '').trim() || '-';
+  const nik = (document.getElementById('newAccNik')?.value || '').trim() || '-';
+  const address = (document.getElementById('newAccAddr')?.value || '').trim() || '-';
+
+  if (!fullName || !email) return toast('Nama lengkap dan email anggota wajib diisi.');
+  if (db.localUsers.some(u => (u.email || '').toLowerCase() === email)) {
+    return toast('Email tersebut sudah terdaftar.');
   }
 
-  const emailKey = String(usr.email || '').trim().toLowerCase();
-  const memberNoKey = String(usr.memberNo || '').trim().toLowerCase();
+  const newUser = {
+    id: 'u-' + Date.now(),
+    memberNo: no,
+    fullName,
+    email,
+    password,
+    role: 'Anggota',
+    status: 'Aktif'
+  };
+  db.localUsers.push(newUser);
 
-  db.deletedUsers = Array.isArray(db.deletedUsers) ? db.deletedUsers : [];
-  db.deletedUsers.unshift({
-    id: usr.id,
-    email: emailKey,
-    memberNo: memberNoKey,
-    fullName: usr.fullName,
-    role: usr.role,
-    deletedAt: new Date().toISOString(),
-    deletedBy: activeU.fullName
-  });
-
-  db.localUsers = db.localUsers.filter(x => x.id !== userId);
-  if (emailKey && db.failedLoginAttempts) delete db.failedLoginAttempts[emailKey];
-  if (Array.isArray(db.lockedUserAlerts)) {
-    db.lockedUserAlerts = db.lockedUserAlerts.filter(a => String(a.identifier || '').trim().toLowerCase() !== emailKey);
-  }
-  if (Array.isArray(db.passwordResetRequests)) {
-    db.passwordResetRequests = db.passwordResetRequests.filter(r => String(r.identifier || '').trim().toLowerCase() !== emailKey);
+  if (!db.members.some(m => (m.name || '').toLowerCase() === fullName.toLowerCase())) {
+    db.members.unshift({
+      id: 'm-' + Date.now(),
+      no,
+      name: fullName,
+      nik,
+      phone,
+      address,
+      joinDate: today(),
+      status: 'Aktif',
+      role: 'Anggota'
+    });
   }
 
   saveLocal();
-
-  if (sb && !usingDemo) {
-    try {
-      await sb.from('profiles').update({ status: 'Dihapus' }).eq('id', userId);
-    } catch (_) {}
-    try {
-      await sb.from('profiles').delete().eq('id', userId);
-    } catch (_) {}
-  }
-
-  writeAudit('Hapus Akun Pengguna', `Menghapus akun ${usr.fullName} (${usr.email} - ${usr.role})`);
-  updateNotifDot();
+  triggerAutoSheetSync();
+  writeAudit('Buat Akun Anggota', `${fullName} (${email}) • No: ${no}`);
   closeModal();
   render();
-  toast(`Akun ${usr.fullName} (${usr.email}) berhasil dihapus permanen dan diblokir dari akses masuk.`);
+  toast(`Akun anggota ${fullName} (${email}) berhasil dibuat.`);
+}
+
+async function changeUserRole(userId, newRole) {
+  if (!isSuperAdmin()) return toast('Hanya Super Admin yang dapat mengubah jabatan/role akun.');
+  const normRole = normalizeRole(newRole);
+  const u = db.localUsers.find(x => x.id === userId);
+  if (!u) return;
+  u.role = normRole;
+  saveLocal();
+
+  if (sb && !usingDemo && u.email) {
+    try { await sb.from('profiles').update({ role: normRole }).ilike('email', u.email); } catch (_) {}
+  }
+  writeAudit('Ubah Role Akun', `${u.fullName} (${u.email}) -> ${normRole}`);
+  render();
+  toast(`Role ${u.fullName} diubah menjadi ${normRole}.`);
+}
+
+function openResetPasswordModal(email, reqId = '') {
+  openModal('Reset Kata Sandi Pengguna', `
+    <div class="notice-box">Atur kata sandi baru untuk akun <b>${email}</b>.</div>
+    <div class="field"><label>Kata Sandi Baru (Min. 6 karakter)</label><input id="resetNewPass" type="text" value="123456"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModal()">Batal</button>
+      <button type="button" class="btn primary" onclick="confirmResetPassword('${email.replace(/'/g, "\\'")}', '${reqId}')">Simpan Sandi Baru</button>
+    </div>
+  `);
+}
+
+function confirmResetPassword(email, reqId) {
+  const newPass = (document.getElementById('resetNewPass')?.value || '').trim();
+  if (newPass.length < 6) return toast('Kata sandi minimal 6 karakter.');
+  const key = email.toLowerCase();
+  const u = db.localUsers.find(x => (x.email || '').toLowerCase() === key);
+  if (u) {
+    u.password = newPass;
+    u.status = 'Aktif';
+  }
+  db.failedLoginAttempts[key] = 0;
+  if (reqId) {
+    const r = (db.passwordResetRequests || []).find(item => item.id === reqId);
+    if (r) r.status = 'Selesai';
+  }
+  saveLocal();
+  writeAudit('Reset Sandi', `Mengatur ulang sandi akun ${email}`);
+  closeModal();
+  render();
+  toast(`Kata sandi untuk ${email} berhasil diperbarui.`);
+}
+
+async function deleteUserAccount(userId) {
+  if (!isSuperAdmin()) return toast('Hanya Super Admin yang dapat menghapus akun.');
+  const idx = db.localUsers.findIndex(x => x.id === userId);
+  if (idx < 0) return;
+  const target = db.localUsers[idx];
+  if (normalizeRole(target.role) === 'Super Admin') return toast('Akun Super Admin tidak dapat dihapus.');
+
+  db.deletedUsers = Array.isArray(db.deletedUsers) ? db.deletedUsers : [];
+  db.deletedUsers.push({
+    id: target.id,
+    email: target.email,
+    memberNo: target.memberNo,
+    fullName: target.fullName,
+    deletedAt: new Date().toISOString()
+  });
+  db.localUsers.splice(idx, 1);
+  saveLocal();
+
+  if (sb && !usingDemo && target.email) {
+    try { await sb.from('profiles').update({ status: 'Dihapus' }).ilike('email', target.email); } catch (_) {}
+  }
+  writeAudit('Hapus Akun', `Menghapus akun ${target.fullName} (${target.email})`);
+  render();
+  toast(`Akun ${target.fullName} berhasil dihapus.`);
 }
 
 function openClearDataModal() {
+  if (!isSuperAdmin()) return toast('Hanya Super Admin yang dapat membersihkan data operasional.');
   openModal('Bersihkan Data Operasional', `
-    <div class="notice-box" style="background:#fef2f2;border-color:#fecaca;color:#991b1b">
-      <b>Perhatian:</b> Tindakan ini akan menghapus data terpilih secara permanen di penyimpanan lokal, Supabase, dan mengirimkan perintah pembersihan ke Google Sheets. Akun login Super Admin & pengurus tetap aman.
+    <div class="notice-box" style="border-color:#fecaca;background:#fef2f2;color:#991b1b">
+      <b>Perhatian:</b> Tindakan ini akan menghapus data yang dipilih pada penyimpanan lokal, Supabase, dan menyinkronkan penghapusan ke Google Sheets.
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:12px">
-      <label><input type="checkbox" id="clrMembers" checked> Data Anggota (${db.members.length})</label>
-      <label><input type="checkbox" id="clrSavings" checked> Data Simpanan (${db.savings.length})</label>
-      <label><input type="checkbox" id="clrLoans" checked> Data Pinjaman (${db.loans.length})</label>
-      <label><input type="checkbox" id="clrPayments" checked> Data Angsuran (${db.payments.length})</label>
-      <label><input type="checkbox" id="clrCash" checked> Kas &amp; Akuntansi (${db.cash.length})</label>
-      <label><input type="checkbox" id="clrShu" checked> Data SHU (${db.shu.length})</label>
-      <label><input type="checkbox" id="clrApprovals" checked> Antrean Approval (${db.approvals.length})</label>
-      <label><input type="checkbox" id="clrDocs" checked> Arsip Dokumen (${db.documents.length})</label>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="clrSavings"> Data Simpanan Anggota (${db.savings.length} item)</label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="clrLoans"> Data Pinjaman Anggota (${db.loans.length} item)</label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="clrPayments"> Data Pembayaran Angsuran (${db.payments.length} item)</label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="clrCash"> Data Mutasi Kas &amp; Akuntansi (${db.cash.length} item)</label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="clrApprovals"> Data Antrean Approval (${db.approvals.length} item)</label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="clrDocs"> Data Arsip Surat &amp; Dokumen (${db.documents.length} item)</label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="clrShu"> Data Pembagian SHU (${db.shu.length} item)</label>
     </div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeModal()">Batal</button>
-      <button class="btn danger" onclick="executeClearOperationalData()">🗑 Hapus Data Terpilih Sekarang</button>
+      <button type="button" class="btn" onclick="closeModal()">Batal</button>
+      <button type="button" class="btn danger" onclick="executeClearOperationalData()">🗑 Hapus Data Terpilih</button>
     </div>
   `);
 }
 
 async function executeClearOperationalData() {
-  const targets = [];
-  if (document.getElementById('clrMembers')?.checked) { db.members = []; targets.push('members'); }
-  if (document.getElementById('clrSavings')?.checked) { db.savings = []; targets.push('savings'); }
-  if (document.getElementById('clrLoans')?.checked) { db.loans = []; targets.push('loans'); }
-  if (document.getElementById('clrPayments')?.checked) { db.payments = []; targets.push('loan_payments'); }
-  if (document.getElementById('clrCash')?.checked) { db.cash = []; targets.push('cash_transactions'); }
-  if (document.getElementById('clrShu')?.checked) { db.shu = []; targets.push('shu'); }
-  if (document.getElementById('clrApprovals')?.checked) { db.approvals = []; targets.push('approvals'); }
-  if (document.getElementById('clrDocs')?.checked) { db.documents = []; targets.push('documents'); }
+  if (!isSuperAdmin()) return;
+  const targets = [
+    { chk: 'clrSavings', key: 'savings', table: 'savings', label: 'Simpanan' },
+    { chk: 'clrLoans', key: 'loans', table: 'loans', label: 'Pinjaman' },
+    { chk: 'clrPayments', key: 'payments', table: 'loan_payments', label: 'Angsuran' },
+    { chk: 'clrCash', key: 'cash', table: 'cash_transactions', label: 'Kas' },
+    { chk: 'clrApprovals', key: 'approvals', table: 'approvals', label: 'Approval' },
+    { chk: 'clrDocs', key: 'documents', table: null, label: 'Dokumen' },
+    { chk: 'clrShu', key: 'shu', table: null, label: 'SHU' }
+  ];
 
-  if (!targets.length) return toast('Pilih minimal satu modul untuk dibersihkan.');
-
-  saveLocal();
-
-  if (sb && !usingDemo) {
-    for (const tbl of ['loan_payments','savings','loans','cash_transactions','approvals','members']) {
-      if (targets.includes(tbl)) {
-        try { await sb.from(tbl).delete().neq('id', '00000000-0000-0000-0000-000000000000'); } catch (_) {}
+  const clearedLabels = [];
+  for (const tItem of targets) {
+    if (document.getElementById(tItem.chk)?.checked) {
+      db[tItem.key] = [];
+      clearedLabels.push(tItem.label);
+      if (sb && !usingDemo && tItem.table) {
+        try { await sb.from(tItem.table).delete().neq('id', ''); } catch (_) {}
       }
     }
   }
 
-  if (sheetsConfig.url) {
-    await syncAllToGoogleSheets(true, 'clear_and_sync');
-  }
+  if (!clearedLabels.length) return toast('Pilih minimal satu jenis data untuk dibersihkan.');
 
-  writeAudit('Bersihkan Data', `Membersihkan modul: ${targets.join(', ')}`);
-  updateNotifDot();
+  saveLocal();
+  triggerAutoSheetSync();
+  writeAudit('Bersihkan Data', `Menghapus data: ${clearedLabels.join(', ')}`);
   closeModal();
   render();
-  toast('Data operasional terpilih berhasil dibersihkan secara menyeluruh.');
+  toast(`Data (${clearedLabels.join(', ')}) berhasil dibersihkan.`);
 }
 
 function render() {
   const view = document.getElementById('view');
   if (!view) return;
+  const allowed = getAllowedPages(getActiveUser().role);
+  if (!allowed.includes(page)) page = allowed[0] || 'dashboard';
+  const titleEl = document.getElementById('pageTitle');
+  if (titleEl) titleEl.textContent = getPageTitleByKey(page);
+
   const pages = { dashboard, members, savings, loans, installments, cash, shu, neraca, phu, reports, approvals, documents, settings };
-  const fn = pages[page] || dashboard;
-  view.innerHTML = fn();
+  view.innerHTML = (pages[page] || dashboard)();
+
   if (page === 'dashboard') {
-    requestAnimationFrame(drawCashFlowChart);
+    setTimeout(() => drawCashFlowChart(), 40);
   }
 }
 
 window.addEventListener('resize', () => {
-  if (page === 'dashboard') drawCashFlowChart();
+  if (page === 'dashboard' && currentUser) drawCashFlowChart();
 });
 
-window.addEventListener('DOMContentLoaded', () => {
-  renderBrandLogos();
-  setupShortcutIcons();
-  initSupabaseClient();
+renderBrandLogos();
+setupShortcutIcons();
+initSupabaseClient();
+updateLangSwitchUI();
+
+(function restoreSessionIfAny() {
   try {
     const savedSess = JSON.parse(sessionStorage.getItem('kbi_active_session') || 'null');
-    if (savedSess && savedSess.email) {
+    if (savedSess && (savedSess.email || savedSess.fullName)) {
+      const emKey = String(savedSess.email || '').trim().toLowerCase();
+      const isDel = (Array.isArray(db.deletedUsers) ? db.deletedUsers : []).some(d =>
+        (d.email && String(d.email).trim().toLowerCase() === emKey) ||
+        (d.id && String(d.id) === String(savedSess.id))
+      );
+      if (isDel) {
+        sessionStorage.removeItem('kbi_active_session');
+        return;
+      }
       showAppForUser(savedSess);
       if (!usingDemo) loadProfileAndData(true);
     }
   } catch (_) {}
-});
+})();
 </script>
 </body>
 </html>
