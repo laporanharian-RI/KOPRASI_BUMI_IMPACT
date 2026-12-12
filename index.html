@@ -3,37 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KOPERASI BUMI IMPACT — Sistem Manajemen Koperasi Digital</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236d28d9'/%3E%3Cstop offset='100%25' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 42V22l14-8 14 8v20l-14 8-14-8z' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236d28d9'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <title>KOPERASI BUMI IMPACT — Sistem Manajemen Koperasi</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23112a18'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%234ade80' stroke-width='3'/%3E%3Cpath d='M22 36c4-9 12-14 20-14-1 9-7 17-16 18-2 0-3-2-4-4z' fill='%234ade80'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23112a18'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%234ade80' stroke-width='3'/%3E%3Cpath d='M22 36c4-9 12-14 20-14-1 9-7 17-16 18-2 0-3-2-4-4z' fill='%234ade80'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --primary: #6d28d9;
-      --primary-dark: #4c1d95;
-      --primary-light: #ede9fe;
-      --bg-page: #f5f3ff;
+      --primary: #112a18;
+      --primary-dark: #0a1a0e;
+      --primary-light: #e6f2e9;
+      --accent: #16a34a;
+      --bg-page: #f3f6f4;
       --card-bg: #ffffff;
-      --text-main: #1e1b4b;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
+      --text-main: #112a18;
+      --text-muted: #5c6f63;
+      --border: #dce5df;
       --success: #059669;
       --warning: #d97706;
       --danger: #dc2626;
-      --shadow: 0 2px 12px rgba(76, 29, 149, 0.06);
+      --shadow: 0 2px 12px rgba(17, 42, 24, 0.06);
       --radius: 12px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg-page); color: var(--text-main); min-height: 100vh; }
 
-    /* LOGIN SCREEN */
+    /* LOGO DAUN & BUMI LATAR HIJAU TUA #112a18 */
+    .kbi-logo-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #112a18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(17, 42, 24, 0.22);
+    }
+    .kbi-logo-box.sm {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      box-shadow: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* HALAMAN LOGIN */
     .login-wrapper {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 100%);
+      background: linear-gradient(145deg, #0a1a0e 0%, #112a18 55%, #1e4628 100%);
     }
     .login-card {
       background: #ffffff;
@@ -41,7 +62,7 @@
       max-width: 400px;
       border-radius: 16px;
       padding: 28px 24px;
-      box-shadow: 0 16px 40px rgba(30, 27, 75, 0.25);
+      box-shadow: 0 18px 42px rgba(10, 26, 14, 0.35);
     }
     .brand-row {
       display: flex;
@@ -49,24 +70,11 @@
       gap: 12px;
       margin-bottom: 20px;
     }
-    .brand-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 11px;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 800;
-      font-size: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .login-card h1 { font-size: 18px; font-weight: 800; color: var(--text-main); }
+    .login-card h1 { font-size: 18px; font-weight: 800; color: #112a18; letter-spacing: 0.2px; }
     .login-card p.sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
 
     .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #26382c; margin-bottom: 5px; }
     .form-control {
       width: 100%;
       padding: 10px 12px;
@@ -76,7 +84,7 @@
       background: #ffffff;
       color: #0f172a;
     }
-    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.12); }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(17, 42, 24, 0.14); }
 
     .btn {
       display: inline-flex;
@@ -90,12 +98,12 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary { background: #112a18; color: #fff; }
+    .btn-primary:hover { background: #0a1a0e; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-warning { background: var(--warning); color: #fff; }
-    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #1e293b; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #112a18; }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
     .btn-block { width: 100%; padding: 11px; font-size: 14px; }
 
@@ -114,17 +122,17 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: var(--primary);
+      background: #112a18;
       color: #fff;
-      padding: 11px 16px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 2px 10px rgba(30, 27, 75, 0.14);
+      box-shadow: 0 2px 10px rgba(10, 26, 14, 0.2);
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .hamburger {
-      background: rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.14);
       border: none;
       color: #fff;
       width: 36px;
@@ -136,16 +144,16 @@
     }
     .topbar-title {
       font-weight: 800;
-      font-size: 14.5px;
+      font-size: 14px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .topbar-sub { font-size: 11px; opacity: 0.9; }
+    .topbar-sub { font-size: 11px; opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .lang-toggle {
-      background: rgba(255,255,255,0.18);
-      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.3);
       color: #fff;
       padding: 5px 9px;
       border-radius: 7px;
@@ -157,7 +165,7 @@
       font-size: 11px;
       padding: 5px 9px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.14);
       color: #fff;
       cursor: pointer;
       font-weight: 600;
@@ -167,7 +175,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(10, 26, 14, 0.48);
       z-index: 45;
     }
     .sidebar {
@@ -188,13 +196,23 @@
     .sidebar.open { left: 0; }
     .sidebar-backdrop.open { display: block; }
 
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sb-brand-name { font-size: 13px; font-weight: 800; color: #112a18; line-height: 1.25; }
+
     .user-box {
       background: var(--primary-light);
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
-    .user-box .u-name { font-weight: 700; font-size: 13.5px; color: var(--text-main); }
+    .user-box .u-name { font-weight: 700; font-size: 13.5px; color: #112a18; }
     .user-box .u-role {
       display: inline-block;
       margin-top: 4px;
@@ -202,7 +220,7 @@
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 6px;
-      background: var(--primary);
+      background: #112a18;
       color: #fff;
     }
 
@@ -212,14 +230,14 @@
       justify-content: space-between;
       padding: 9px 11px;
       border-radius: 8px;
-      color: #334155;
+      color: #26382c;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       margin-bottom: 3px;
     }
     .nav-item:hover { background: #f1f5f9; }
-    .nav-item.active { background: var(--primary-light); color: var(--primary-dark); }
+    .nav-item.active { background: var(--primary-light); color: #112a18; }
     .badge-count {
       background: var(--danger);
       color: #fff;
@@ -250,7 +268,7 @@
       gap: 8px;
       margin-bottom: 12px;
     }
-    .card-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .card-title { font-size: 15px; font-weight: 700; color: #112a18; }
     .card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
     .grid-stats {
@@ -267,7 +285,7 @@
       box-shadow: var(--shadow);
     }
     .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-    .stat-value { font-size: 19px; font-weight: 800; color: var(--text-main); margin-top: 5px; }
+    .stat-value { font-size: 19px; font-weight: 800; color: #112a18; margin-top: 5px; }
 
     .form-grid {
       display: grid;
@@ -279,7 +297,7 @@
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { background: #f8fafc; color: #475569; font-weight: 700; font-size: 11.5px; }
+    th { background: #f8fafc; color: #334155; font-weight: 700; font-size: 11.5px; }
 
     .pill {
       display: inline-block;
@@ -292,7 +310,7 @@
     .pill-approved { background: #d1fae5; color: #065f46; }
     .pill-rejected { background: #fee2e2; color: #991b1b; }
     .pill-locked { background: #fee2e2; color: #991b1b; }
-    .pill-active { background: #ede9fe; color: #5b21b6; }
+    .pill-active { background: #dcfce7; color: #166534; }
 
     .chart-bars {
       display: flex;
@@ -303,7 +321,7 @@
       border-bottom: 1px solid var(--border);
     }
     .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-    .bar-fill { width: 100%; max-width: 32px; border-radius: 6px 6px 0 0; background: var(--primary); min-height: 5px; }
+    .bar-fill { width: 100%; max-width: 32px; border-radius: 6px 6px 0 0; background: #112a18; min-height: 5px; }
     .bar-lbl { font-size: 10.5px; color: var(--text-muted); }
 
     @media print {
@@ -320,10 +338,18 @@
   <div id="loginView" class="login-wrapper">
     <div class="login-card">
       <div class="brand-row">
-        <div class="brand-badge">KBI</div>
+        <div class="kbi-logo-box" aria-label="Logo Koperasi Bumi Impact">
+          <svg width="30" height="30" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="18" stroke="#4ade80" stroke-width="3.5" fill="rgba(74,222,128,0.12)" />
+            <ellipse cx="32" cy="32" rx="8" ry="18" stroke="#86efac" stroke-width="2" />
+            <line x1="14" y1="32" x2="50" y2="32" stroke="#86efac" stroke-width="2" />
+            <path d="M23 39c5-10 14-16 23-16-1 11-8 19-18 20-2 0-4-2-5-4z" fill="#4ade80" />
+            <path d="M46 23L27 36" stroke="#112a18" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </div>
         <div>
           <h1>KOPERASI BUMI IMPACT</h1>
-          <p class="sub">Sistem Manajemen & Keuangan Terpadu</p>
+          <p class="sub">Sistem Manajemen & Keuangan Koperasi</p>
         </div>
       </div>
 
@@ -348,6 +374,12 @@
     <header class="topbar">
       <div class="topbar-left">
         <button class="hamburger" onclick="toggleSidebar(true)" aria-label="Menu">☰</button>
+        <div class="kbi-logo-box sm" aria-label="Logo KBI">
+          <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="18" stroke="#4ade80" stroke-width="3.5" fill="rgba(74,222,128,0.12)" />
+            <path d="M23 39c5-10 14-16 23-16-1 11-8 19-18 20-2 0-4-2-5-4z" fill="#4ade80" />
+          </svg>
+        </div>
         <div style="min-width:0;">
           <div class="topbar-title" id="headerOrgName">KOPERASI BUMI IMPACT</div>
           <div class="topbar-sub" id="headerRoleInfo">-</div>
@@ -361,6 +393,15 @@
 
     <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
     <aside id="sidebar" class="sidebar">
+      <div class="sb-brand">
+        <div class="kbi-logo-box sm">
+          <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="18" stroke="#4ade80" stroke-width="3.5" fill="rgba(74,222,128,0.12)" />
+            <path d="M23 39c5-10 14-16 23-16-1 11-8 19-18 20-2 0-4-2-5-4z" fill="#4ade80" />
+          </svg>
+        </div>
+        <div class="sb-brand-name">KOPERASI<br>BUMI IMPACT</div>
+      </div>
       <div class="user-box">
         <div class="u-name" id="sbUserName">-</div>
         <div class="u-role" id="sbUserRole">-</div>
@@ -573,7 +614,7 @@
       const pill = document.getElementById("syncStatusPill");
       if (!pill) return;
       pill.textContent = label;
-      pill.style.background = ok ? "rgba(16, 185, 129, 0.28)" : "rgba(239, 68, 68, 0.35)";
+      pill.style.background = ok ? "rgba(22, 163, 74, 0.35)" : "rgba(220, 38, 38, 0.4)";
     }
 
     async function syncAllFromCloud(silent = false) {
@@ -1453,7 +1494,6 @@
 
     function renderSettings() {
       const isSuperAdmin = state.currentUser.role === "Super Admin";
-      // Bagian Koneksi Database & Google Sheets dihapus dari UI sesuai permintaan
       return `
         ${isSuperAdmin ? `
         <div class="card">
