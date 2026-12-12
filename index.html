@@ -9,6 +9,12 @@
 <link id="manifestLink" rel="manifest" href="">
 <title>KOPERASI BUMI IMPACT</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Fallback sinkron: jika CDN utama gagal, muat SDK dari CDN alternatif sebelum aplikasi berjalan.
+if (!window.supabase) {
+  document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+}
+</script>
 <style>
 :root{
   --green:#7c3aed;
@@ -1607,25 +1613,32 @@ function writeAudit(action, detail) {
 }
 
 function initSupabaseClient() {
+  const hasProductionConfig = !!(sbConfig.url && sbConfig.anonKey && sbConfig.url.startsWith('https://'));
+  sb = null;
+  // Jika konfigurasi produksi tersedia, jangan diam-diam mengalihkan pengunjung ke data demo/lokal.
+  usingDemo = !hasProductionConfig;
   try {
-    if (window.supabase && sbConfig.url && sbConfig.anonKey && sbConfig.url.startsWith('http')) {
+    if (hasProductionConfig && window.supabase && typeof window.supabase.createClient === 'function') {
       sb = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
-      usingDemo = false;
-    } else {
-      sb = null;
-      usingDemo = true;
     }
-  } catch (_) {
+  } catch (err) {
+    console.error('Supabase initialization failed:', err);
     sb = null;
-    usingDemo = true;
   }
   updateConnectionStatusUI();
+  const banner = document.getElementById('connectionBanner');
+  if (banner && hasProductionConfig && !sb) {
+    banner.textContent = 'Koneksi layanan belum dapat dimuat. Periksa koneksi internet atau coba muat ulang halaman. Login lokal tidak diaktifkan.';
+    banner.style.display = 'block';
+  } else if (banner && sb) {
+    banner.style.display = 'none';
+  }
 }
 
 function updateConnectionStatusUI() {
   const foot = document.getElementById('sidebarStatus');
   if (foot) {
-    const sbTxt = !usingDemo ? (appLang === 'en' ? 'Supabase online' : 'Supabase aktif') : (appLang === 'en' ? 'Local mode' : 'Mode lokal');
+    const sbTxt = sb ? (appLang === 'en' ? 'Supabase ready' : 'Supabase siap') : (usingDemo ? (appLang === 'en' ? 'Local mode' : 'Mode lokal') : (appLang === 'en' ? 'Supabase unavailable' : 'Supabase tidak tersedia'));
     const shTxt = sheetsConfig.url ? (appLang === 'en' ? 'Sheets online' : 'Sheets aktif') : 'Sheets off';
     foot.textContent = `● ${sbTxt} • ${shTxt}`;
   }
@@ -1874,6 +1887,11 @@ window._handleLoginCore = async function(e) {
   };
   if (errBox) errBox.style.display = 'none';
 
+  if (!usingDemo && !sb) {
+    showErr('Koneksi ke server koperasi belum tersedia. Periksa internet lalu muat ulang halaman.');
+    return false;
+  }
+
   if (!identRaw || !passRaw) {
     showErr('Masukkan Email / ID dan Password Anda.');
     return false;
@@ -1901,7 +1919,7 @@ window._handleLoginCore = async function(e) {
     return false;
   }
 
-  if (localMatch && localMatch.password && localMatch.password === passRaw) {
+  if (usingDemo && localMatch && localMatch.password && localMatch.password === passRaw) {
     db.failedLoginAttempts[key] = 0;
     saveLocal();
     showAppForUser(localMatch);
@@ -4625,7 +4643,7 @@ if (loginFormEl && !loginFormEl.dataset.bound) {
   }
   try {
     const savedSession = JSON.parse(sessionStorage.getItem('kbi_active_session') || 'null');
-    if (savedSession && savedSession.email) {
+    if (savedSession && savedSession.email && sb && !usingDemo) {
       const key = String(savedSession.email).toLowerCase();
       const isDeleted = (Array.isArray(db.deletedUsers) ? db.deletedUsers : []).some(d =>
         (d.email && String(d.email).toLowerCase() === key) ||
@@ -4646,6 +4664,7 @@ if (loginFormEl && !loginFormEl.dataset.bound) {
       return;
     }
   } catch (_) {}
+  try { sessionStorage.removeItem('kbi_active_session'); } catch (_) {}
   document.getElementById('loginScreen').classList.add('show');
 })();
 </script>
