@@ -502,6 +502,7 @@ td b{font-size:10.5px}
         </div>
       </div>
       <div class="top-actions">
+        <button type="button" class="icon-btn" id="refreshSyncBtn" onclick="manualRefreshAll(true)" title="Muat Ulang Data Terbaru" aria-label="Refresh">↻</button>
         <button type="button" class="lang-switch" id="langSwitchBtn" onclick="toggleAppLang()" title="Ganti Bahasa / Switch Language" aria-label="Ganti Bahasa">
           <span id="langLabelId" class="active">IND</span>
           <span id="langPill" class="lang-pill"><span class="lang-knob"></span></span>
@@ -977,22 +978,15 @@ const DEFAULT_DASHBOARD_CONFIGS = {
 
 const DEFAULT_SUPABASE_URL = 'https://alwdfaubachvinjrksaq.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_2e_gbZeeRALsD0nMuewHpQ_x5NhRsOO';
-const DEFAULT_SHEETS_URL = '';
+const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzYGL_Dwl-dnsfxhIXNVzID3FX4xBmTkLn95g91sJMLJ7aqdM1RH16WOHJUQCuqM/exec';
+const DEFAULT_SHEETS_SECRET = 'kbi-rahasia-2026';
 
-let sbConfig = { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY };
+// Koneksi tertanam langsung di script agar aman & konsisten di seluruh perangkat
+const sbConfig = { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY };
+const sheetsConfig = { url: DEFAULT_SHEETS_URL, secret: DEFAULT_SHEETS_SECRET, autoSync: true, lastSync: '' };
 try {
-  const savedSb = JSON.parse(localStorage.getItem('kbi_supabase_cfg') || 'null');
-  if (savedSb && savedSb.url === DEFAULT_SUPABASE_URL && savedSb.anonKey) {
-    sbConfig = { ...sbConfig, ...savedSb };
-  } else {
-    localStorage.setItem('kbi_supabase_cfg', JSON.stringify(sbConfig));
-  }
-} catch (_) {}
-
-let sheetsConfig = { url: DEFAULT_SHEETS_URL, secret: 'kbi-rahasia-2026', autoSync: true, lastSync: '' };
-try {
-  const savedSheets = JSON.parse(localStorage.getItem('kbi_sheets_cfg') || 'null');
-  if (savedSheets) sheetsConfig = { ...sheetsConfig, ...savedSheets };
+  localStorage.removeItem('kbi_supabase_cfg');
+  localStorage.removeItem('kbi_sheets_cfg');
 } catch (_) {}
 
 const DEFAULT_SETTINGS_SECTIONS = {
@@ -1105,7 +1099,6 @@ const defaultDb = {
   ],
   approvals: [
     { id: 'ap1', refId: 'l3', date: '2026-03-05', category: 'Keuangan', type: 'Pengajuan Pinjaman', applicant: 'Guntur', amount: 4000000, note: 'Modal UMKM kuliner (Tenor 4 bln)', status: 'Menunggu' },
-    { id: 'ap2', refId: 'reg1', date: '2026-03-10', category: 'Administrasi', type: 'Pendaftaran Anggota Baru', applicant: 'Rizky Pratama', amount: 500000, note: 'NIK: 3603121102940008 • Teluk Naga', status: 'Menunggu' },
     { id: 'ap3', refId: 'doc1', date: '2026-03-12', category: 'Dokumen', type: 'Pengesahan Surat Keterangan Anggota', applicant: 'Sari mamat / ege', amount: 0, note: 'SK-012/KBI/III/2026 • Keperluan Administrasi Usaha', status: 'Menunggu' }
   ],
   documents: [
@@ -1198,10 +1191,12 @@ function normalizeLoadedRecords() {
     memberName: mapLegacyMemberName(s.memberName)
   }));
 
-  db.approvals = (db.approvals || []).map(ap => ({
-    ...ap,
-    applicant: mapLegacyMemberName(ap.applicant)
-  }));
+  db.approvals = (db.approvals || [])
+    .filter(ap => String(ap.applicant || '').trim().toLowerCase() !== 'rizky pratama')
+    .map(ap => ({
+      ...ap,
+      applicant: mapLegacyMemberName(ap.applicant)
+    }));
 
   db.documents = (db.documents || []).map(d => ({
     ...d,
@@ -1637,13 +1632,14 @@ function updateConnectionStatusUI() {
 
 async function syncAllToGoogleSheets(silent = false, extraAction = 'sync_all') {
   if (!sheetsConfig.url) {
-    if (!silent) toast(appLang === 'en' ? 'Google Sheets Apps Script URL is not configured in Settings.' : 'URL Google Sheets Apps Script belum diisi di Pengaturan.');
+    if (!silent) toast(appLang === 'en' ? 'Google Sheets Apps Script URL is not configured.' : 'URL Google Sheets Apps Script belum terpasang.');
     return false;
   }
   try {
     const payload = {
       action: extraAction,
       secret: sheetsConfig.secret || '',
+      'x-kbi-sync-secret': sheetsConfig.secret || '',
       cooperative: db.settings.name,
       synced_at: new Date().toISOString(),
       data: {
@@ -1657,14 +1653,18 @@ async function syncAllToGoogleSheets(silent = false, extraAction = 'sync_all') {
         shu: db.shu
       }
     };
-    await fetch(sheetsConfig.url, {
+    const sep = sheetsConfig.url.includes('?') ? '&' : '?';
+    const targetUrl = sheetsConfig.secret
+      ? `${sheetsConfig.url}${sep}secret=${encodeURIComponent(sheetsConfig.secret)}`
+      : sheetsConfig.url;
+
+    await fetch(targetUrl, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
     sheetsConfig.lastSync = new Date().toLocaleString('id-ID');
-    localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
     if (!silent) toast(appLang === 'en' ? 'Data successfully synced to Google Sheets!' : 'Data berhasil dikirim ke Google Sheets!');
     if (page === 'settings') render();
     return true;
@@ -1693,7 +1693,7 @@ async function loadProfileAndData(forceRefresh = false) {
       sb.from('profiles').select('*')
     ]);
 
-    if (!mRes.error && Array.isArray(mRes.data) && mRes.data.length) {
+    if (!mRes.error && Array.isArray(mRes.data)) {
       db.members = mRes.data.map(r => ({
         id: r.id,
         no: r.member_no || r.no || '-',
@@ -1706,7 +1706,7 @@ async function loadProfileAndData(forceRefresh = false) {
         role: normalizeRole(r.role || 'Anggota')
       }));
     }
-    if (!sRes.error && Array.isArray(sRes.data) && sRes.data.length) {
+    if (!sRes.error && Array.isArray(sRes.data)) {
       const localMap = new Map((db.savings || []).map(x => [x.id, x]));
       db.savings = sRes.data.map(r => {
         const loc = localMap.get(r.id) || {};
@@ -1719,12 +1719,12 @@ async function loadProfileAndData(forceRefresh = false) {
           amount: Number(r.amount) || 0,
           date: r.date || r.tx_date || today(),
           note: r.note || '-',
-          photos: Array.isArray(r.photos) ? r.photos : (loc.photos || []),
+          photos: Array.isArray(r.photos) && r.photos.length ? r.photos : (loc.photos || []),
           status: r.status || 'Terverifikasi'
         };
       });
     }
-    if (!lRes.error && Array.isArray(lRes.data) && lRes.data.length) {
+    if (!lRes.error && Array.isArray(lRes.data)) {
       const localMap = new Map((db.loans || []).map(x => [x.id, x]));
       db.loans = lRes.data.map(r => {
         const loc = localMap.get(r.id) || {};
@@ -1739,12 +1739,12 @@ async function loadProfileAndData(forceRefresh = false) {
           purpose: r.purpose || '-',
           docProofType: r.doc_proof_type || loc.docProofType || 'Bukti pencairan pinjaman',
           date: r.date || r.created_at?.slice(0,10) || today(),
-          photos: Array.isArray(r.photos) ? r.photos : (loc.photos || []),
+          photos: Array.isArray(r.photos) && r.photos.length ? r.photos : (loc.photos || []),
           status: r.status || 'Menunggu Persetujuan'
         };
       });
     }
-    if (!pRes.error && Array.isArray(pRes.data) && pRes.data.length) {
+    if (!pRes.error && Array.isArray(pRes.data)) {
       const localMap = new Map((db.payments || []).map(x => [x.id, x]));
       db.payments = pRes.data.map((r, idx) => {
         const loc = localMap.get(r.id) || {};
@@ -1758,11 +1758,11 @@ async function loadProfileAndData(forceRefresh = false) {
           date: r.date || r.paid_at || today(),
           method: r.method || r.payment_method || 'Transfer Bank',
           docProofType: r.doc_proof_type || loc.docProofType || 'Bukti pembayaran angsuran',
-          photos: Array.isArray(r.photos) ? r.photos : (loc.photos || [])
+          photos: Array.isArray(r.photos) && r.photos.length ? r.photos : (loc.photos || [])
         };
       });
     }
-    if (!cRes.error && Array.isArray(cRes.data) && cRes.data.length) {
+    if (!cRes.error && Array.isArray(cRes.data)) {
       const localMap = new Map((db.cash || []).map(x => [x.id, x]));
       db.cash = cRes.data.map(r => {
         const loc = localMap.get(r.id) || {};
@@ -1774,28 +1774,33 @@ async function loadProfileAndData(forceRefresh = false) {
           docProofType: r.doc_proof_type || loc.docProofType || (r.type === 'Masuk' ? 'Bukti kas masuk' : 'Bukti kas keluar'),
           desc: r.description || r.desc || '-',
           amount: Number(r.amount) || 0,
-          photos: Array.isArray(r.photos) ? r.photos : (loc.photos || [])
+          photos: Array.isArray(r.photos) && r.photos.length ? r.photos : (loc.photos || [])
         };
       });
     }
-    if (!aRes.error && Array.isArray(aRes.data) && aRes.data.length) {
-      db.approvals = aRes.data.map(r => ({
-        id: r.id,
-        refId: r.ref_id || '',
-        category: r.category || 'Keuangan',
-        date: r.date || r.created_at?.slice(0,10) || today(),
-        type: r.type || 'Pengajuan',
-        applicant: mapLegacyMemberName(r.applicant || 'Anggota'),
-        amount: Number(r.amount) || 0,
-        note: r.note || '-',
-        status: r.status || 'Menunggu'
-      }));
+    if (!aRes.error && Array.isArray(aRes.data)) {
+      db.approvals = aRes.data
+        .filter(r => String(r.applicant || '').trim().toLowerCase() !== 'rizky pratama')
+        .map(r => ({
+          id: r.id,
+          refId: r.ref_id || '',
+          category: r.category || 'Keuangan',
+          date: r.date || r.created_at?.slice(0,10) || today(),
+          type: r.type || 'Pengajuan',
+          applicant: mapLegacyMemberName(r.applicant || 'Anggota'),
+          amount: Number(r.amount) || 0,
+          note: r.note || '-',
+          status: r.status || 'Menunggu',
+          decidedBy: r.decided_by || ''
+        }));
     }
     if (!profRes.error && Array.isArray(profRes.data) && profRes.data.length) {
-      const merged = [...db.localUsers];
+      const remoteEmails = new Set(profRes.data.map(p => String(p.email || '').trim().toLowerCase()));
+      const keptLocal = (db.localUsers || []).filter(u => !u.isRemote || remoteEmails.has(String(u.email || '').trim().toLowerCase()));
+      const merged = [...keptLocal];
       profRes.data.forEach(p => {
-        const em = (p.email || '').toLowerCase();
-        const idx = merged.findIndex(x => (x.email || '').toLowerCase() === em || x.id === p.id);
+        const em = String(p.email || '').trim().toLowerCase();
+        const idx = merged.findIndex(x => String(x.email || '').trim().toLowerCase() === em || x.id === p.id);
         const mapped = {
           id: p.id,
           memberNo: p.member_no || 'USR',
@@ -1810,9 +1815,24 @@ async function loadProfileAndData(forceRefresh = false) {
         else merged.push(mapped);
       });
       db.localUsers = merged;
+
+      if (currentUser) {
+        const me = merged.find(x => String(x.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase() || x.id === currentUser.id);
+        if (me && (me.status === 'Nonaktif' || me.status === 'Dihapus')) {
+          logoutUser();
+          toast('Akun Anda telah dinonaktifkan/dihapus oleh pengurus.');
+          return;
+        }
+        if (me && normalizeRole(me.role) !== normalizeRole(currentUser.role)) {
+          currentUser.role = normalizeRole(me.role);
+          document.getElementById('userRoleDisplay').textContent = currentUser.role;
+          try { sessionStorage.setItem('kbi_active_session', JSON.stringify(currentUser)); } catch (_) {}
+        }
+      }
     }
     normalizeLoadedRecords();
     saveLocal();
+    updateNotifDot();
     if (forceRefresh) render();
   } catch (_) {}
 }
@@ -2000,6 +2020,9 @@ window._handleLoginCore = async function(e) {
   if (attempts >= 3) {
     if (localMatch && normalizeRole(localMatch.role) !== 'Super Admin') {
       localMatch.status = 'Nonaktif';
+    }
+    if (sb && !usingDemo && identRaw.includes('@')) {
+      try { await sb.from('profiles').update({ status: 'Nonaktif' }).ilike('email', key); } catch (_) {}
     }
     db.lockedUserAlerts.unshift({
       id: 'lock-' + Date.now(),
@@ -2280,7 +2303,17 @@ async function saveSelfAccountChanges() {
   toast(newPass ? 'Profil dan kata sandi baru Anda berhasil disimpan!' : 'Nama profil berhasil diperbarui.');
 }
 
-function go(p) {
+async function manualRefreshAll(showToastMsg = false) {
+  if (sb && !usingDemo) {
+    await loadProfileAndData(true);
+    if (showToastMsg) toast(appLang === 'en' ? 'Latest data reloaded from server.' : 'Data terbaru berhasil dimuat ulang.');
+  } else {
+    render();
+    if (showToastMsg) toast(appLang === 'en' ? 'Local view refreshed.' : 'Tampilan berhasil dimuat ulang.');
+  }
+}
+
+async function go(p) {
   const allowed = getAllowedPages(getActiveUser().role);
   if (!allowed.includes(p)) {
     toast(appLang === 'en' ? 'You do not have permission to access that page.' : 'Anda tidak memiliki akses ke halaman tersebut.');
@@ -2294,6 +2327,9 @@ function go(p) {
   if (titleEl) titleEl.textContent = getPageTitleByKey(p);
   toggleSidebar(false);
   render();
+  if (sb && !usingDemo) {
+    await loadProfileAndData(true);
+  }
 }
 
 document.querySelectorAll('.sidebar .nav[data-page]').forEach(btn => {
@@ -2630,6 +2666,10 @@ function submitMemberRegistration() {
     status: 'Menunggu',
     metaMember: { name, nik, phone, address: addr }
   });
+  const apRegObj = db.approvals[0];
+  if (sb && !usingDemo && apRegObj) {
+    try { await sb.from('approvals').insert({ id: apRegObj.id, ref_id: apRegObj.refId, category: apRegObj.category, date: apRegObj.date, type: apRegObj.type, applicant: apRegObj.applicant, amount: apRegObj.amount, note: apRegObj.note, status: apRegObj.status }); } catch (_) {}
+  }
   saveLocal();
   triggerAutoSheetSync();
   writeAudit('Ajukan Pendaftaran Anggota', `${name} (NIK: ${nik})`);
@@ -3909,7 +3949,7 @@ async function decideApproval(id, decision) {
     if (ln) {
       ln.status = decision;
       if (decision === 'Disetujui') {
-        db.cash.unshift({
+        const loanCash = {
           id: 'c-' + Date.now(),
           date: today(),
           type: 'Keluar',
@@ -3918,7 +3958,11 @@ async function decideApproval(id, decision) {
           desc: `Pencairan ${ln.code} - ${ln.memberName}`,
           amount: ln.amount,
           photos: Array.isArray(ln.photos) ? [...ln.photos] : []
-        });
+        };
+        db.cash.unshift(loanCash);
+        if (sb && !usingDemo) {
+          try { await sb.from('cash_transactions').insert({ id: loanCash.id, date: loanCash.date, type: loanCash.type, category: loanCash.category, doc_proof_type: loanCash.docProofType, description: loanCash.desc, amount: loanCash.amount, photos: loanCash.photos }); } catch (_) {}
+        }
       }
       if (sb && !usingDemo) {
         try { await sb.from('loans').update({ status: decision }).eq('id', ln.id); } catch (_) {}
@@ -3938,8 +3982,11 @@ async function decideApproval(id, decision) {
       role: 'Anggota'
     };
     db.members.unshift(newMem);
+    if (sb && !usingDemo) {
+      try { await sb.from('members').upsert({ id: newMem.id, member_no: newMem.no, full_name: newMem.name, nik: newMem.nik, phone: newMem.phone, join_date: newMem.joinDate, status: newMem.status, address: newMem.address }); } catch (_) {}
+    }
     if (ap.amount > 0) {
-      db.savings.unshift({
+      const savObj = {
         id: 's-' + Date.now(),
         memberId: newMem.id,
         memberName: newMem.name,
@@ -3950,7 +3997,11 @@ async function decideApproval(id, decision) {
         note: 'Setoran pokok pendaftaran disetujui',
         photos: [],
         status: 'Terverifikasi'
-      });
+      };
+      db.savings.unshift(savObj);
+      if (sb && !usingDemo) {
+        try { await sb.from('savings').insert({ id: savObj.id, member_id: savObj.memberId, member_name: savObj.memberName, type: savObj.type, doc_proof_type: savObj.docProofType, amount: savObj.amount, date: savObj.date, note: savObj.note, photos: savObj.photos, status: savObj.status }); } catch (_) {}
+      }
     }
   }
 
@@ -4300,30 +4351,6 @@ function settings() {
     </div>` : ''}
 
     ${canFullSystem ? `
-    <div class="panel">
-      <div class="panel-head">
-        <div>
-          <h3>${appLang === 'en' ? 'Database & Google Sheets Integration' : 'Koneksi Database Supabase & Google Sheets'}</h3>
-          <p>${appLang === 'en' ? 'Configure real-time cloud database and automatic spreadsheet synchronization.' : 'Hubungkan aplikasi ke Supabase dan Google Sheets Apps Script untuk pencadangan otomatis.'}</p>
-        </div>
-        <button type="button" class="btn" style="padding:7px 12px;font-size:11px" onclick="toggleSettingsSection('connections')">${getSectionToggleLabel(settingsSections.connections)}</button>
-      </div>
-      ${settingsSections.connections ? `
-      <div class="form-grid">
-        <div class="field"><label>Supabase Project URL</label><input id="cfgSbUrl" value="${sbConfig.url || ''}" placeholder="https://xxxx.supabase.co"></div>
-        <div class="field"><label>Supabase Anon Public Key</label><input id="cfgSbKey" value="${sbConfig.anonKey || ''}" placeholder="eyJ..."></div>
-        <div class="field full"><label>Google Apps Script Web App URL (Google Sheets)</label><input id="cfgSheetsUrl" value="${sheetsConfig.url || ''}" placeholder="https://script.google.com/macros/s/.../exec"></div>
-        <div class="field"><label>Secret Token Sync (Opsional)</label><input id="cfgSheetsSecret" value="${sheetsConfig.secret || ''}"></div>
-        <div class="field" style="display:flex;align-items:flex-end">
-          <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input type="checkbox" id="cfgSheetsAuto" ${sheetsConfig.autoSync?'checked':''}> Auto-sync setiap kali ada transaksi baru</label>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn" onclick="syncAllToGoogleSheets(false)">↻ Tes Kirim ke Google Sheets</button>
-        <button type="button" class="btn primary" onclick="saveConnectionsConfig()">Simpan Koneksi</button>
-      </div>` : ''}
-    </div>
-
     <div class="panel" style="border-color:#fecaca;background:#fffafa">
       <div class="panel-head">
         <div>
@@ -4407,24 +4434,6 @@ function resetRoleDashboardConfig(roleName) {
   saveLocal();
   render();
   toast(`Tampilan dashboard ${roleName} dikembalikan ke pengaturan default.`);
-}
-
-function saveConnectionsConfig() {
-  sbConfig = {
-    url: document.getElementById('cfgSbUrl').value.trim(),
-    anonKey: document.getElementById('cfgSbKey').value.trim()
-  };
-  localStorage.setItem('kbi_supabase_cfg', JSON.stringify(sbConfig));
-  sheetsConfig = {
-    ...sheetsConfig,
-    url: document.getElementById('cfgSheetsUrl').value.trim(),
-    secret: document.getElementById('cfgSheetsSecret').value.trim(),
-    autoSync: document.getElementById('cfgSheetsAuto').checked
-  };
-  localStorage.setItem('kbi_sheets_cfg', JSON.stringify(sheetsConfig));
-  initSupabaseClient();
-  if (!usingDemo) loadProfileAndData(true);
-  toast('Konfigurasi koneksi Supabase & Google Sheets berhasil disimpan.');
 }
 
 function openAddUserAccountModal() {
