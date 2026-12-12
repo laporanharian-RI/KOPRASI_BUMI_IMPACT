@@ -1938,8 +1938,22 @@ window._handleLoginCore = async function(e) {
     } catch (_) {}
 
     try {
-      const { data, error } = await sb.auth.signInWithPassword({ email: identRaw, password: passRaw });
-      if (!error && data && data.user) {
+      const { data, error } = await sb.auth.signInWithPassword({ email: key, password: passRaw });
+      if (error) {
+        const msg = String(error.message || '').toLowerCase();
+        const isBadCredentials = msg.includes('invalid login credentials') || msg.includes('invalid email or password') || msg.includes('email or password');
+        if (!isBadCredentials) {
+          if (msg.includes('email not confirmed')) {
+            showErr('Email akun belum dikonfirmasi. Hubungi administrator koperasi.');
+          } else if (msg.includes('too many requests') || msg.includes('rate limit')) {
+            showErr('Terlalu banyak permintaan login ke server. Tunggu beberapa saat sebelum mencoba kembali. Percobaan sandi tidak ditambah.');
+          } else {
+            console.error('Supabase sign-in error:', error);
+            showErr('Server autentikasi belum dapat memproses login. Periksa koneksi atau konfigurasi Supabase, lalu coba lagi. Percobaan sandi tidak ditambah.');
+          }
+          return false;
+        }
+      } else if (data && data.user) {
         let prof = null;
         try {
           const pRes = await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle();
@@ -1978,7 +1992,11 @@ window._handleLoginCore = async function(e) {
         toast('Berhasil masuk sebagai ' + userObj.fullName);
         return false;
       }
-    } catch (_) {}
+    } catch (authErr) {
+      console.error('Supabase sign-in request failed:', authErr);
+      showErr('Tidak dapat menghubungi server autentikasi Supabase. Periksa koneksi internet dan coba lagi nanti. Percobaan sandi tidak ditambah.');
+      return false;
+    }
   }
 
   const attempts = (db.failedLoginAttempts[key] || 0) + 1;
