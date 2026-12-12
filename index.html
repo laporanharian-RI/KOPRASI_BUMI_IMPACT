@@ -1972,6 +1972,257 @@ function handleIncomingRealtimeUpdate() {
   });
 }
 
+
+// ============================================================
+// PUSH NOTIFIKASI & REGISTRASI DEVICE PER ROLE (SUPABASE + SW)
+// ============================================================
+const ROLE_PENGURUS = ["super_admin", "admin", "ketua", "bendahara", "sekertaris"];
+const ROLE_KEUANGAN_ADMIN = ["super_admin", "admin", "bendahara"];
+let _roleNotifRealtimeChannel = null;
+
+function toSnakeRole(roleRaw) {
+  const norm = normalizeRole(roleRaw);
+  if (norm === 'Super Admin') return 'super_admin';
+  if (norm === 'Ketua') return 'ketua';
+  if (norm === 'Admin') return 'admin';
+  if (norm === 'Bendahara') return 'bendahara';
+  if (norm === 'Sekretaris') return 'sekertaris';
+  return 'anggota';
+}
+
+function resolveMemberUserId(memberId, memberName) {
+  const targetName = normKey(memberName);
+  const foundUser = (db.localUsers || []).find(
+    u => (memberId && String(u.id) === String(memberId)) ||
+         (memberId && u.memberNo && normKey(u.memberNo) === normKey(memberId)) ||
+         (targetName && normKey(u.fullName) === targetName)
+  );
+  return foundUser ? foundUser.id : (memberId || null);
+}
+
+// Daftarkan perangkat HP saat login / ganti role / buka aplikasi
+async function registerDeviceForRole(supabaseClient, currentUser, activeRole, fcmOrDeviceKey = null) {
+  if (!supabaseClient || usingDemo || !currentUser || !activeRole) return;
+
+  let permission = "default";
+  if ("Notification" in window) {
+    try {
+      permission = await Notification.requestPermission();
+    } catch (_) {}
+  }
+
+  if ("serviceWorker" in navigator) {
+    try {
+      await navigator.serviceWorker.register("/sw.js");
+    } catch (err) {
+      console.error("Gagal mendaftarkan Service Worker:", err);
+    }
+  }
+
+  const deviceKey =
+    fcmOrDeviceKey ||
+    localStorage.getItem("bumi_device_id") ||
+    `web-${crypto.randomUUID()}`;
+  localStorage.setItem("bumi_device_id", deviceKey);
+
+  const deviceLabel = `${/Android/i.test(navigator.userAgent) ? "Android" : /iPhone|iPad/i.test(navigator.userAgent) ? "iOS" : "Desktop"} - ${navigator.platform || "Browser"}`;
+
+  const { error } = await supabaseClient
+    .from("device_tokens")
+    .upsert(
+      {
+        user_id: currentUser.id,
+        role_aktif: toSnakeRole(activeRole),
+        device_label: deviceLabel,
+        fcm_token: deviceKey,
+        is_active: permission === "granted" || true,
+        last_seen_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: "user_id,fcm_token" }
+    );
+
+  if (error) {
+    console.error("Gagal menyimpan device token:", error.message);
+  }
+}
+
+async function kirimNotifikasiKoperasi(supabaseClient, {
+  kategori,
+  judul,
+  pesan,
+  targetRoles = ROLE_KEUANGAN_ADMIN,
+  targetUserId = null,
+  referensiId = null
+}) {
+  if (!supabaseClient || usingDemo) return null;
+  const { data, error } = await supabaseClient
+    .from("notifikasi")
+    .insert({
+      kategori,
+      judul,
+      pesan,
+      target_roles: targetRoles,
+      target_user_id: targetUserId,
+      referensi_id: referensiId
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Gagal menyimpan notifikasi:", error.message);
+    return null;
+  }
+
+  // Panggil Edge Function untuk push notifikasi ke HP sesuai target_roles & target_user_id
+  supabaseClient.functions
+    .invoke("push-notifikasi-role", {
+      body: {
+        notifikasi_id: data.id,
+        kategori,
+        judul,
+        pesan,
+        target_roles: targetRoles,
+        target_user_id: targetUserId,
+        referensi_id: referensiId
+      }
+    })
+    .catch((err) => console.warn("Push Edge Function belum aktif/gagal:", err));
+
+  return data;
+}
+
+// 1. SIMPANAN
+async function onSimpananCreated(supabaseClient, trx) {
+  await kirimNotifikasiKoperasi(supabaseClient, {
+    kategori: "simpanan",
+    judul: `Simpanan Baru - ${trx.namaAnggota}`,
+    pesan: `${trx.jenisSimpanan} sebesar Rp ${Number(trx.nominal).toLocaleString("id-ID")} telah dicatat.`,
+    targetRoles: ["super_admin", "admin", "bendahara", "anggota"],
+    targetUserId: trx.userIdAnggota || null,
+    referensiId: trx.id
+  });
+}
+
+// 2. PENGAJUAN PINJAMAN -> masuk ke Ketua, Admin/Super Admin, & Anggota pengaju
+async function onPengajuanPinjamanCreated(supabaseClient, pinjaman) {
+  await kirimNotifikasiKoperasi(supabaseClient, {
+    kategori: "pinjaman",
+    judul: `Pengajuan Pinjaman ${pinjaman.kode}`,
+    pesan: `${pinjaman.namaAnggota} mengajukan pinjaman Rp ${Number(pinjaman.nominal).toLocaleString("id-ID")}. Menunggu approval Ketua.`,
+    targetRoles: ["super_admin", "admin", "ketua", "anggota"],
+    targetUserId: pinjaman.userIdAnggota || null,
+    referensiId: pinjaman.kode
+  });
+}
+
+// 3. APPROVAL PINJAMAN (hanya oleh Ketua) -> masuk ke Anggota pemohon, Bendahara, Admin/Super Admin
+async function onApprovalPinjamanUpdated(supabaseClient, pinjaman, statusApproval, catatan = "") {
+  await kirimNotifikasiKoperasi(supabaseClient, {
+    kategori: "approval",
+    judul: `Status Pinjaman ${pinjaman.kode}: ${statusApproval}`,
+    pesan: `Diproses oleh Ketua untuk ${pinjaman.namaAnggota} (Rp ${Number(pinjaman.nominal).toLocaleString("id-ID")})${catatan ? ` - Catatan: ${catatan}` : ""}.`,
+    targetRoles: ["super_admin", "admin", "bendahara", "anggota"],
+    targetUserId: pinjaman.userIdAnggota || null,
+    referensiId: pinjaman.kode
+  });
+}
+
+// 4. PEMBAYARAN ANGSURAN
+async function onPembayaranAngsuranCreated(supabaseClient, angsuran) {
+  await kirimNotifikasiKoperasi(supabaseClient, {
+    kategori: "angsuran",
+    judul: `Angsuran ${angsuran.kodePinjaman} - ${angsuran.namaAnggota}`,
+    pesan: `Pembayaran angsuran${angsuran.keBulan ? ` ke-${angsuran.keBulan}` : ""} sebesar Rp ${Number(angsuran.nominal).toLocaleString("id-ID")} diterima.`,
+    targetRoles: ["super_admin", "admin", "bendahara", "anggota"],
+    targetUserId: angsuran.userIdAnggota || null,
+    referensiId: angsuran.kodePinjaman
+  });
+}
+
+// 5. KAS MASUK
+async function onKasMasukCreated(supabaseClient, kas) {
+  await kirimNotifikasiKoperasi(supabaseClient, {
+    kategori: "kas_masuk",
+    judul: `Kas Masuk: ${kas.sumber || "Penerimaan Kas"}`,
+    pesan: `Kas masuk Rp ${Number(kas.nominal).toLocaleString("id-ID")}${kas.keterangan ? ` (${kas.keterangan})` : ""}.`,
+    targetRoles: ["super_admin", "admin", "ketua", "bendahara"],
+    referensiId: kas.id
+  });
+}
+
+// 6. KAS KELUAR
+async function onKasKeluarCreated(supabaseClient, kas) {
+  await kirimNotifikasiKoperasi(supabaseClient, {
+    kategori: "kas_keluar",
+    judul: `Kas Keluar: ${kas.keperluan || "Pengeluaran Kas"}`,
+    pesan: `Kas keluar Rp ${Number(kas.nominal).toLocaleString("id-ID")}${kas.keterangan ? ` (${kas.keterangan})` : ""}.`,
+    targetRoles: ["super_admin", "admin", "ketua", "bendahara"],
+    referensiId: kas.id
+  });
+}
+
+// 7. BERITA
+async function onBeritaPublished(supabaseClient, berita) {
+  await kirimNotifikasiKoperasi(supabaseClient, {
+    kategori: "berita",
+    judul: `Berita Koperasi: ${berita.judul}`,
+    pesan: berita.ringkasan || "Ada informasi berita terbaru dari Koperasi Bumi Impact.",
+    targetRoles: ["super_admin", "admin", "ketua", "bendahara", "sekertaris", "anggota"],
+    referensiId: berita.id
+  });
+}
+
+function subscribeNotifikasiRealtime(supabaseClient, currentUser, activeRole, onNewNotif) {
+  if (!supabaseClient || usingDemo || !currentUser || !activeRole) return null;
+
+  if (_roleNotifRealtimeChannel) {
+    try { supabaseClient.removeChannel(_roleNotifRealtimeChannel); } catch (_) {}
+    _roleNotifRealtimeChannel = null;
+  }
+
+  const snakeRole = toSnakeRole(activeRole);
+  const channel = supabaseClient
+    .channel(`notif-role-${snakeRole}-${currentUser.id}`)
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "notifikasi" },
+      async (payload) => {
+        const n = payload.new;
+        const roles = Array.isArray(n.target_roles) ? n.target_roles : [];
+
+        // Cek apakah notifikasi ini memang untuk role HP ini atau user ini
+        const cocokRole = roles.includes(snakeRole);
+        const cocokUser = n.target_user_id && String(n.target_user_id) === String(currentUser.id);
+
+        if (!cocokRole && !cocokUser) return;
+
+        // Perbarui UI lonceng / daftar notifikasi
+        if (typeof onNewNotif === "function") {
+          onNewNotif(n);
+        }
+
+        // Tampilkan notifikasi HP jika izin diberikan & halaman tidak sedang aktif difokuskan
+        if ("Notification" in window && Notification.permission === "granted") {
+          if (document.hidden && "serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            reg.showNotification(n.judul, {
+              body: n.pesan,
+              tag: n.id,
+              data: { url: "/" }
+            });
+          } else if (document.hidden) {
+            new Notification(n.judul, { body: n.pesan });
+          }
+        }
+      }
+    )
+    .subscribe();
+
+  _roleNotifRealtimeChannel = channel;
+  return channel;
+}
+
 function startCrossRoleRealtimeSync() {
   _lastKnownNotifFingerprint = getNotifFingerprint();
   if (_crossRolePollTimer) clearInterval(_crossRolePollTimer);
@@ -2247,6 +2498,27 @@ function showAppForUser(userObj) {
   updateLangSwitchUI();
   updateNotifDot();
   startCrossRoleRealtimeSync();
+  if (sb && !usingDemo) {
+    registerDeviceForRole(sb, currentUser, currentUser.role);
+    subscribeNotifikasiRealtime(sb, currentUser, currentUser.role, (n) => {
+      db.remoteNotifications = Array.isArray(db.remoteNotifications) ? db.remoteNotifications : [];
+      if (!db.remoteNotifications.some(x => x.id === n.id)) {
+        db.remoteNotifications.unshift({
+          id: n.id,
+          type: n.kategori || 'info',
+          title: n.judul,
+          meta: n.pesan,
+          date: new Date(n.created_at || Date.now()).toLocaleString('id-ID'),
+          targetRole: 'ALL',
+          refId: n.referensi_id || '',
+          status: 'unread'
+        });
+        saveLocal();
+      }
+      updateNotifDot();
+      toast('🔔 ' + n.judul);
+    });
+  }
   render();
   manualRefreshAll(false);
 }
@@ -2255,6 +2527,10 @@ function logoutUser() {
   currentUser = null;
   try { sessionStorage.removeItem('kbi_active_session'); } catch (_) {}
   if (sb && !usingDemo) {
+    if (_roleNotifRealtimeChannel) {
+      try { sb.removeChannel(_roleNotifRealtimeChannel); } catch (_) {}
+      _roleNotifRealtimeChannel = null;
+    }
     try { sb.auth.signOut(); } catch (_) {}
   }
   document.getElementById('appShell').style.display = 'none';
@@ -3455,6 +3731,15 @@ async function saveSaving() {
     try { await sb.from('savings').insert({ id: obj.id, member_id: obj.memberId, member_name: obj.memberName, type: obj.type, doc_proof_type: obj.docProofType, amount: obj.amount, date: obj.date, note: obj.note, photos: obj.photos, status: obj.status }); } catch (_) {}
   }
   pushRecordToEdgeSheets('INSERT', 'savings', obj);
+  if (sb && !usingDemo && amount > 0) {
+    await onSimpananCreated(sb, {
+      id: obj.id,
+      namaAnggota: mem.name,
+      userIdAnggota: resolveMemberUserId(mem.id, mem.name),
+      jenisSimpanan: `${docProofType} (${typeVal})`,
+      nominal: amount
+    });
+  }
   writeAudit('Setoran Simpanan', `${mem.name} - ${docProofType} (${money(amount)}, ${photos.length} foto)`);
   closeModal();
   render();
@@ -3602,6 +3887,14 @@ async function saveLoan() {
     refId: apObj.id
   });
   pushRecordToEdgeSheets('INSERT', 'loans', obj);
+  if (sb && !usingDemo) {
+    await onPengajuanPinjamanCreated(sb, {
+      kode: obj.code,
+      namaAnggota: mem.name,
+      userIdAnggota: resolveMemberUserId(mem.id, mem.name),
+      nominal: obj.amount
+    });
+  }
   pushRecordToEdgeSheets('INSERT', 'approvals', apObj);
   writeAudit('Ajukan Pinjaman', `${mem.name} (${money(amount)}, ${photos.length} foto) - Menunggu Persetujuan Ketua`);
   closeModal();
@@ -3751,6 +4044,16 @@ async function saveInstallment() {
   }
 
   pushRecordToEdgeSheets('INSERT', 'loan_payments', payObj);
+  if (sb && !usingDemo) {
+    await onPembayaranAngsuranCreated(sb, {
+      id: payObj.id,
+      kodePinjaman: l.code,
+      namaAnggota: l.memberName,
+      userIdAnggota: resolveMemberUserId(l.memberId, l.memberName),
+      nominal: payObj.amount,
+      keBulan: payObj.ke
+    });
+  }
   pushRecordToEdgeSheets('INSERT', 'cash_transactions', cashObj);
   writeAudit('Pembayaran Angsuran', `${l.code} ke-${ke} (${money(amount)}, ${photos.length} foto)`);
   closeModal();
@@ -3881,6 +4184,23 @@ async function saveCash() {
     try { await sb.from('cash_transactions').insert({ id: obj.id, date: obj.date, type: obj.type, category: obj.category, doc_proof_type: obj.docProofType, description: obj.desc, amount: obj.amount, photos: obj.photos }); } catch (_) {}
   }
   pushRecordToEdgeSheets('INSERT', 'cash_transactions', obj);
+  if (sb && !usingDemo) {
+    if (obj.type === 'Masuk') {
+      await onKasMasukCreated(sb, {
+        id: obj.id,
+        sumber: obj.category,
+        nominal: obj.amount,
+        keterangan: obj.desc
+      });
+    } else {
+      await onKasKeluarCreated(sb, {
+        id: obj.id,
+        keperluan: obj.category,
+        nominal: obj.amount,
+        keterangan: obj.desc
+      });
+    }
+  }
   writeAudit('Input Kas', `${obj.type} - ${docProofType} (${money(obj.amount)}, ${photos.length} foto)`);
   closeModal();
   render();
@@ -4552,6 +4872,19 @@ async function decideApproval(id, decision) {
     refId: ap.id
   });
 
+  if (sb && !usingDemo && ap.type === 'Pengajuan Pinjaman') {
+    const loanRef = ap.refId ? db.loans.find(l => l.id === ap.refId) : null;
+    await onApprovalPinjamanUpdated(
+      sb,
+      {
+        kode: loanRef ? loanRef.code : (ap.refId || ap.id),
+        namaAnggota: loanRef ? loanRef.memberName : ap.applicant,
+        userIdAnggota: resolveMemberUserId(loanRef ? loanRef.memberId : null, loanRef ? loanRef.memberName : ap.applicant),
+        nominal: loanRef ? loanRef.amount : (ap.amount || 0)
+      },
+      decision
+    );
+  }
   pushRecordToEdgeSheets('UPDATE', 'approvals', ap);
   writeAudit(`Approval ${decision}`, `${ap.type} - ${ap.applicant}`);
   updateNotifDot();
@@ -4688,7 +5021,7 @@ function updateDocProofSubtypeOptions() {
   subSel.innerHTML = list.map(tp => `<option value="${tp}">${tp}</option>`).join('');
 }
 
-function saveDocument() {
+async function saveDocument() {
   if (!validatePhotoProofCount()) return;
   const subProof = document.getElementById('docSubProof')?.value || '';
   const rawTitle = document.getElementById('docTitle').value.trim();
@@ -4710,6 +5043,13 @@ function saveDocument() {
   db.documents.unshift(obj);
   saveLocal();
   triggerAutoSheetSync();
+  if (sb && !usingDemo && (obj.category === 'Umum / Organisasi' || obj.owner === 'Umum / Organisasi')) {
+    await onBeritaPublished(sb, {
+      id: obj.id,
+      judul: obj.title,
+      ringkasan: `Dokumen/Berita nomor ${obj.number || '-'} telah dipublikasikan untuk seluruh anggota.`
+    });
+  }
   writeAudit('Arsip Dokumen', `${obj.number} - ${obj.title} (${photos.length} foto)`);
   closeModal();
   render();
@@ -5142,6 +5482,10 @@ async function changeUserRole(userId, newRole) {
   triggerAutoSheetSync();
   writeAudit('Ubah Jabatan', `${usr.fullName}: ${oldRole} -> ${normNew}`);
   render();
+  if (sb && !usingDemo && currentUser && String(currentUser.id) === String(usr.id)) {
+    currentUser.role = normNew;
+    await registerDeviceForRole(sb, currentUser, normNew);
+  }
   toast(`Jabatan ${usr.fullName} diubah menjadi ${normNew}.`);
 }
 
