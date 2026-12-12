@@ -9,12 +9,6 @@
 <link id="manifestLink" rel="manifest" href="">
 <title>KOPERASI BUMI IMPACT</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-// Fallback sinkron: jika CDN utama gagal, muat SDK dari CDN alternatif sebelum aplikasi berjalan.
-if (!window.supabase) {
-  document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
-}
-</script>
 <style>
 :root{
   --green:#7c3aed;
@@ -1613,32 +1607,25 @@ function writeAudit(action, detail) {
 }
 
 function initSupabaseClient() {
-  const hasProductionConfig = !!(sbConfig.url && sbConfig.anonKey && sbConfig.url.startsWith('https://'));
-  sb = null;
-  // Jika konfigurasi produksi tersedia, jangan diam-diam mengalihkan pengunjung ke data demo/lokal.
-  usingDemo = !hasProductionConfig;
   try {
-    if (hasProductionConfig && window.supabase && typeof window.supabase.createClient === 'function') {
+    if (window.supabase && sbConfig.url && sbConfig.anonKey && sbConfig.url.startsWith('http')) {
       sb = window.supabase.createClient(sbConfig.url, sbConfig.anonKey);
+      usingDemo = false;
+    } else {
+      sb = null;
+      usingDemo = true;
     }
-  } catch (err) {
-    console.error('Supabase initialization failed:', err);
+  } catch (_) {
     sb = null;
+    usingDemo = true;
   }
   updateConnectionStatusUI();
-  const banner = document.getElementById('connectionBanner');
-  if (banner && hasProductionConfig && !sb) {
-    banner.textContent = 'Koneksi layanan belum dapat dimuat. Periksa koneksi internet atau coba muat ulang halaman. Login lokal tidak diaktifkan.';
-    banner.style.display = 'block';
-  } else if (banner && sb) {
-    banner.style.display = 'none';
-  }
 }
 
 function updateConnectionStatusUI() {
   const foot = document.getElementById('sidebarStatus');
   if (foot) {
-    const sbTxt = sb ? (appLang === 'en' ? 'Supabase ready' : 'Supabase siap') : (usingDemo ? (appLang === 'en' ? 'Local mode' : 'Mode lokal') : (appLang === 'en' ? 'Supabase unavailable' : 'Supabase tidak tersedia'));
+    const sbTxt = !usingDemo ? (appLang === 'en' ? 'Supabase online' : 'Supabase aktif') : (appLang === 'en' ? 'Local mode' : 'Mode lokal');
     const shTxt = sheetsConfig.url ? (appLang === 'en' ? 'Sheets online' : 'Sheets aktif') : 'Sheets off';
     foot.textContent = `● ${sbTxt} • ${shTxt}`;
   }
@@ -1887,11 +1874,6 @@ window._handleLoginCore = async function(e) {
   };
   if (errBox) errBox.style.display = 'none';
 
-  if (!usingDemo && !sb) {
-    showErr('Koneksi ke server koperasi belum tersedia. Periksa internet lalu muat ulang halaman.');
-    return false;
-  }
-
   if (!identRaw || !passRaw) {
     showErr('Masukkan Email / ID dan Password Anda.');
     return false;
@@ -1900,18 +1882,18 @@ window._handleLoginCore = async function(e) {
   const key = identRaw.toLowerCase();
   const deletedList = Array.isArray(db.deletedUsers) ? db.deletedUsers : [];
   const isDeleted = deletedList.some(d =>
-    (d.email && String(d.email).toLowerCase() === key) ||
-    (d.memberNo && String(d.memberNo).toLowerCase() === key)
+    (d.email && String(d.email).trim().toLowerCase() === key) ||
+    (d.memberNo && String(d.memberNo).trim().toLowerCase() === key)
   );
   if (isDeleted) {
     showErr('Akun Anda telah dihapus oleh Super Admin dan tidak dapat lagi masuk ke website Koperasi Bumi Impact.');
     return false;
   }
 
-  const localMatch = db.localUsers.find(u =>
-    (u.email && u.email.toLowerCase() === key) ||
-    (u.memberNo && u.memberNo.toLowerCase() === key) ||
-    (u.fullName && u.fullName.toLowerCase() === key)
+  const localMatch = (db.localUsers || []).find(u =>
+    (u.email && String(u.email).trim().toLowerCase() === key) ||
+    (u.memberNo && String(u.memberNo).trim().toLowerCase() === key) ||
+    (u.fullName && String(u.fullName).trim().toLowerCase() === key)
   );
 
   if (localMatch && localMatch.status === 'Nonaktif') {
@@ -1919,7 +1901,8 @@ window._handleLoginCore = async function(e) {
     return false;
   }
 
-  if (usingDemo && localMatch && localMatch.password && localMatch.password === passRaw) {
+  if (localMatch && localMatch.password && String(localMatch.password) === passRaw) {
+    db.failedLoginAttempts = db.failedLoginAttempts || {};
     db.failedLoginAttempts[key] = 0;
     saveLocal();
     showAppForUser(localMatch);
@@ -1928,6 +1911,7 @@ window._handleLoginCore = async function(e) {
     return false;
   }
 
+  let authNetworkError = false;
   if (sb && !usingDemo && identRaw.includes('@')) {
     try {
       const lockCheck = await sb.rpc('check_login_lockout', { p_email: key });
@@ -1939,30 +1923,16 @@ window._handleLoginCore = async function(e) {
 
     try {
       const { data, error } = await sb.auth.signInWithPassword({ email: key, password: passRaw });
-      if (error) {
-        const msg = String(error.message || '').toLowerCase();
-        const isBadCredentials = msg.includes('invalid login credentials') || msg.includes('invalid email or password') || msg.includes('email or password');
-        if (!isBadCredentials) {
-          if (msg.includes('email not confirmed')) {
-            showErr('Email akun belum dikonfirmasi. Hubungi administrator koperasi.');
-          } else if (msg.includes('too many requests') || msg.includes('rate limit')) {
-            showErr('Terlalu banyak permintaan login ke server. Tunggu beberapa saat sebelum mencoba kembali. Percobaan sandi tidak ditambah.');
-          } else {
-            console.error('Supabase sign-in error:', error);
-            showErr('Server autentikasi belum dapat memproses login. Periksa koneksi atau konfigurasi Supabase, lalu coba lagi. Percobaan sandi tidak ditambah.');
-          }
-          return false;
-        }
-      } else if (data && data.user) {
+      if (!error && data && data.user) {
         let prof = null;
         try {
           const pRes = await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle();
           if (!pRes.error) prof = pRes.data;
         } catch (_) {}
 
-        const sbEmailKey = (data.user.email || key).toLowerCase();
+        const sbEmailKey = String(data.user.email || key).trim().toLowerCase();
         const isSbDeleted = (Array.isArray(db.deletedUsers) ? db.deletedUsers : []).some(d =>
-          (d.email && String(d.email).toLowerCase() === sbEmailKey) ||
+          (d.email && String(d.email).trim().toLowerCase() === sbEmailKey) ||
           (d.id && String(d.id) === String(data.user.id))
         );
         if (isSbDeleted || (prof && prof.status === 'Dihapus')) {
@@ -1979,12 +1949,13 @@ window._handleLoginCore = async function(e) {
         const userObj = {
           id: data.user.id,
           memberNo: (prof && prof.member_no) || 'USR-01',
-          fullName: mapLegacyMemberName((prof && prof.full_name) || data.user.user_metadata?.full_name || identRaw.split('@')[0]),
-          email: data.user.email,
+          fullName: mapLegacyMemberName((prof && prof.full_name) || data.user.user_metadata?.full_name || key.split('@')[0]),
+          email: data.user.email || key,
           role: normalizeRole((prof && prof.role) || (key === 'laporanharian1234@gmail.com' ? 'Super Admin' : 'Anggota')),
           status: 'Aktif',
           isRemote: true
         };
+        db.failedLoginAttempts = db.failedLoginAttempts || {};
         db.failedLoginAttempts[key] = 0;
         saveLocal();
         showAppForUser(userObj);
@@ -1992,13 +1963,29 @@ window._handleLoginCore = async function(e) {
         toast('Berhasil masuk sebagai ' + userObj.fullName);
         return false;
       }
-    } catch (authErr) {
-      console.error('Supabase sign-in request failed:', authErr);
-      showErr('Tidak dapat menghubungi server autentikasi Supabase. Periksa koneksi internet dan coba lagi nanti. Percobaan sandi tidak ditambah.');
-      return false;
+
+      if (error) {
+        const errMsgLower = String(error.message || '').toLowerCase();
+        const isNet = errMsgLower.includes('fetch') || errMsgLower.includes('network') || errMsgLower.includes('failed to fetch') || Number(error.status) >= 500 || Number(error.status) === 0;
+        if (isNet) {
+          authNetworkError = true;
+        }
+      }
+    } catch (netErr) {
+      const m = String((netErr && netErr.message) || netErr || '').toLowerCase();
+      if (m.includes('fetch') || m.includes('network') || !navigator.onLine) {
+        authNetworkError = true;
+      }
     }
   }
 
+  if (authNetworkError) {
+    showErr('Server autentikasi belum dapat memproses login (gangguan koneksi/jaringan ke Supabase). Percobaan sandi tidak dikurangi; coba ganti jaringan atau periksa status proyek Supabase.');
+    return false;
+  }
+
+  db.failedLoginAttempts = db.failedLoginAttempts || {};
+  db.lockedUserAlerts = Array.isArray(db.lockedUserAlerts) ? db.lockedUserAlerts : [];
   const attempts = (db.failedLoginAttempts[key] || 0) + 1;
   db.failedLoginAttempts[key] = attempts;
 
@@ -4661,7 +4648,7 @@ if (loginFormEl && !loginFormEl.dataset.bound) {
   }
   try {
     const savedSession = JSON.parse(sessionStorage.getItem('kbi_active_session') || 'null');
-    if (savedSession && savedSession.email && sb && !usingDemo) {
+    if (savedSession && savedSession.email) {
       const key = String(savedSession.email).toLowerCase();
       const isDeleted = (Array.isArray(db.deletedUsers) ? db.deletedUsers : []).some(d =>
         (d.email && String(d.email).toLowerCase() === key) ||
@@ -4682,7 +4669,6 @@ if (loginFormEl && !loginFormEl.dataset.bound) {
       return;
     }
   } catch (_) {}
-  try { sessionStorage.removeItem('kbi_active_session'); } catch (_) {}
   document.getElementById('loginScreen').classList.add('show');
 })();
 </script>
