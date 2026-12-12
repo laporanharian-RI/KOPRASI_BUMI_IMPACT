@@ -4,27 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KOPERASI BUMI IMPACT — Sistem Manajemen Koperasi Digital</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 42V22l14-8 14 8v20l-14 8-14-8z' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236d28d9'/%3E%3Cstop offset='100%25' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 42V22l14-8 14 8v20l-14 8-14-8z' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236d28d9'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ffffff'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --primary: #4f46e5;
-      --primary-dark: #3730a3;
-      --accent: #0ea5e9;
-      --bg-grad: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f0f9ff 100%);
+      --primary: #6d28d9;
+      --primary-dark: #4c1d95;
+      --primary-light: #ede9fe;
+      --bg-page: #f5f3ff;
       --card-bg: #ffffff;
-      --text-main: #0f172a;
+      --text-main: #1e1b4b;
       --text-muted: #64748b;
       --border: #e2e8f0;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
-      --radius: 14px;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --shadow: 0 2px 12px rgba(76, 29, 149, 0.06);
+      --radius: 12px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg-grad); color: var(--text-main); min-height: 100vh; }
+    body { background: var(--bg-page); color: var(--text-main); min-height: 100vh; }
 
     /* LOGIN SCREEN */
     .login-wrapper {
@@ -33,79 +33,80 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: linear-gradient(135deg, #312e81 0%, #4338ca 45%, #0284c7 100%);
+      background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 100%);
     }
     .login-card {
       background: #ffffff;
       width: 100%;
-      max-width: 420px;
-      border-radius: 20px;
-      padding: 32px 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 16px 40px rgba(30, 27, 75, 0.25);
     }
-    .brand-logo {
+    .brand-row {
       display: flex;
       align-items: center;
       gap: 12px;
       margin-bottom: 20px;
     }
-    .brand-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      font-weight: 800;
-      font-size: 20px;
       flex-shrink: 0;
     }
-    .login-card h1 { font-size: 19px; font-weight: 800; color: #1e1b4b; line-height: 1.2; }
-    .login-card p.sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
-    .form-group { margin-bottom: 15px; }
-    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .login-card h1 { font-size: 18px; font-weight: 800; color: var(--text-main); }
+    .login-card p.sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
     .form-control {
       width: 100%;
-      padding: 11px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-size: 14px;
-      background: #f8fafc;
-      transition: 0.2s;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      background: #ffffff;
+      color: #0f172a;
     }
-    .form-control:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.12); }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 10px 16px;
+      padding: 9px 14px;
       border: none;
-      border-radius: 10px;
-      font-size: 13.5px;
+      border-radius: 8px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.2s;
     }
-    .btn-primary { background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff; }
-    .btn-primary:hover { opacity: 0.95; transform: translateY(-1px); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-warning { background: var(--warning); color: #fff; }
-    .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text-main); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-    .btn-block { width: 100%; padding: 12px; font-size: 15px; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #1e293b; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-block { width: 100%; padding: 11px; font-size: 14px; }
+
     .alert-box {
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 8px;
       font-size: 12.5px;
       margin-bottom: 14px;
       display: none;
     }
     .alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-    .alert-info { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 
     /* APP LAYOUT */
     .app-shell { display: none; min-height: 100vh; }
@@ -113,46 +114,53 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: linear-gradient(90deg, #312e81 0%, #4338ca 100%);
+      background: var(--primary);
       color: #fff;
-      padding: 12px 18px;
+      padding: 11px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+      box-shadow: 0 2px 10px rgba(30, 27, 75, 0.14);
     }
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .hamburger {
-      background: rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.16);
       border: none;
       color: #fff;
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      font-size: 19px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      font-size: 18px;
       cursor: pointer;
+      flex-shrink: 0;
     }
-    .topbar-title { font-weight: 800; font-size: 15px; letter-spacing: 0.3px; }
-    .topbar-sub { font-size: 11px; opacity: 0.85; }
-    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .topbar-title {
+      font-weight: 800;
+      font-size: 14.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-sub { font-size: 11px; opacity: 0.9; }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .lang-toggle {
       background: rgba(255,255,255,0.18);
-      border: 1px solid rgba(255,255,255,0.3);
+      border: 1px solid rgba(255,255,255,0.35);
       color: #fff;
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
     }
     .sync-pill {
       font-size: 11px;
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.2);
-      border: 1px solid rgba(16, 185, 129, 0.5);
-      color: #a7f3d0;
+      background: rgba(255,255,255,0.16);
+      color: #fff;
       cursor: pointer;
+      font-weight: 600;
     }
 
     .sidebar-backdrop {
@@ -165,28 +173,29 @@
     .sidebar {
       position: fixed;
       top: 0;
-      left: -280px;
-      width: 270px;
+      left: -275px;
+      width: 265px;
       height: 100vh;
       background: #ffffff;
       border-right: 1px solid var(--border);
       z-index: 50;
-      transition: left 0.25s ease;
+      transition: left 0.22s ease;
       display: flex;
       flex-direction: column;
-      padding: 18px 14px;
+      padding: 16px 12px;
       overflow-y: auto;
     }
     .sidebar.open { left: 0; }
     .sidebar-backdrop.open { display: block; }
-    .user-badge-box {
-      background: linear-gradient(135deg, #eef2ff, #e0f2fe);
-      padding: 14px;
-      border-radius: 12px;
-      margin-bottom: 16px;
+
+    .user-box {
+      background: var(--primary-light);
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
     }
-    .user-badge-box .u-name { font-weight: 700; font-size: 14px; color: #1e1b4b; }
-    .user-badge-box .u-role {
+    .user-box .u-name { font-weight: 700; font-size: 13.5px; color: var(--text-main); }
+    .user-box .u-role {
       display: inline-block;
       margin-top: 4px;
       font-size: 11px;
@@ -196,67 +205,41 @@
       background: var(--primary);
       color: #fff;
     }
+
     .nav-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
       color: #334155;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      margin-bottom: 4px;
-      transition: 0.15s;
+      margin-bottom: 3px;
     }
     .nav-item:hover { background: #f1f5f9; }
-    .nav-item.active { background: #eef2ff; color: var(--primary); }
+    .nav-item.active { background: var(--primary-light); color: var(--primary-dark); }
     .badge-count {
       background: var(--danger);
       color: #fff;
-      font-size: 11px;
-      padding: 2px 7px;
+      font-size: 10.5px;
+      padding: 1px 6px;
       border-radius: 999px;
     }
 
     .main-content {
-      max-width: 1200px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 20px 16px 60px;
+      padding: 16px 14px 56px;
     }
-    .banner-card {
-      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
-      color: #fff;
-      border-radius: 16px;
-      padding: 22px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow);
-    }
-    .banner-card h2 { font-size: 20px; font-weight: 800; }
-    .banner-card p { font-size: 13px; opacity: 0.92; margin-top: 4px; }
-
-    .grid-stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    .stat-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow);
-    }
-    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-    .stat-value { font-size: 21px; font-weight: 800; color: #0f172a; margin-top: 6px; }
 
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
       box-shadow: var(--shadow);
     }
     .card-header {
@@ -264,44 +247,64 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
       margin-bottom: 14px;
     }
-    .card-title { font-size: 16px; font-weight: 700; color: #1e293b; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { background: #f8fafc; color: #475569; font-weight: 700; font-size: 12px; }
-    .pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
     }
-    .pill-pending { background: #fef3c7; color: #b45309; }
-    .pill-approved { background: #d1fae5; color: #065f46; }
-    .pill-rejected { background: #fee2e2; color: #991b1b; }
-    .pill-locked { background: #fee2e2; color: #991b1b; }
-    .pill-active { background: #dbeafe; color: #1e40af; }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .stat-value { font-size: 19px; font-weight: 800; color: var(--text-main); margin-top: 5px; }
 
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #f8fafc; color: #475569; font-weight: 700; font-size: 11.5px; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-pending { background: #fef3c7; color: #92400e; }
+    .pill-approved { background: #d1fae5; color: #065f46; }
+    .pill-rejected { background: #fee2e2; color: #991b1b; }
+    .pill-locked { background: #fee2e2; color: #991b1b; }
+    .pill-active { background: #ede9fe; color: #5b21b6; }
+
     .chart-bars {
       display: flex;
       align-items: flex-end;
-      gap: 10px;
-      height: 160px;
-      padding-top: 20px;
+      gap: 8px;
+      height: 150px;
+      padding-top: 18px;
       border-bottom: 1px solid var(--border);
     }
-    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .bar-fill { width: 100%; max-width: 36px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #4f46e5, #0ea5e9); min-height: 6px; }
-    .bar-lbl { font-size: 11px; color: var(--text-muted); }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .bar-fill { width: 100%; max-width: 32px; border-radius: 6px 6px 0 0; background: var(--primary); min-height: 5px; }
+    .bar-lbl { font-size: 10.5px; color: var(--text-muted); }
 
     @media print {
       .topbar, .sidebar, .sidebar-backdrop, .no-print { display: none !important; }
@@ -313,11 +316,11 @@
 </head>
 <body>
 
-  <!-- HALAMAN LOGIN (BAHASA INDONESIA STANDAR, TANPA TOGGLE & TANPA SEED DUMMY) -->
+  <!-- HALAMAN LOGIN -->
   <div id="loginView" class="login-wrapper">
     <div class="login-card">
-      <div class="brand-logo">
-        <div class="brand-icon">KBI</div>
+      <div class="brand-row">
+        <div class="brand-badge">KBI</div>
         <div>
           <h1>KOPERASI BUMI IMPACT</h1>
           <p class="sub">Sistem Manajemen & Keuangan Terpadu</p>
@@ -335,39 +338,36 @@
           <label>Kata Sandi</label>
           <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan kata sandi" required autocomplete="current-password" />
         </div>
-        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block">Masuk ke Sistem</button>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block">Masuk</button>
       </form>
-      <p style="font-size:11.5px; color:#64748b; text-align:center; margin-top:14px;">
-        Sinkronisasi Real-Time Lintas Perangkat & Peran
-      </p>
     </div>
   </div>
 
-  <!-- DASHBOARD UTAMA -->
+  <!-- APLIKASI UTAMA -->
   <div id="appShell" class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
         <button class="hamburger" onclick="toggleSidebar(true)" aria-label="Menu">☰</button>
-        <div>
+        <div style="min-width:0;">
           <div class="topbar-title" id="headerOrgName">KOPERASI BUMI IMPACT</div>
           <div class="topbar-sub" id="headerRoleInfo">-</div>
         </div>
       </div>
       <div class="topbar-actions">
-        <span id="syncStatusPill" class="sync-pill" onclick="manualSyncNow()" title="Klik untuk sinkronisasi ulang">● Sinkron</span>
+        <span id="syncStatusPill" class="sync-pill" onclick="manualSyncNow()" title="Klik untuk sinkronisasi">● Sinkron</span>
         <button id="btnLangToggle" class="lang-toggle" onclick="toggleLanguage()">IND</button>
       </div>
     </header>
 
     <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
     <aside id="sidebar" class="sidebar">
-      <div class="user-badge-box">
+      <div class="user-box">
         <div class="u-name" id="sbUserName">-</div>
         <div class="u-role" id="sbUserRole">-</div>
       </div>
       <nav id="sidebarNav"></nav>
-      <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border);">
-        <button class="btn btn-danger btn-block btn-sm" onclick="handleLogout()" id="btnLogout">Keluar / Logout</button>
+      <div style="margin-top:auto; padding-top:14px; border-top:1px solid var(--border);">
+        <button class="btn btn-danger btn-block btn-sm" onclick="handleLogout()" id="btnLogout">Keluar</button>
       </div>
     </aside>
 
@@ -376,9 +376,9 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI TERPUSAT (DITANAM LANGSUNG — TANPA FORM KONEKSI DI UI)
+    // 1. KONFIGURASI TERTANAM (SUPABASE + APPS SCRIPT)
     // =========================================================================
-    const KBI_EMBEDDED_CONFIG = Object.freeze({
+    const KBI_CONFIG = Object.freeze({
       SUPABASE_URL: "https://alwdfaubachvinjrksaq.supabase.co",
       SUPABASE_ANON_KEY: "sb_publishable_2e_gbZeeRALsD0nMuewHpQ_x5NhRsOO",
       APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzYGL_DwI-dmfxhbXNVzIlD3FX4xBmTkLm95g91sJklLj7aqdM1RH16WOHJUQjCuqM/exec",
@@ -386,7 +386,7 @@
     });
 
     // =========================================================================
-    // 2. STATE APLIKASI (BERSIH DARI DATA CONTOH / DUMMY SEPERTI RIZKY PRATAMA)
+    // 2. STATE APLIKASI (TANPA SEED DUMMY SEPERTI RIZKY PRATAMA)
     // =========================================================================
     let state = {
       currentUser: null,
@@ -413,50 +413,48 @@
 
     const I18N = {
       IND: {
-        dashboard: "Dasbor Utama",
+        dashboard: "Dashboard",
         approvals: "Approval Center",
         members: "Data Anggota",
-        savings: "Simpanan Anggota",
+        savings: "Simpanan",
         loans: "Pinjaman & Angsuran",
-        cashflow: "Kas & Operasional",
+        cashflow: "Kas",
         reports: "Neraca, PHU & Ekspor",
-        accounts: "Manajemen Akun & Role",
-        settings: "Pengaturan & Sandi",
-        audit: "Audit Log Aktivitas",
-        welcome: "Selamat Datang",
-        totalMembers: "Total Anggota Aktif",
+        accounts: "Akun & Role",
+        settings: "Pengaturan",
+        audit: "Audit Log",
+        totalMembers: "Total Anggota",
         totalSavings: "Total Simpanan",
-        totalLoans: "Total Pinjaman Aktif",
-        cashBalance: "Saldo Kas Koperasi",
+        totalLoans: "Total Pinjaman",
+        cashBalance: "Saldo Kas",
         pendingApprovals: "Menunggu Persetujuan",
-        logout: "Keluar / Logout",
-        syncNow: "Sinkronisasi Cloud",
+        logout: "Keluar",
+        syncNow: "Sinkronisasi",
         exportXls: "Ekspor Excel (.xls)",
         printPdf: "Cetak / Simpan PDF",
-        noData: "Belum ada data tercatat di database pusat."
+        noData: "Belum ada data."
       },
       ENG: {
-        dashboard: "Main Dashboard",
+        dashboard: "Dashboard",
         approvals: "Approval Center",
-        members: "Member Directory",
-        savings: "Member Savings",
+        members: "Members",
+        savings: "Savings",
         loans: "Loans & Installments",
-        cashflow: "Cash & Operations",
+        cashflow: "Cashflow",
         reports: "Balance Sheet, PHU & Export",
-        accounts: "Account & Role Management",
-        settings: "Settings & Password",
-        audit: "Activity Audit Log",
-        welcome: "Welcome Back",
-        totalMembers: "Active Members",
+        accounts: "Accounts & Roles",
+        settings: "Settings",
+        audit: "Audit Log",
+        totalMembers: "Total Members",
         totalSavings: "Total Savings",
-        totalLoans: "Active Loans",
-        cashBalance: "Cooperative Cash Balance",
+        totalLoans: "Total Loans",
+        cashBalance: "Cash Balance",
         pendingApprovals: "Pending Approvals",
         logout: "Logout",
-        syncNow: "Sync Cloud",
+        syncNow: "Sync",
         exportXls: "Export Excel (.xls)",
         printPdf: "Print / Save PDF",
-        noData: "No records found in central database."
+        noData: "No data available."
       }
     };
 
@@ -474,126 +472,112 @@
     }
 
     function formatRp(num) {
-      const n = Number(num || 0);
-      return "Rp " + n.toLocaleString("id-ID");
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
     }
 
     function nextCode(prefix, list, field = "id") {
       let maxNum = 0;
       list.forEach(item => {
-        const val = String(item[field] || "");
-        const m = val.match(/(\d+)$/);
+        const m = String(item[field] || "").match(/(\d+)$/);
         if (m) {
-          const parsed = parseInt(m[1], 10);
-          if (parsed > maxNum) maxNum = parsed;
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
         }
       });
       return `${prefix}-${String(maxNum + 1).padStart(3, "0")}`;
     }
 
     // =========================================================================
-    // 3. HELPER KONEKSI SUPABASE & GOOGLE APPS SCRIPT (REAL-TIME CROSS-DEVICE)
+    // 3. SUPABASE REST & GOOGLE APPS SCRIPT SYNC
     // =========================================================================
     function sbHeaders(prefer = "return=representation") {
       return {
-        "apikey": KBI_EMBEDDED_CONFIG.SUPABASE_ANON_KEY,
-        "Authorization": `Bearer ${KBI_EMBEDDED_CONFIG.SUPABASE_ANON_KEY}`,
+        "apikey": KBI_CONFIG.SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${KBI_CONFIG.SUPABASE_ANON_KEY}`,
         "Content-Type": "application/json",
         "Prefer": prefer
       };
     }
 
     async function sbSelect(table, query = "select=*") {
-      const url = `${KBI_EMBEDDED_CONFIG.SUPABASE_URL}/rest/v1/${table}?${query}`;
-      const res = await fetch(url, { headers: sbHeaders() });
-      if (!res.ok) throw new Error(`Supabase SELECT ${table} gagal: ${res.status}`);
+      const res = await fetch(`${KBI_CONFIG.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+        headers: sbHeaders()
+      });
+      if (!res.ok) throw new Error(`Gagal ambil ${table} (${res.status})`);
       return await res.json();
     }
 
     async function sbInsert(table, payload) {
-      const url = `${KBI_EMBEDDED_CONFIG.SUPABASE_URL}/rest/v1/${table}`;
-      const res = await fetch(url, {
+      const res = await fetch(`${KBI_CONFIG.SUPABASE_URL}/rest/v1/${table}`, {
         method: "POST",
         headers: sbHeaders("return=representation"),
         body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        const errTxt = await res.text();
-        throw new Error(`Supabase INSERT ${table} gagal: ${errTxt}`);
-      }
+      if (!res.ok) throw new Error(`Gagal simpan ${table}: ${await res.text()}`);
       const data = await res.json();
       mirrorToAppsScript("UPSERT", table, Array.isArray(data) ? data[0] : payload);
       return data;
     }
 
     async function sbUpdate(table, matchQuery, payload) {
-      const url = `${KBI_EMBEDDED_CONFIG.SUPABASE_URL}/rest/v1/${table}?${matchQuery}`;
-      const res = await fetch(url, {
+      const res = await fetch(`${KBI_CONFIG.SUPABASE_URL}/rest/v1/${table}?${matchQuery}`, {
         method: "PATCH",
         headers: sbHeaders("return=representation"),
         body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        const errTxt = await res.text();
-        throw new Error(`Supabase UPDATE ${table} gagal: ${errTxt}`);
-      }
+      if (!res.ok) throw new Error(`Gagal update ${table}: ${await res.text()}`);
       const data = await res.json();
       mirrorToAppsScript("UPSERT", table, Array.isArray(data) ? data[0] : payload);
       return data;
     }
 
     async function sbDelete(table, matchQuery) {
-      const url = `${KBI_EMBEDDED_CONFIG.SUPABASE_URL}/rest/v1/${table}?${matchQuery}`;
-      const res = await fetch(url, {
+      const res = await fetch(`${KBI_CONFIG.SUPABASE_URL}/rest/v1/${table}?${matchQuery}`, {
         method: "DELETE",
         headers: sbHeaders("return=minimal")
       });
-      if (!res.ok) throw new Error(`Supabase DELETE ${table} gagal: ${res.status}`);
+      if (!res.ok) throw new Error(`Gagal hapus ${table}: ${res.status}`);
       mirrorToAppsScript("DELETE", table, { query: matchQuery });
     }
 
     async function mirrorToAppsScript(action, table, record) {
-      if (!KBI_EMBEDDED_CONFIG.APPS_SCRIPT_URL) return;
+      if (!KBI_CONFIG.APPS_SCRIPT_URL) return;
       try {
-        await fetch(KBI_EMBEDDED_CONFIG.APPS_SCRIPT_URL, {
+        await fetch(KBI_CONFIG.APPS_SCRIPT_URL, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            secret: KBI_EMBEDDED_CONFIG.SYNC_SECRET,
+            secret: KBI_CONFIG.SYNC_SECRET,
             action,
             table,
             record,
             timestamp: new Date().toISOString()
           })
         });
-      } catch (e) {
-        console.warn("Mirror Apps Script dilewati:", e.message);
-      }
+      } catch (_) {}
     }
 
     async function pullFromAppsScriptFallback() {
-      if (!KBI_EMBEDDED_CONFIG.APPS_SCRIPT_URL) return null;
+      if (!KBI_CONFIG.APPS_SCRIPT_URL) return null;
       try {
-        const url = `${KBI_EMBEDDED_CONFIG.APPS_SCRIPT_URL}?action=pull&secret=${encodeURIComponent(KBI_EMBEDDED_CONFIG.SYNC_SECRET)}`;
-        const res = await fetch(url);
+        const res = await fetch(`${KBI_CONFIG.APPS_SCRIPT_URL}?action=pull&secret=${encodeURIComponent(KBI_CONFIG.SYNC_SECRET)}`);
         if (!res.ok) return null;
         return await res.json();
-      } catch (e) {
+      } catch (_) {
         return null;
       }
     }
 
-    function setSyncIndicator(statusText, ok = true) {
+    function setSyncIndicator(label, ok = true) {
       const pill = document.getElementById("syncStatusPill");
       if (!pill) return;
-      pill.textContent = statusText;
-      pill.style.background = ok ? "rgba(16, 185, 129, 0.22)" : "rgba(239, 68, 68, 0.25)";
-      pill.style.color = ok ? "#a7f3d0" : "#fecaca";
+      pill.textContent = label;
+      pill.style.background = ok ? "rgba(16, 185, 129, 0.28)" : "rgba(239, 68, 68, 0.35)";
     }
 
     async function syncAllFromCloud(silent = false) {
-      if (!silent) setSyncIndicator("↻ Menyinkronkan...", true);
+      if (!silent) setSyncIndicator("↻ Sinkron...", true);
       try {
         const [users, members, savings, loans, installments, approvals, cashflow, auditLogs, settings] = await Promise.all([
           sbSelect("kbi_users", "select=*&order=created_at.asc"),
@@ -615,46 +599,43 @@
         state.approvals = Array.isArray(approvals) ? approvals : [];
         state.cashflow = Array.isArray(cashflow) ? cashflow : [];
         state.auditLogs = Array.isArray(auditLogs) ? auditLogs : [];
-
         if (Array.isArray(settings) && settings.length > 0) {
           state.org = { ...state.org, ...settings[0] };
         }
 
-        // Perbarui sesi user aktif dari database terbaru (jika role/status blokir berubah dari HP lain)
         if (state.currentUser) {
-          const freshMe = state.users.find(u => u.id === state.currentUser.id);
-          if (!freshMe || freshMe.status === "Terblokir" || freshMe.status === "Nonaktif") {
-            alert("Sesi Anda dihentikan karena akun dinonaktifkan atau terblokir oleh Super Admin.");
+          const freshUser = state.users.find(u => u.id === state.currentUser.id);
+          if (!freshUser || freshUser.status === "Terblokir" || freshUser.status === "Nonaktif") {
+            alert("Akun Anda sedang nonaktif atau terblokir.");
             handleLogout();
             return;
           }
-          state.currentUser = freshMe;
-          sessionStorage.setItem("kbi_active_session", JSON.stringify(freshMe));
+          state.currentUser = freshUser;
+          sessionStorage.setItem("kbi_session", JSON.stringify(freshUser));
         }
 
-        setSyncIndicator("● Sinkron Cloud", true);
+        setSyncIndicator("● Sinkron", true);
         if (state.currentUser) renderApp();
       } catch (err) {
-        console.warn("Supabase sync error, mencoba fallback Apps Script:", err.message);
-        const backup = await pullFromAppsScriptFallback();
-        if (backup && backup.ok) {
-          state.users = backup.users || state.users;
-          state.members = backup.members || state.members;
-          state.savings = backup.savings || state.savings;
-          state.loans = backup.loans || state.loans;
-          state.installments = backup.installments || state.installments;
-          state.approvals = backup.approvals || state.approvals;
-          state.cashflow = backup.cashflow || state.cashflow;
-          setSyncIndicator("● Sinkron Sheet", true);
+        const fallback = await pullFromAppsScriptFallback();
+        if (fallback && fallback.ok) {
+          state.users = fallback.users || state.users;
+          state.members = fallback.members || state.members;
+          state.savings = fallback.savings || state.savings;
+          state.loans = fallback.loans || state.loans;
+          state.installments = fallback.installments || state.installments;
+          state.approvals = fallback.approvals || state.approvals;
+          state.cashflow = fallback.cashflow || state.cashflow;
+          setSyncIndicator("● Sinkron", true);
           if (state.currentUser) renderApp();
         } else {
-          setSyncIndicator("● Gangguan Koneksi", false);
+          setSyncIndicator("● Offline", false);
         }
       }
     }
 
-    async function manualSyncNow() {
-      await syncAllFromCloud(false);
+    function manualSyncNow() {
+      syncAllFromCloud(false);
     }
 
     async function writeAudit(action, detail) {
@@ -667,105 +648,97 @@
           action,
           detail
         });
-      } catch (e) {
-        console.warn("Audit log skip:", e.message);
-      }
+      } catch (_) {}
     }
 
     // =========================================================================
-    // 4. AUTENTIKASI LOGIN & LOCKOUT 3X GAGAL LINTAS PERANGKAT
+    // 4. LOGIN & LOCKOUT 3X GAGAL LINTAS PERANGKAT
     // =========================================================================
     function showLoginAlert(msg) {
-      const box = document.getElementById("loginAlert");
-      box.textContent = msg;
-      box.style.display = "block";
+      const el = document.getElementById("loginAlert");
+      el.textContent = msg;
+      el.style.display = "block";
     }
 
     async function handleLogin(e) {
       e.preventDefault();
-      const identity = document.getElementById("loginIdentity").value.trim().toLowerCase();
-      const password = document.getElementById("loginPassword").value;
+      const idInput = document.getElementById("loginIdentity").value.trim().toLowerCase();
+      const pwInput = document.getElementById("loginPassword").value;
       const btn = document.getElementById("btnLoginSubmit");
       btn.disabled = true;
-      btn.textContent = "Memverifikasi ke Server...";
+      btn.textContent = "Memeriksa...";
 
       try {
-        // Selalu ambil daftar akun terbaru langsung dari Supabase agar akurat di semua HP
         const users = await sbSelect("kbi_users", "select=*");
         state.users = Array.isArray(users) ? users : [];
 
-        const found = state.users.find(u =>
-          String(u.username || "").toLowerCase() === identity ||
-          String(u.email || "").toLowerCase() === identity ||
-          String(u.id || "").toLowerCase() === identity
+        const user = state.users.find(u =>
+          String(u.username || "").toLowerCase() === idInput ||
+          String(u.email || "").toLowerCase() === idInput ||
+          String(u.id || "").toLowerCase() === idInput
         );
 
-        if (!found) {
-          showLoginAlert("Akun tidak ditemukan di database pusat.");
+        if (!user) {
+          showLoginAlert("Akun tidak ditemukan.");
           return;
         }
-
-        if (found.status === "Terblokir") {
-          showLoginAlert("Akun TERBLOKIR karena 3x salah kata sandi. Hubungi Super Admin untuk aktivasi ulang.");
+        if (user.status === "Terblokir") {
+          showLoginAlert("Akun terblokir karena 3x gagal login. Hubungi Super Admin.");
           return;
         }
-
-        if (found.status === "Nonaktif") {
-          showLoginAlert("Akun berstatus Nonaktif. Hubungi Super Admin.");
+        if (user.status === "Nonaktif") {
+          showLoginAlert("Akun tidak aktif. Hubungi Super Admin.");
           return;
         }
-
-        if (String(found.password) !== String(password)) {
-          const attempts = Number(found.failed_attempts || 0) + 1;
-          const locked = attempts >= 3;
-          await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(found.id)}`, {
+        if (String(user.password) !== String(pwInput)) {
+          const attempts = Number(user.failed_attempts || 0) + 1;
+          const isLocked = attempts >= 3;
+          await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(user.id)}`, {
             failed_attempts: attempts,
-            status: locked ? "Terblokir" : found.status
+            status: isLocked ? "Terblokir" : user.status
           });
-
-          if (locked) {
+          if (isLocked) {
             await sbInsert("kbi_approvals", {
               id: nextCode("APR", state.approvals),
               tanggal: new Date().toISOString().slice(0, 10),
               kategori: "Keamanan Akun",
               jenis_pengajuan: "Buka Blokir Akun (3x Gagal Login)",
-              pemohon: `${found.name} (${found.role})`,
+              pemohon: `${user.name} (${user.role})`,
               nominal: 0,
-              keterangan: `ID Akun: ${found.id} terkunci otomatis`,
+              keterangan: `ID Akun: ${user.id}`,
               status: "Menunggu",
               target_role: "Super Admin"
             }).catch(() => {});
-            showLoginAlert("Kata sandi salah 3x! Akun otomatis TERBLOKIR dan notifikasi dikirim ke Super Admin.");
+            showLoginAlert("Kata sandi salah 3x. Akun terblokir otomatis.");
           } else {
-            showLoginAlert(`Kata sandi salah (${attempts}/3 percobaan).`);
+            showLoginAlert(`Kata sandi salah (${attempts}/3).`);
           }
           return;
         }
 
-        // Login sukses -> reset failed_attempts ke 0 di database pusat
-        if (Number(found.failed_attempts || 0) > 0) {
-          await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(found.id)}`, { failed_attempts: 0 });
-          found.failed_attempts = 0;
+        if (Number(user.failed_attempts || 0) > 0) {
+          await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(user.id)}`, { failed_attempts: 0 });
+          user.failed_attempts = 0;
         }
 
-        state.currentUser = found;
-        sessionStorage.setItem("kbi_active_session", JSON.stringify(found));
+        state.currentUser = user;
+        sessionStorage.setItem("kbi_session", JSON.stringify(user));
         document.getElementById("loginAlert").style.display = "none";
         document.getElementById("loginView").style.display = "none";
         document.getElementById("appShell").style.display = "block";
 
         await syncAllFromCloud(false);
-        await writeAudit("LOGIN", `Login berhasil dari perangkat (${found.role})`);
+        await writeAudit("LOGIN", `Masuk sebagai ${user.role}`);
       } catch (err) {
-        showLoginAlert("Gagal terhubung ke server Supabase: " + err.message);
+        showLoginAlert("Koneksi database gagal: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Masuk ke Sistem";
+        btn.textContent = "Masuk";
       }
     }
 
     function handleLogout() {
-      sessionStorage.removeItem("kbi_active_session");
+      sessionStorage.removeItem("kbi_session");
       state.currentUser = null;
       state.activeMenu = "dashboard";
       document.getElementById("appShell").style.display = "none";
@@ -774,18 +747,11 @@
     }
 
     // =========================================================================
-    // 5. NAVIGASI SIDEBAR & RENDER PER ROLE
+    // 5. SIDEBAR & RENDER MENU
     // =========================================================================
     function toggleSidebar(open) {
-      const sb = document.getElementById("sidebar");
-      const bd = document.getElementById("sidebarBackdrop");
-      if (open) {
-        sb.classList.add("open");
-        bd.classList.add("open");
-      } else {
-        sb.classList.remove("open");
-        bd.classList.remove("open");
-      }
+      document.getElementById("sidebar").classList.toggle("open", open);
+      document.getElementById("sidebarBackdrop").classList.toggle("open", open);
     }
 
     function selectMenu(menuKey) {
@@ -806,8 +772,8 @@
       if (!user) return;
 
       document.getElementById("headerOrgName").textContent = state.org.name || "KOPERASI BUMI IMPACT";
-      document.getElementById("headerRoleInfo").textContent = `${user.name} • ${user.role}`;
-      document.getElementById("sbUserName").textContent = user.name;
+      document.getElementById("headerRoleInfo").textContent = `${user.name || user.username} • ${user.role}`;
+      document.getElementById("sbUserName").textContent = user.name || user.username;
       document.getElementById("sbUserRole").textContent = `${user.role} (${user.id})`;
       document.getElementById("btnLogout").textContent = t("logout");
 
@@ -817,7 +783,7 @@
       const pendingCount = state.approvals.filter(a => a.status === "Menunggu").length;
       const lockedCount = state.users.filter(u => u.status === "Terblokir").length;
 
-      const navHtml = allowed.map(key => {
+      document.getElementById("sidebarNav").innerHTML = allowed.map(key => {
         let badge = "";
         if (key === "approvals" && pendingCount > 0) badge = `<span class="badge-count">${pendingCount}</span>`;
         if (key === "accounts" && lockedCount > 0) badge = `<span class="badge-count">${lockedCount}</span>`;
@@ -825,77 +791,72 @@
           <span>${t(key)}</span>${badge}
         </div>`;
       }).join("");
-      document.getElementById("sidebarNav").innerHTML = navHtml;
 
       const main = document.getElementById("mainContainer");
-      switch (state.activeMenu) {
-        case "dashboard": main.innerHTML = renderDashboard(); break;
-        case "approvals": main.innerHTML = renderApprovals(); break;
-        case "members": main.innerHTML = renderMembers(); break;
-        case "savings": main.innerHTML = renderSavings(); break;
-        case "loans": main.innerHTML = renderLoans(); break;
-        case "cashflow": main.innerHTML = renderCashflow(); break;
-        case "reports": main.innerHTML = renderReports(); break;
-        case "accounts": main.innerHTML = renderAccounts(); break;
-        case "settings": main.innerHTML = renderSettings(); break;
-        case "audit": main.innerHTML = renderAudit(); break;
-      }
+      const views = {
+        dashboard: renderDashboard,
+        approvals: renderApprovals,
+        members: renderMembers,
+        savings: renderSavings,
+        loans: renderLoans,
+        cashflow: renderCashflow,
+        reports: renderReports,
+        accounts: renderAccounts,
+        settings: renderSettings,
+        audit: renderAudit
+      };
+      main.innerHTML = (views[state.activeMenu] || renderDashboard)();
     }
 
     // =========================================================================
-    // 6. HALAMAN-HALAMAN MODUL (SEMUA TERSAMBUNG KE SUPABASE + SHEETS)
+    // 6. KONTEN HALAMAN
     // =========================================================================
     function renderDashboard() {
       const user = state.currentUser;
       const isAnggota = user.role === "Anggota";
-      const mySavings = isAnggota
-        ? state.savings.filter(s => s.member_id === user.member_id || s.member_name === user.name)
-        : state.savings;
-      const myLoans = isAnggota
-        ? state.loans.filter(l => l.member_id === user.member_id || l.member_name === user.name)
-        : state.loans;
+      const mySavings = isAnggota ? state.savings.filter(s => s.member_id === user.member_id || s.member_name === user.name) : state.savings;
+      const myLoans = isAnggota ? state.loans.filter(l => l.member_id === user.member_id || l.member_name === user.name) : state.loans;
 
-      const sumSavings = mySavings.reduce((acc, s) => acc + Number(s.amount || 0), 0);
-      const sumLoans = myLoans.filter(l => l.status === "Disetujui" || l.status === "Aktif").reduce((acc, l) => acc + Number(l.remaining_amount ?? l.amount ?? 0), 0);
+      const totalSimpanan = mySavings.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const totalPinjaman = myLoans.filter(l => l.status === "Disetujui" || l.status === "Aktif").reduce((a, b) => a + Number(b.remaining_amount ?? b.amount ?? 0), 0);
       const kasMasuk = state.cashflow.filter(c => c.type === "Masuk").reduce((a, b) => a + Number(b.amount || 0), 0);
       const kasKeluar = state.cashflow.filter(c => c.type === "Keluar").reduce((a, b) => a + Number(b.amount || 0), 0);
       const saldoKas = kasMasuk - kasKeluar;
       const pendingApr = state.approvals.filter(a => a.status === "Menunggu").length;
 
-      // Grafik bulanan real-time
       const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-      const monthlyTotals = months.map((_, idx) => {
-        const mStr = `-${String(idx + 1).padStart(2, "0")}-`;
-        const sTot = state.savings.filter(s => String(s.tanggal || "").includes(mStr)).reduce((a, b) => a + Number(b.amount || 0), 0);
-        const lTot = state.loans.filter(l => String(l.tanggal || "").includes(mStr)).reduce((a, b) => a + Number(b.amount || 0), 0);
-        return sTot + lTot;
+      const monthly = months.map((_, idx) => {
+        const m = `-${String(idx + 1).padStart(2, "0")}-`;
+        const s = state.savings.filter(x => String(x.tanggal || "").includes(m)).reduce((a, b) => a + Number(b.amount || 0), 0);
+        const l = state.loans.filter(x => String(x.tanggal || "").includes(m)).reduce((a, b) => a + Number(b.amount || 0), 0);
+        return s + l;
       });
-      const maxVal = Math.max(...monthlyTotals, 1);
+      const maxVal = Math.max(...monthly, 1);
 
       return `
-        <div class="banner-card">
-          <h2>${t("welcome")}, ${user.name}</h2>
-          <p>${state.org.name} • Tahun Buku ${state.org.year} • Role: <strong>${user.role}</strong></p>
+        <div class="card">
+          <div class="card-title">${user.name || user.username}</div>
+          <div class="card-sub">${state.org.name} • Tahun Buku ${state.org.year} • ${user.role}</div>
         </div>
 
         <div class="grid-stats">
           ${!isAnggota ? `<div class="stat-card"><div class="stat-label">${t("totalMembers")}</div><div class="stat-value">${state.members.length}</div></div>` : ""}
-          <div class="stat-card"><div class="stat-label">${t("totalSavings")}</div><div class="stat-value">${formatRp(sumSavings)}</div></div>
-          <div class="stat-card"><div class="stat-label">${t("totalLoans")}</div><div class="stat-value">${formatRp(sumLoans)}</div></div>
+          <div class="stat-card"><div class="stat-label">${t("totalSavings")}</div><div class="stat-value">${formatRp(totalSimpanan)}</div></div>
+          <div class="stat-card"><div class="stat-label">${t("totalLoans")}</div><div class="stat-value">${formatRp(totalPinjaman)}</div></div>
           ${!isAnggota ? `<div class="stat-card"><div class="stat-label">${t("cashBalance")}</div><div class="stat-value">${formatRp(saldoKas)}</div></div>` : ""}
           ${(user.role === "Ketua" || user.role === "Super Admin") ? `<div class="stat-card"><div class="stat-label">${t("pendingApprovals")}</div><div class="stat-value">${pendingApr}</div></div>` : ""}
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Grafik Aktivitas Simpan Pinjam Bulanan (${state.org.year})</div>
+            <div class="card-title">Grafik Bulanan (${state.org.year})</div>
             <button class="btn btn-outline btn-sm no-print" onclick="manualSyncNow()">↻ ${t("syncNow")}</button>
           </div>
           <div class="chart-bars">
             ${months.map((m, idx) => {
-              const pct = Math.round((monthlyTotals[idx] / maxVal) * 100);
-              return `<div class="bar-col" title="${m}: ${formatRp(monthlyTotals[idx])}">
-                <div class="bar-fill" style="height:${Math.max(pct, 5)}%"></div>
+              const pct = Math.round((monthly[idx] / maxVal) * 100);
+              return `<div class="bar-col" title="${m}: ${formatRp(monthly[idx])}">
+                <div class="bar-fill" style="height:${Math.max(pct, 4)}%"></div>
                 <div class="bar-lbl">${m}</div>
               </div>`;
             }).join("")}
@@ -906,19 +867,19 @@
 
     function renderApprovals() {
       const canApprove = state.currentUser.role === "Ketua" || state.currentUser.role === "Super Admin";
-      const rows = state.approvals.length ? state.approvals.map(item => `
+      const rows = state.approvals.length ? state.approvals.map(a => `
         <tr>
-          <td>${item.tanggal || "-"}</td>
-          <td><span class="pill pill-active">${item.kategori || "-"}</span></td>
-          <td>${item.jenis_pengajuan || "-"}</td>
-          <td><strong>${item.pemohon || "-"}</strong></td>
-          <td>${formatRp(item.nominal)}</td>
-          <td>${item.keterangan || "-"}</td>
-          <td><span class="pill ${item.status === "Disetujui" ? "pill-approved" : item.status === "Ditolak" ? "pill-rejected" : "pill-pending"}">${item.status}</span></td>
+          <td>${a.tanggal || "-"}</td>
+          <td>${a.kategori || "-"}</td>
+          <td>${a.jenis_pengajuan || "-"}</td>
+          <td><strong>${a.pemohon || "-"}</strong></td>
+          <td>${formatRp(a.nominal)}</td>
+          <td>${a.keterangan || "-"}</td>
+          <td><span class="pill ${a.status === "Disetujui" ? "pill-approved" : a.status === "Ditolak" ? "pill-rejected" : "pill-pending"}">${a.status}</span></td>
           <td class="no-print">
-            ${canApprove && item.status === "Menunggu" ? `
-              <button class="btn btn-success btn-sm" onclick="decideApproval('${item.id}', 'Disetujui')">Setujui</button>
-              <button class="btn btn-danger btn-sm" onclick="decideApproval('${item.id}', 'Ditolak')">Tolak</button>
+            ${canApprove && a.status === "Menunggu" ? `
+              <button class="btn btn-success btn-sm" onclick="decideApproval('${a.id}', 'Disetujui')">Setujui</button>
+              <button class="btn btn-danger btn-sm" onclick="decideApproval('${a.id}', 'Ditolak')">Tolak</button>
             ` : "-"}
           </td>
         </tr>
@@ -927,19 +888,12 @@
       return `
         <div class="card">
           <div class="card-header">
-            <div>
-              <div class="card-title">Approval Center</div>
-              <small style="color:#64748b;">Otorisasi persetujuan pinjaman & administrasi (Khusus Ketua / Super Admin)</small>
-            </div>
+            <div class="card-title">Approval Center</div>
             <button class="btn btn-outline btn-sm no-print" onclick="manualSyncNow()">↻ Refresh</button>
           </div>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Tanggal</th><th>Kategori</th><th>Jenis Pengajuan</th><th>Pemohon</th><th>Nominal</th><th>Keterangan</th><th>Status</th><th class="no-print">Aksi</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Tanggal</th><th>Kategori</th><th>Jenis Pengajuan</th><th>Pemohon</th><th>Nominal</th><th>Keterangan</th><th>Status</th><th class="no-print">Aksi</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
@@ -948,24 +902,20 @@
     }
 
     async function decideApproval(id, status) {
-      const apr = state.approvals.find(a => a.id === id);
+      const apr = state.approvals.find(x => x.id === id);
       if (!apr) return;
       try {
         await sbUpdate("kbi_approvals", `id=eq.${encodeURIComponent(id)}`, {
           status,
           approved_by: state.currentUser.name
         });
-
-        // Jika terkait pinjaman, perbarui status pinjaman terkait
         if (apr.ref_id && apr.kategori === "Keuangan") {
-          await sbUpdate("kbi_loans", `id=eq.${encodeURIComponent(apr.ref_id)}`, {
-            status: status === "Disetujui" ? "Disetujui" : "Ditolak"
-          }).catch(() => {});
+          await sbUpdate("kbi_loans", `id=eq.${encodeURIComponent(apr.ref_id)}`, { status }).catch(() => {});
         }
-        await writeAudit("APPROVAL", `${status} pengajuan ${id} (${apr.pemohon})`);
+        await writeAudit("APPROVAL", `${status} ${id}`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal memperbarui persetujuan: " + err.message);
+        alert(err.message);
       }
     }
 
@@ -978,7 +928,7 @@
           <td>${m.nik || "-"}</td>
           <td>${m.phone || "-"}</td>
           <td>${m.join_date || "-"}</td>
-          <td><span class="pill ${m.status === "Aktif" ? "pill-approved" : "pill-rejected"}">${m.status || "Aktif"}</span></td>
+          <td><span class="pill pill-approved">${m.status || "Aktif"}</span></td>
           ${canEdit ? `<td class="no-print"><button class="btn btn-danger btn-sm" onclick="deleteRecord('kbi_members', '${m.id}')">Hapus</button></td>` : ""}
         </tr>
       `).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">${t("noData")}</td></tr>`;
@@ -986,23 +936,22 @@
       return `
         ${canEdit ? `
         <div class="card no-print">
-          <div class="card-header"><div class="card-title">Tambah Anggota Baru</div></div>
+          <div class="card-header"><div class="card-title">Tambah Anggota</div></div>
           <form onsubmit="addMember(event)">
             <div class="form-grid">
-              <div class="form-group"><label>Nama Lengkap</label><input id="mName" class="form-control" required /></div>
-              <div class="form-group"><label>NIK / No. Identitas</label><input id="mNik" class="form-control" /></div>
-              <div class="form-group"><label>No. HP / WhatsApp</label><input id="mPhone" class="form-control" /></div>
-              <div class="form-group"><label>Tanggal Bergabung</label><input type="date" id="mJoin" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
+              <div class="form-group"><label>Nama</label><input id="mName" class="form-control" required /></div>
+              <div class="form-group"><label>NIK</label><input id="mNik" class="form-control" /></div>
+              <div class="form-group"><label>No. HP</label><input id="mPhone" class="form-control" /></div>
+              <div class="form-group"><label>Tanggal Gabung</label><input type="date" id="mJoin" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">+ Simpan Anggota</button>
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Anggota</button>
           </form>
         </div>` : ""}
-
         <div class="card">
           <div class="card-header"><div class="card-title">${t("members")}</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID Anggota</th><th>Nama</th><th>NIK</th><th>No. HP</th><th>Tgl Gabung</th><th>Status</th>${canEdit ? `<th class="no-print">Aksi</th>` : ""}</tr></thead>
+              <thead><tr><th>ID</th><th>Nama</th><th>NIK</th><th>No. HP</th><th>Tgl Gabung</th><th>Status</th>${canEdit ? `<th class="no-print">Aksi</th>` : ""}</tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
@@ -1012,20 +961,20 @@
 
     async function addMember(e) {
       e.preventDefault();
-      const newId = nextCode("AGT", state.members);
+      const id = nextCode("AGT", state.members);
       try {
         await sbInsert("kbi_members", {
-          id: newId,
+          id,
           name: document.getElementById("mName").value.trim(),
           nik: document.getElementById("mNik").value.trim(),
           phone: document.getElementById("mPhone").value.trim(),
           join_date: document.getElementById("mJoin").value,
           status: "Aktif"
         });
-        await writeAudit("TAMBAH_ANGGOTA", `Menambahkan anggota ${newId}`);
+        await writeAudit("ANGGOTA", `Tambah ${id}`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal menambah anggota: " + err.message);
+        alert(err.message);
       }
     }
 
@@ -1039,8 +988,8 @@
         <tr>
           <td><strong>${s.id}</strong></td>
           <td>${s.tanggal || "-"}</td>
-          <td>${s.member_name} (${s.member_id || "-"})</td>
-          <td>${s.jenis || "Simpanan Pokok"}</td>
+          <td>${s.member_name}</td>
+          <td>${s.jenis || "-"}</td>
           <td>${s.rekening_info || "-"}</td>
           <td><strong>${formatRp(s.amount)}</strong></td>
           ${canEdit ? `<td class="no-print"><button class="btn btn-danger btn-sm" onclick="deleteRecord('kbi_savings', '${s.id}')">Hapus</button></td>` : ""}
@@ -1050,11 +999,11 @@
       return `
         ${canEdit ? `
         <div class="card no-print">
-          <div class="card-header"><div class="card-title">Input Simpanan Anggota</div></div>
+          <div class="card-header"><div class="card-title">Input Simpanan</div></div>
           <form onsubmit="addSaving(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Pilih Anggota</label>
+                <label>Anggota</label>
                 <select id="sMember" class="form-control" required>
                   <option value="">-- Pilih Anggota --</option>
                   ${state.members.map(m => `<option value="${m.id}|${m.name}">${m.id} - ${m.name}</option>`).join("")}
@@ -1069,18 +1018,17 @@
                 </select>
               </div>
               <div class="form-group"><label>Nominal (Rp)</label><input type="number" id="sAmount" class="form-control" required /></div>
-              <div class="form-group"><label>Detail Rekening / Metode</label><input id="sRekening" class="form-control" placeholder="Contoh: Mandiri / Tunai" /></div>
+              <div class="form-group"><label>Detail Rekening / Metode</label><input id="sRek" class="form-control" /></div>
               <div class="form-group"><label>Tanggal</label><input type="date" id="sDate" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">+ Simpan Transaksi Simpanan</button>
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Simpanan</button>
           </form>
         </div>` : ""}
-
         <div class="card">
           <div class="card-header"><div class="card-title">${t("savings")}</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID</th><th>Tanggal</th><th>Anggota</th><th>Jenis</th><th>Detail Rekening</th><th>Nominal</th>${canEdit ? `<th class="no-print">Aksi</th>` : ""}</tr></thead>
+              <thead><tr><th>ID</th><th>Tanggal</th><th>Anggota</th><th>Jenis</th><th>Rekening</th><th>Nominal</th>${canEdit ? `<th class="no-print">Aksi</th>` : ""}</tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
@@ -1093,28 +1041,23 @@
       const [member_id, member_name] = document.getElementById("sMember").value.split("|");
       const amount = Number(document.getElementById("sAmount").value || 0);
       const id = nextCode("SMP", state.savings);
+      const tanggal = document.getElementById("sDate").value;
+      const jenis = document.getElementById("sJenis").value;
       try {
         await sbInsert("kbi_savings", {
-          id,
-          member_id,
-          member_name,
-          jenis: document.getElementById("sJenis").value,
-          amount,
-          rekening_info: document.getElementById("sRekening").value.trim(),
-          tanggal: document.getElementById("sDate").value
+          id, member_id, member_name, jenis, amount,
+          rekening_info: document.getElementById("sRek").value.trim(),
+          tanggal
         });
         await sbInsert("kbi_cashflow", {
           id: nextCode("KAS", state.cashflow),
-          tanggal: document.getElementById("sDate").value,
-          type: "Masuk",
-          category: "Simpanan Anggota",
-          description: `${document.getElementById("sJenis").value} - ${member_name}`,
-          amount
+          tanggal, type: "Masuk", category: "Simpanan Anggota",
+          description: `${jenis} - ${member_name}`, amount
         });
-        await writeAudit("SIMPANAN", `Input simpanan ${id} (${member_name}) ${formatRp(amount)}`);
+        await writeAudit("SIMPANAN", `Input ${id}`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal menyimpan transaksi simpanan: " + err.message);
+        alert(err.message);
       }
     }
 
@@ -1151,59 +1094,59 @@
       return `
         ${canManage ? `
         <div class="card no-print">
-          <div class="card-header"><div class="card-title">Pengajuan Pinjaman Baru (Format ID: KPR-001)</div></div>
+          <div class="card-header"><div class="card-title">Pengajuan Pinjaman (KPR-001)</div></div>
           <form onsubmit="addLoan(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Anggota Pemohon</label>
+                <label>Anggota</label>
                 <select id="lMember" class="form-control" required>
                   <option value="">-- Pilih Anggota --</option>
                   ${state.members.map(m => `<option value="${m.id}|${m.name}">${m.id} - ${m.name}</option>`).join("")}
                 </select>
               </div>
-              <div class="form-group"><label>Nominal Pinjaman (Rp)</label><input type="number" id="lAmount" class="form-control" required /></div>
+              <div class="form-group"><label>Nominal (Rp)</label><input type="number" id="lAmount" class="form-control" required /></div>
               <div class="form-group"><label>Tenor (Bulan)</label><input type="number" id="lTenor" class="form-control" value="12" required /></div>
-              <div class="form-group"><label>Keperluan / Keterangan</label><input id="lNote" class="form-control" placeholder="Modal usaha / kebutuhan" /></div>
-              <div class="form-group"><label>Tanggal Pengajuan</label><input type="date" id="lDate" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
+              <div class="form-group"><label>Keterangan</label><input id="lNote" class="form-control" /></div>
+              <div class="form-group"><label>Tanggal</label><input type="date" id="lDate" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">+ Ajukan Pinjaman (Kirim ke Approval Ketua)</button>
+            <button type="submit" class="btn btn-primary btn-sm">Ajukan Pinjaman</button>
           </form>
         </div>
 
         <div class="card no-print">
-          <div class="card-header"><div class="card-title">Catat Pembayaran Angsuran Anggota</div></div>
+          <div class="card-header"><div class="card-title">Input Angsuran</div></div>
           <form onsubmit="addInstallment(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Pilih Pinjaman Aktif</label>
+                <label>Pinjaman</label>
                 <select id="iLoan" class="form-control" required>
-                  <option value="">-- Pilih ID Pinjaman --</option>
-                  ${state.loans.filter(l => l.status === "Disetujui").map(l => `<option value="${l.id}|${l.member_name}">${l.id} - ${l.member_name} (Sisa: ${formatRp(l.remaining_amount ?? l.amount)})</option>`).join("")}
+                  <option value="">-- Pilih Pinjaman --</option>
+                  ${state.loans.filter(l => l.status === "Disetujui").map(l => `<option value="${l.id}|${l.member_name}">${l.id} - ${l.member_name}</option>`).join("")}
                 </select>
               </div>
-              <div class="form-group"><label>Nominal Angsuran (Rp)</label><input type="number" id="iAmount" class="form-control" required /></div>
-              <div class="form-group"><label>Catatan Angsuran (Ke- / Keterangan)</label><input id="iNote" class="form-control" placeholder="Angsuran ke-1" required /></div>
-              <div class="form-group"><label>Tanggal Bayar</label><input type="date" id="iDate" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
+              <div class="form-group"><label>Nominal (Rp)</label><input type="number" id="iAmount" class="form-control" required /></div>
+              <div class="form-group"><label>Catatan Angsuran</label><input id="iNote" class="form-control" placeholder="Angsuran ke-1" required /></div>
+              <div class="form-group"><label>Tanggal</label><input type="date" id="iDate" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
             </div>
-            <button type="submit" class="btn btn-success btn-sm">+ Simpan Angsuran</button>
+            <button type="submit" class="btn btn-success btn-sm">Simpan Angsuran</button>
           </form>
         </div>` : ""}
 
         <div class="card">
-          <div class="card-header"><div class="card-title">Daftar Pinjaman Anggota</div></div>
+          <div class="card-header"><div class="card-title">Daftar Pinjaman</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID Pinjaman</th><th>Tanggal</th><th>Anggota</th><th>Pokok Pinjaman</th><th>Tenor</th><th>Sisa Tagihan</th><th>Status</th></tr></thead>
+              <thead><tr><th>ID</th><th>Tanggal</th><th>Anggota</th><th>Nominal</th><th>Tenor</th><th>Sisa</th><th>Status</th></tr></thead>
               <tbody>${loanRows}</tbody>
             </table>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-header"><div class="card-title">Riwayat & Catatan Angsuran</div></div>
+          <div class="card-header"><div class="card-title">Catatan Angsuran</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID Angsuran</th><th>Tanggal</th><th>ID Pinjaman</th><th>Anggota</th><th>Nominal</th><th>Catatan Angsuran</th></tr></thead>
+              <thead><tr><th>ID</th><th>Tanggal</th><th>ID Pinjaman</th><th>Anggota</th><th>Nominal</th><th>Catatan</th></tr></thead>
               <tbody>${instRows}</tbody>
             </table>
           </div>
@@ -1219,35 +1162,23 @@
       const note = document.getElementById("lNote").value.trim();
       const tanggal = document.getElementById("lDate").value;
       const loanId = nextCode("KPR", state.loans);
-
       try {
         await sbInsert("kbi_loans", {
-          id: loanId,
-          member_id,
-          member_name,
-          amount,
-          remaining_amount: amount,
-          tenor,
-          note,
-          tanggal,
-          status: "Menunggu"
+          id: loanId, member_id, member_name, amount, remaining_amount: amount,
+          tenor, note, tanggal, status: "Menunggu"
         });
         await sbInsert("kbi_approvals", {
           id: nextCode("APR", state.approvals),
-          ref_id: loanId,
-          tanggal,
-          kategori: "Keuangan",
+          ref_id: loanId, tanggal, kategori: "Keuangan",
           jenis_pengajuan: `Pengajuan Pinjaman (${loanId})`,
-          pemohon: member_name,
-          nominal: amount,
+          pemohon: member_name, nominal: amount,
           keterangan: note || `Tenor ${tenor} bulan`,
-          status: "Menunggu",
-          target_role: "Ketua"
+          status: "Menunggu", target_role: "Ketua"
         });
-        await writeAudit("PINJAMAN", `Pengajuan pinjaman ${loanId} (${member_name}) ${formatRp(amount)}`);
+        await writeAudit("PINJAMAN", `Ajukan ${loanId}`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal mengajukan pinjaman: " + err.message);
+        alert(err.message);
       }
     }
 
@@ -1258,35 +1189,27 @@
       const note = document.getElementById("iNote").value.trim();
       const tanggal = document.getElementById("iDate").value;
       const loan = state.loans.find(l => l.id === loan_id);
-
       try {
         await sbInsert("kbi_installments", {
           id: nextCode("ANG", state.installments),
-          loan_id,
-          member_name,
-          amount,
-          note,
-          tanggal
+          loan_id, member_name, amount, note, tanggal
         });
         if (loan) {
-          const newRem = Math.max(0, Number(loan.remaining_amount ?? loan.amount) - amount);
+          const rem = Math.max(0, Number(loan.remaining_amount ?? loan.amount) - amount);
           await sbUpdate("kbi_loans", `id=eq.${encodeURIComponent(loan_id)}`, {
-            remaining_amount: newRem,
-            status: newRem === 0 ? "Lunas" : "Disetujui"
+            remaining_amount: rem,
+            status: rem === 0 ? "Lunas" : "Disetujui"
           });
         }
         await sbInsert("kbi_cashflow", {
           id: nextCode("KAS", state.cashflow),
-          tanggal,
-          type: "Masuk",
-          category: "Angsuran Pinjaman",
-          description: `${loan_id} - ${member_name} (${note})`,
-          amount
+          tanggal, type: "Masuk", category: "Angsuran Pinjaman",
+          description: `${loan_id} - ${member_name} (${note})`, amount
         });
-        await writeAudit("ANGSURAN", `Input angsuran ${loan_id} (${member_name}) ${formatRp(amount)}`);
+        await writeAudit("ANGSURAN", `Bayar ${loan_id}`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal mencatat angsuran: " + err.message);
+        alert(err.message);
       }
     }
 
@@ -1306,22 +1229,21 @@
       return `
         ${canEdit ? `
         <div class="card no-print">
-          <div class="card-header"><div class="card-title">Catat Transaksi Kas Koperasi</div></div>
+          <div class="card-header"><div class="card-title">Catat Kas</div></div>
           <form onsubmit="addCashflow(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Arus Kas</label>
-                <select id="cType" class="form-control"><option value="Masuk">Kas Masuk</option><option value="Keluar">Kas Keluar</option></select>
+                <label>Jenis</label>
+                <select id="cType" class="form-control"><option value="Masuk">Masuk</option><option value="Keluar">Keluar</option></select>
               </div>
-              <div class="form-group"><label>Kategori</label><input id="cCat" class="form-control" placeholder="Operasional / Jasa / Modal" required /></div>
+              <div class="form-group"><label>Kategori</label><input id="cCat" class="form-control" required /></div>
               <div class="form-group"><label>Keterangan</label><input id="cDesc" class="form-control" required /></div>
               <div class="form-group"><label>Nominal (Rp)</label><input type="number" id="cAmount" class="form-control" required /></div>
               <div class="form-group"><label>Tanggal</label><input type="date" id="cDate" class="form-control" value="${new Date().toISOString().slice(0,10)}" required /></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">+ Simpan Transaksi Kas</button>
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Kas</button>
           </form>
         </div>` : ""}
-
         <div class="card">
           <div class="card-header"><div class="card-title">${t("cashflow")}</div></div>
           <div class="table-wrap">
@@ -1336,7 +1258,6 @@
 
     async function addCashflow(e) {
       e.preventDefault();
-      const amount = Number(document.getElementById("cAmount").value || 0);
       try {
         await sbInsert("kbi_cashflow", {
           id: nextCode("KAS", state.cashflow),
@@ -1344,63 +1265,61 @@
           type: document.getElementById("cType").value,
           category: document.getElementById("cCat").value.trim(),
           description: document.getElementById("cDesc").value.trim(),
-          amount
+          amount: Number(document.getElementById("cAmount").value || 0)
         });
-        await writeAudit("KAS", `Catat kas ${document.getElementById("cType").value} ${formatRp(amount)}`);
+        await writeAudit("KAS", "Catat transaksi kas");
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal menyimpan transaksi kas: " + err.message);
+        alert(err.message);
       }
     }
 
     function renderReports() {
       const totalSimpanan = state.savings.reduce((a, b) => a + Number(b.amount || 0), 0);
-      const piutangPinjaman = state.loans.filter(l => l.status === "Disetujui").reduce((a, b) => a + Number(b.remaining_amount ?? b.amount ?? 0), 0);
-      const kasMasuk = state.cashflow.filter(c => c.type === "Masuk").reduce((a, b) => a + Number(b.amount || 0), 0);
-      const kasKeluar = state.cashflow.filter(c => c.type === "Keluar").reduce((a, b) => a + Number(b.amount || 0), 0);
-      const saldoKas = kasMasuk - kasKeluar;
-      const totalAktiva = saldoKas + piutangPinjaman;
-      const pendapatanUsaha = state.cashflow.filter(c => c.type === "Masuk" && !String(c.category).includes("Simpanan")).reduce((a, b) => a + Number(b.amount || 0), 0);
-      const bebanUsaha = kasKeluar;
-      const shuBersih = pendapatanUsaha - bebanUsaha;
+      const piutang = state.loans.filter(l => l.status === "Disetujui").reduce((a, b) => a + Number(b.remaining_amount ?? b.amount ?? 0), 0);
+      const masuk = state.cashflow.filter(c => c.type === "Masuk").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const keluar = state.cashflow.filter(c => c.type === "Keluar").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const saldoKas = masuk - keluar;
+      const totalAktiva = saldoKas + piutang;
+      const pendapatan = state.cashflow.filter(c => c.type === "Masuk" && !String(c.category).includes("Simpanan")).reduce((a, b) => a + Number(b.amount || 0), 0);
+      const shu = pendapatan - keluar;
 
       return `
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">Laporan Neraca & Perhitungan Hasil Usaha (PHU)</div>
-              <small style="color:#64748b;">${state.org.name} • Tahun Buku ${state.org.year}</small>
+              <div class="card-title">Neraca & PHU</div>
+              <div class="card-sub">${state.org.name} • Tahun Buku ${state.org.year}</div>
             </div>
-            <div class="no-print" style="display:flex; gap:8px;">
-              <button class="btn btn-success btn-sm" onclick="exportExcelReport()">📊 ${t("exportXls")}</button>
-              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ ${t("printPdf")}</button>
+            <div class="no-print" style="display:flex; gap:6px;">
+              <button class="btn btn-success btn-sm" onclick="exportExcelReport()">${t("exportXls")}</button>
+              <button class="btn btn-primary btn-sm" onclick="window.print()">${t("printPdf")}</button>
             </div>
           </div>
 
           <div class="table-wrap" id="reportExportArea">
             <table>
-              <thead><tr><th>Pos Laporan Keuangan</th><th>Keterangan</th><th>Nilai (IDR)</th></tr></thead>
+              <thead><tr><th>Pos Laporan</th><th>Keterangan</th><th>Nilai</th></tr></thead>
               <tbody>
-                <tr><td><strong>AKTIVA — Kas & Bank</strong></td><td>Saldo kas bersih tercatat</td><td><strong>${formatRp(saldoKas)}</strong></td></tr>
-                <tr><td><strong>AKTIVA — Piutang Pinjaman</strong></td><td>Sisa pokok pinjaman anggota aktif</td><td><strong>${formatRp(piutangPinjaman)}</strong></td></tr>
-                <tr><td><strong>TOTAL AKTIVA</strong></td><td>Kas + Piutang Pinjaman</td><td><strong>${formatRp(totalAktiva)}</strong></td></tr>
-                <tr><td><strong>PASIVA — Simpanan Anggota</strong></td><td>Akumulasi simpanan pokok, wajib & sukarela</td><td><strong>${formatRp(totalSimpanan)}</strong></td></tr>
-                <tr><td><strong>PHU — Pendapatan Operasional</strong></td><td>Jasa & penerimaan non-simpanan</td><td>${formatRp(pendapatanUsaha)}</td></tr>
-                <tr><td><strong>PHU — Beban Operasional</strong></td><td>Pengeluaran kas operasional</td><td>${formatRp(bebanUsaha)}</td></tr>
-                <tr><td><strong>SHU BERSIH TAHUN BERJALAN</strong></td><td>Selisih Pendapatan & Beban</td><td><strong>${formatRp(shuBersih)}</strong></td></tr>
+                <tr><td><strong>Kas & Bank</strong></td><td>Saldo kas bersih</td><td><strong>${formatRp(saldoKas)}</strong></td></tr>
+                <tr><td><strong>Piutang Pinjaman</strong></td><td>Sisa pinjaman aktif</td><td><strong>${formatRp(piutang)}</strong></td></tr>
+                <tr><td><strong>Total Aktiva</strong></td><td>Kas + Piutang</td><td><strong>${formatRp(totalAktiva)}</strong></td></tr>
+                <tr><td><strong>Simpanan Anggota</strong></td><td>Total simpanan</td><td><strong>${formatRp(totalSimpanan)}</strong></td></tr>
+                <tr><td><strong>Pendapatan Operasional</strong></td><td>Penerimaan non-simpanan</td><td>${formatRp(pendapatan)}</td></tr>
+                <tr><td><strong>Beban Operasional</strong></td><td>Kas keluar</td><td>${formatRp(keluar)}</td></tr>
+                <tr><td><strong>SHU Bersih</strong></td><td>Pendapatan - Beban</td><td><strong>${formatRp(shu)}</strong></td></tr>
               </tbody>
             </table>
 
-            <div style="display:flex; justify-content:space-between; margin-top:34px; padding:0 16px; font-size:13px;">
+            <div style="display:flex; justify-content:space-between; margin-top:32px; padding:0 12px; font-size:12.5px;">
               <div style="text-align:center;">
-                <div>Mengetahui,</div>
-                <div><strong>Ketua Koperasi</strong></div>
-                <div style="margin-top:48px; font-weight:700; text-decoration:underline;">${state.org.ketua}</div>
+                <div>Ketua Koperasi</div>
+                <div style="margin-top:44px; font-weight:700; text-decoration:underline;">${state.org.ketua}</div>
               </div>
               <div style="text-align:center;">
                 <div>${state.org.address}, ${new Date().toLocaleDateString("id-ID")}</div>
-                <div><strong>Bendahara Koperasi</strong></div>
-                <div style="margin-top:48px; font-weight:700; text-decoration:underline;">${state.org.bendahara}</div>
+                <div>Bendahara Koperasi</div>
+                <div style="margin-top:44px; font-weight:700; text-decoration:underline;">${state.org.bendahara}</div>
               </div>
             </div>
           </div>
@@ -1413,13 +1332,13 @@
       const blob = new Blob([`<html><head><meta charset="UTF-8"></head><body>${html}</body></html>`], { type: "application/vnd.ms-excel" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `Laporan_Koperasi_Bumi_Impact_${new Date().toISOString().slice(0,10)}.xls`;
+      a.download = `Laporan_Koperasi_${new Date().toISOString().slice(0,10)}.xls`;
       a.click();
     }
 
     function renderAccounts() {
       if (state.currentUser.role !== "Super Admin") {
-        return `<div class="card">Hanya Super Admin yang memiliki akses ke manajemen akun.</div>`;
+        return `<div class="card">Akses khusus Super Admin.</div>`;
       }
 
       const rows = state.users.length ? state.users.map(u => `
@@ -1433,23 +1352,23 @@
             </select>
           </td>
           <td><span class="pill ${u.status === "Aktif" ? "pill-active" : "pill-locked"}">${u.status || "Aktif"}</span></td>
-          <td class="no-print" style="display:flex; gap:6px;">
-            ${u.status === "Terblokir" || u.status === "Nonaktif" ? `<button class="btn btn-success btn-sm" onclick="reactivateUser('${u.id}')">Aktifkan</button>` : ""}
+          <td class="no-print" style="display:flex; gap:5px;">
+            ${u.status !== "Aktif" ? `<button class="btn btn-success btn-sm" onclick="reactivateUser('${u.id}')">Aktifkan</button>` : ""}
             <button class="btn btn-warning btn-sm" onclick="adminResetPassword('${u.id}')">Reset Sandi</button>
-            ${u.id !== state.currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="deleteRecord('kbi_users', '${u.id}')">Hapus Akun</button>` : ""}
+            ${u.id !== state.currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="deleteRecord('kbi_users', '${u.id}')">Hapus</button>` : ""}
           </td>
         </tr>
       `).join("") : `<tr><td colspan="6" style="text-align:center;color:#64748b;">${t("noData")}</td></tr>`;
 
       return `
         <div class="card no-print">
-          <div class="card-header"><div class="card-title">Buat Akun Pengguna / Role Baru</div></div>
+          <div class="card-header"><div class="card-title">Buat Akun Baru</div></div>
           <form onsubmit="createAccount(event)">
             <div class="form-grid">
-              <div class="form-group"><label>Nama Lengkap</label><input id="uName" class="form-control" required /></div>
-              <div class="form-group"><label>Username / Email Login</label><input id="uUser" class="form-control" required /></div>
+              <div class="form-group"><label>Nama</label><input id="uName" class="form-control" required /></div>
+              <div class="form-group"><label>Username / Email</label><input id="uUser" class="form-control" required /></div>
               <div class="form-group">
-                <label>Role / Peran</label>
+                <label>Role</label>
                 <select id="uRole" class="form-control">
                   <option value="Admin">Admin</option>
                   <option value="Ketua">Ketua</option>
@@ -1459,14 +1378,14 @@
                   <option value="Super Admin">Super Admin</option>
                 </select>
               </div>
-              <div class="form-group"><label>Kata Sandi Awal</label><input id="uPass" class="form-control" value="kbi2026" required /></div>
+              <div class="form-group"><label>Kata Sandi</label><input id="uPass" class="form-control" value="kbi2026" required /></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">+ Tambah Akun ke Database</button>
+            <button type="submit" class="btn btn-primary btn-sm">Tambah Akun</button>
           </form>
         </div>
 
         <div class="card">
-          <div class="card-header"><div class="card-title">Daftar Akun Terdaftar (Sinkron Semua Perangkat)</div></div>
+          <div class="card-header"><div class="card-title">Daftar Akun</div></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>ID</th><th>Nama</th><th>Username/Email</th><th>Role</th><th>Status</th><th class="no-print">Aksi</th></tr></thead>
@@ -1493,57 +1412,55 @@
           status: "Aktif",
           failed_attempts: 0
         });
-        await writeAudit("BUAT_AKUN", `Membuat akun ${id} dengan role ${role}`);
+        await writeAudit("AKUN", `Buat ${id} (${role})`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal membuat akun: " + err.message);
+        alert(err.message);
       }
     }
 
-    async function changeUserRole(id, newRole) {
+    async function changeUserRole(id, role) {
       try {
-        await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(id)}`, { role: newRole });
-        await writeAudit("UBAH_ROLE", `Mengubah role ${id} menjadi ${newRole}`);
+        await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(id)}`, { role });
+        await writeAudit("ROLE", `${id} -> ${role}`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal mengubah role: " + err.message);
+        alert(err.message);
       }
     }
 
     async function reactivateUser(id) {
       try {
         await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(id)}`, { status: "Aktif", failed_attempts: 0 });
-        await writeAudit("AKTIVASI_AKUN", `Mengaktifkan kembali akun ${id}`);
+        await writeAudit("AKTIFKAN", `Aktifkan ${id}`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal mengaktifkan akun: " + err.message);
+        alert(err.message);
       }
     }
 
     async function adminResetPassword(id) {
-      const newPass = prompt("Masukkan kata sandi baru untuk akun " + id + ":", "kbi2026");
-      if (!newPass) return;
+      const pass = prompt("Kata sandi baru untuk " + id + ":", "kbi2026");
+      if (!pass) return;
       try {
-        await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(id)}`, { password: newPass.trim(), status: "Aktif", failed_attempts: 0 });
-        await writeAudit("RESET_SANDI", `Reset sandi akun ${id}`);
+        await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(id)}`, { password: pass.trim(), status: "Aktif", failed_attempts: 0 });
+        await writeAudit("RESET_SANDI", `Reset ${id}`);
         await syncAllFromCloud(false);
-        alert("Kata sandi berhasil diperbarui dan langsung berlaku di semua HP.");
       } catch (err) {
-        alert("Gagal mereset kata sandi: " + err.message);
+        alert(err.message);
       }
     }
 
     function renderSettings() {
       const isSuperAdmin = state.currentUser.role === "Super Admin";
-      // CATATAN PRIVASI: Bagian "Koneksi Database Supabase & Google Sheets" DIHAPUS TOTAL dari tampilan UI
-      // karena URL Supabase, Anon Key, dan Apps Script sudah ditanam aman di dalam script.
+      // Bagian Koneksi Database & Google Sheets dihapus dari UI sesuai permintaan
       return `
         ${isSuperAdmin ? `
         <div class="card">
           <div class="card-header">
             <div>
               <div class="card-title">Identitas Koperasi & Pejabat Penandatangan Laporan</div>
-              <small style="color:#64748b;">Ditampilkan pada kop surat resmi dan kolom tanda tangan Laporan Neraca, PHU, dan Cetak PDF.</small>
+              <div class="card-sub">Ditampilkan pada kop surat resmi dan kolom tanda tangan Laporan Neraca, PHU, dan Cetak PDF.</div>
             </div>
           </div>
           <form onsubmit="saveOrgSettings(event)">
@@ -1561,20 +1478,15 @@
         </div>` : ""}
 
         <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Pengaturan Akun & Ubah Kata Sandi Pribadi</div>
-              <small style="color:#64748b;">Perubahan kata sandi langsung tersinkron ke seluruh perangkat untuk akun <strong>${state.currentUser.name}</strong>.</small>
-            </div>
-          </div>
+          <div class="card-header"><div class="card-title">Ubah Username & Kata Sandi</div></div>
           <form onsubmit="updateOwnPassword(event)">
             <div class="form-grid">
-              <div class="form-group"><label>Username Login</label><input id="myUsername" class="form-control" value="${state.currentUser.username || ""}" required /></div>
-              <div class="form-group"><label>Kata Sandi Baru</label><input type="text" id="myNewPass" class="form-control" placeholder="Masukkan sandi baru" required /></div>
+              <div class="form-group"><label>Username</label><input id="myUsername" class="form-control" value="${state.currentUser.username || ""}" required /></div>
+              <div class="form-group"><label>Kata Sandi Baru</label><input type="text" id="myNewPass" class="form-control" required /></div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="generateRandomPass()">🎲 Acak Kata Sandi</button>
-              <button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan Akun</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="generateRandomPass()">Acak Sandi</button>
+              <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
             </div>
           </form>
         </div>
@@ -1605,11 +1517,11 @@
           await sbInsert("kbi_settings", payload);
         });
         state.org = payload;
-        await writeAudit("PENGATURAN", "Memperbarui identitas koperasi");
+        await writeAudit("PENGATURAN", "Update identitas koperasi");
         await syncAllFromCloud(false);
-        alert("Identitas koperasi berhasil disimpan dan disinkronkan.");
+        alert("Tersimpan.");
       } catch (err) {
-        alert("Gagal menyimpan pengaturan: " + err.message);
+        alert(err.message);
       }
     }
 
@@ -1621,11 +1533,11 @@
         await sbUpdate("kbi_users", `id=eq.${encodeURIComponent(state.currentUser.id)}`, { username, password });
         state.currentUser.username = username;
         state.currentUser.password = password;
-        sessionStorage.setItem("kbi_active_session", JSON.stringify(state.currentUser));
-        await writeAudit("UBAH_SANDI_MANDIRI", `Memperbarui username/kata sandi mandiri`);
-        alert("Username & kata sandi berhasil diperbarui! Gunakan sandi baru saat login di perangkat lain.");
+        sessionStorage.setItem("kbi_session", JSON.stringify(state.currentUser));
+        await writeAudit("SANDI", "Ubah username/sandi");
+        alert("Tersimpan.");
       } catch (err) {
-        alert("Gagal memperbarui akun: " + err.message);
+        alert(err.message);
       }
     }
 
@@ -1634,7 +1546,7 @@
         <tr>
           <td>${new Date(log.created_at || Date.now()).toLocaleString("id-ID")}</td>
           <td><strong>${log.actor_name || "-"}</strong> (${log.actor_role || "-"})</td>
-          <td><span class="pill pill-active">${log.action || "-"}</span></td>
+          <td>${log.action || "-"}</td>
           <td>${log.detail || "-"}</td>
         </tr>
       `).join("") : `<tr><td colspan="4" style="text-align:center;color:#64748b;">${t("noData")}</td></tr>`;
@@ -1644,7 +1556,7 @@
           <div class="card-header"><div class="card-title">${t("audit")}</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aktivitas</th><th>Detail</th></tr></thead>
+              <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
@@ -1653,21 +1565,21 @@
     }
 
     async function deleteRecord(table, id) {
-      if (!confirm(`Hapus permanen data ${id} dari database pusat?`)) return;
+      if (!confirm(`Hapus ${id}?`)) return;
       try {
         await sbDelete(table, `id=eq.${encodeURIComponent(id)}`);
-        await writeAudit("HAPUS_DATA", `Menghapus ${id} dari ${table}`);
+        await writeAudit("HAPUS", `Hapus ${id} (${table})`);
         await syncAllFromCloud(false);
       } catch (err) {
-        alert("Gagal menghapus data: " + err.message);
+        alert(err.message);
       }
     }
 
     // =========================================================================
-    // 7. INISIALISASI SESI & AUTO-SYNC LINTAS PERANGKAT
+    // 7. INISIALISASI & AUTO-SYNC
     // =========================================================================
     window.addEventListener("DOMContentLoaded", async () => {
-      const saved = sessionStorage.getItem("kbi_active_session");
+      const saved = sessionStorage.getItem("kbi_session");
       if (saved) {
         try {
           state.currentUser = JSON.parse(saved);
@@ -1675,15 +1587,15 @@
           document.getElementById("appShell").style.display = "block";
           renderApp();
           await syncAllFromCloud(false);
-        } catch (e) {
-          sessionStorage.removeItem("kbi_active_session");
+        } catch (_) {
+          sessionStorage.removeItem("kbi_session");
         }
       }
 
-      // Auto-sync setiap 25 detik dan saat tab kembali aktif di HP
       setInterval(() => {
         if (state.currentUser && !document.hidden) syncAllFromCloud(true);
       }, 25000);
+
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && state.currentUser) syncAllFromCloud(true);
       });
