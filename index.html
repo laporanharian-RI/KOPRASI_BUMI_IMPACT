@@ -1890,6 +1890,7 @@ window._handleLoginCore = async function(e) {
   const identRaw = (document.getElementById('loginIdentifier')?.value || '').trim();
   const passRaw = document.getElementById('loginPassword')?.value || '';
   const errBox = document.getElementById('loginError');
+  const submitBtn = document.querySelector('#loginForm button[type="submit"]');
   const showErr = (msg) => {
     if (errBox) {
       errBox.textContent = msg;
@@ -1935,111 +1936,135 @@ window._handleLoginCore = async function(e) {
     return false;
   }
 
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Memeriksa akun...';
+  }
+
+  const withTimeout = (promise, ms = 6000) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+  ]);
+
   let authNetworkError = false;
-  if (sb && !usingDemo && identRaw.includes('@')) {
-    try {
-      const lockCheck = await sb.rpc('check_login_lockout', { p_email: key });
-      if (!lockCheck.error && lockCheck.data && lockCheck.data.is_locked) {
-        showErr('Akun terkunci (Nonaktif) karena 3x kesalahan password. Hubungi Super Admin.');
-        return false;
-      }
-    } catch (_) {}
+  let invalidCredentials = false;
 
-    try {
-      const { data, error } = await sb.auth.signInWithPassword({ email: key, password: passRaw });
-      if (!error && data && data.user) {
-        let prof = null;
-        try {
-          const pRes = await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle();
-          if (!pRes.error) prof = pRes.data;
-        } catch (_) {}
-
-        const sbEmailKey = String(data.user.email || key).trim().toLowerCase();
-        const isSbDeleted = (Array.isArray(db.deletedUsers) ? db.deletedUsers : []).some(d =>
-          (d.email && String(d.email).trim().toLowerCase() === sbEmailKey) ||
-          (d.id && String(d.id) === String(data.user.id))
-        );
-        if (isSbDeleted || (prof && prof.status === 'Dihapus')) {
-          await sb.auth.signOut();
-          showErr('Akun Anda telah dihapus oleh Super Admin dan tidak dapat lagi masuk ke website Koperasi Bumi Impact.');
-          return false;
-        }
-        if (prof && prof.status === 'Nonaktif') {
-          await sb.auth.signOut();
-          showErr('Akun Anda berstatus Nonaktif dan tidak dapat masuk ke website Koperasi Bumi Impact. Hubungi Super Admin.');
-          return false;
-        }
-
-        const userObj = {
-          id: data.user.id,
-          memberNo: (prof && prof.member_no) || 'USR-01',
-          fullName: mapLegacyMemberName((prof && prof.full_name) || data.user.user_metadata?.full_name || key.split('@')[0]),
-          email: data.user.email || key,
-          role: normalizeRole((prof && prof.role) || (key === 'laporanharian1234@gmail.com' ? 'Super Admin' : 'Anggota')),
-          status: 'Aktif',
-          isRemote: true
-        };
-        db.failedLoginAttempts = db.failedLoginAttempts || {};
-        db.failedLoginAttempts[key] = 0;
-        saveLocal();
-        showAppForUser(userObj);
-        loadProfileAndData(true);
-        toast('Berhasil masuk sebagai ' + userObj.fullName);
-        return false;
-      }
-
-      if (error) {
-        const errMsgLower = String(error.message || '').toLowerCase();
-        const isNet = errMsgLower.includes('fetch') || errMsgLower.includes('network') || errMsgLower.includes('failed to fetch') || Number(error.status) >= 500 || Number(error.status) === 0;
-        if (isNet) {
-          authNetworkError = true;
-        }
-      }
-    } catch (netErr) {
-      const m = String((netErr && netErr.message) || netErr || '').toLowerCase();
-      if (m.includes('fetch') || m.includes('network') || !navigator.onLine) {
-        authNetworkError = true;
-      }
-    }
-  }
-
-  if (authNetworkError) {
-    showErr('Server autentikasi belum dapat memproses login (gangguan koneksi/jaringan ke Supabase). Percobaan sandi tidak dikurangi; coba ganti jaringan atau periksa status proyek Supabase.');
-    return false;
-  }
-
-  db.failedLoginAttempts = db.failedLoginAttempts || {};
-  db.lockedUserAlerts = Array.isArray(db.lockedUserAlerts) ? db.lockedUserAlerts : [];
-  const attempts = (db.failedLoginAttempts[key] || 0) + 1;
-  db.failedLoginAttempts[key] = attempts;
-
-  if (sb && !usingDemo && identRaw.includes('@')) {
-    try { await sb.rpc('record_failed_login', { p_email: key }); } catch (_) {}
-  }
-
-  if (attempts >= 3) {
-    if (localMatch && normalizeRole(localMatch.role) !== 'Super Admin') {
-      localMatch.status = 'Nonaktif';
-    }
+  try {
     if (sb && !usingDemo && identRaw.includes('@')) {
-      try { await sb.from('profiles').update({ status: 'Nonaktif' }).ilike('email', key); } catch (_) {}
+      try {
+        const lockCheck = await withTimeout(sb.rpc('check_login_lockout', { p_email: key }), 3500);
+        if (!lockCheck.error && lockCheck.data && lockCheck.data.is_locked) {
+          showErr('Akun terkunci (Nonaktif) karena 3x kesalahan password. Hubungi Super Admin.');
+          return false;
+        }
+      } catch (_) {}
+
+      try {
+        const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: key, password: passRaw }), 6500);
+        if (!error && data && data.user) {
+          let prof = null;
+          try {
+            const pRes = await withTimeout(sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle(), 3500);
+            if (!pRes.error) prof = pRes.data;
+          } catch (_) {}
+
+          const sbEmailKey = String(data.user.email || key).trim().toLowerCase();
+          const isSbDeleted = (Array.isArray(db.deletedUsers) ? db.deletedUsers : []).some(d =>
+            (d.email && String(d.email).trim().toLowerCase() === sbEmailKey) ||
+            (d.id && String(d.id) === String(data.user.id))
+          );
+          if (isSbDeleted || (prof && prof.status === 'Dihapus')) {
+            try { await sb.auth.signOut(); } catch (_) {}
+            showErr('Akun Anda telah dihapus oleh Super Admin dan tidak dapat lagi masuk ke website Koperasi Bumi Impact.');
+            return false;
+          }
+          if (prof && prof.status === 'Nonaktif') {
+            try { await sb.auth.signOut(); } catch (_) {}
+            showErr('Akun Anda berstatus Nonaktif dan tidak dapat masuk ke website Koperasi Bumi Impact. Hubungi Super Admin.');
+            return false;
+          }
+
+          const userObj = {
+            id: data.user.id,
+            memberNo: (prof && prof.member_no) || 'USR-01',
+            fullName: mapLegacyMemberName((prof && prof.full_name) || data.user.user_metadata?.full_name || key.split('@')[0]),
+            email: data.user.email || key,
+            role: normalizeRole((prof && prof.role) || (key === 'laporanharian1234@gmail.com' ? 'Super Admin' : 'Anggota')),
+            status: 'Aktif',
+            isRemote: true
+          };
+          db.failedLoginAttempts = db.failedLoginAttempts || {};
+          db.failedLoginAttempts[key] = 0;
+          saveLocal();
+          showAppForUser(userObj);
+          loadProfileAndData(true);
+          toast('Berhasil masuk sebagai ' + userObj.fullName);
+          return false;
+        }
+
+        if (error) {
+          const errMsgLower = String(error.message || '').toLowerCase();
+          const isNet = errMsgLower.includes('fetch') || errMsgLower.includes('network') || errMsgLower.includes('failed to fetch') || Number(error.status) >= 500 || Number(error.status) === 0;
+          if (isNet) authNetworkError = true;
+          else invalidCredentials = true;
+        }
+      } catch (netErr) {
+        const m = String((netErr && netErr.message) || netErr || '').toLowerCase();
+        if (m.includes('fetch') || m.includes('network') || m.includes('timeout') || !navigator.onLine) {
+          authNetworkError = true;
+        } else {
+          invalidCredentials = true;
+        }
+      }
+    } else {
+      invalidCredentials = true;
     }
-    db.lockedUserAlerts.unshift({
-      id: 'lock-' + Date.now(),
-      identifier: identRaw,
-      fullName: localMatch ? localMatch.fullName : identRaw,
-      role: localMatch ? localMatch.role : 'Anggota',
-      time: new Date().toLocaleString('id-ID'),
-      resolved: false
-    });
-    saveLocal();
-    showErr('Akun dinonaktifkan otomatis karena 3 kali salah memasukkan password. Notifikasi telah dikirim ke Super Admin.');
-  } else {
-    saveLocal();
-    const sisa = 3 - attempts;
-    showErr(`Email/ID atau password tidak sesuai. Sisa percobaan: ${sisa} kali sebelum akun dinonaktifkan.`);
+
+    if (authNetworkError) {
+      showErr('Koneksi ke server Supabase lambat atau terputus. Pastikan internet stabil lalu coba tekan Masuk kembali.');
+      return false;
+    }
+
+    if (invalidCredentials || !localMatch || String(localMatch.password || '') !== passRaw) {
+      db.failedLoginAttempts = db.failedLoginAttempts || {};
+      db.lockedUserAlerts = Array.isArray(db.lockedUserAlerts) ? db.lockedUserAlerts : [];
+      const attempts = (db.failedLoginAttempts[key] || 0) + 1;
+      db.failedLoginAttempts[key] = attempts;
+
+      if (sb && !usingDemo && identRaw.includes('@')) {
+        try { await withTimeout(sb.rpc('record_failed_login', { p_email: key }), 2500); } catch (_) {}
+      }
+
+      if (attempts >= 3) {
+        if (localMatch && normalizeRole(localMatch.role) !== 'Super Admin') {
+          localMatch.status = 'Nonaktif';
+        }
+        if (sb && !usingDemo && identRaw.includes('@')) {
+          try { await withTimeout(sb.from('profiles').update({ status: 'Nonaktif' }).ilike('email', key), 2500); } catch (_) {}
+        }
+        db.lockedUserAlerts.unshift({
+          id: 'lock-' + Date.now(),
+          identifier: identRaw,
+          fullName: localMatch ? localMatch.fullName : identRaw,
+          role: localMatch ? localMatch.role : 'Anggota',
+          time: new Date().toLocaleString('id-ID'),
+          resolved: false
+        });
+        saveLocal();
+        showErr('Akun dinonaktifkan otomatis karena 3 kali salah memasukkan password. Notifikasi telah dikirim ke Super Admin.');
+      } else {
+        saveLocal();
+        const sisa = 3 - attempts;
+        showErr(`Email/ID atau password tidak sesuai. Sisa percobaan: ${sisa} kali sebelum akun dinonaktifkan.`);
+      }
+    }
+    return false;
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Masuk →';
+    }
   }
-  return false;
 };
 
 function openForgotPasswordModal() {
