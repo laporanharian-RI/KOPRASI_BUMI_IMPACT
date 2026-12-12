@@ -1753,7 +1753,17 @@ async function syncAllToGoogleSheets(silent = false, extraAction = 'sync_all') {
         cash: db.cash,
         approvals: db.approvals,
         documents: db.documents,
-        shu: db.shu
+        shu: db.shu,
+        password_reset_requests: db.passwordResetRequests,
+        locked_user_alerts: db.lockedUserAlerts,
+        users: (db.localUsers || []).map(u => ({
+          id: u.id,
+          memberNo: u.memberNo,
+          fullName: u.fullName,
+          email: u.email,
+          role: normalizeRole(u.role),
+          status: u.status
+        }))
       }
     };
     const sep = sheetsConfig.url.includes('?') ? '&' : '?';
@@ -1777,23 +1787,105 @@ async function syncAllToGoogleSheets(silent = false, extraAction = 'sync_all') {
   }
 }
 
-function triggerAutoSheetSync(actionName = 'sync_all') {
-  if (sheetsConfig.autoSync && sheetsConfig.url) {
-    syncAllToGoogleSheets(true, actionName);
+async function syncEventToGoogleSheets(actionName, eventPayload) {
+  if (!sheetsConfig.url) return false;
+  try {
+    const payload = {
+      action: actionName,
+      secret: sheetsConfig.secret || '',
+      'x-kbi-sync-secret': sheetsConfig.secret || '',
+      cooperative: db.settings.name,
+      synced_at: new Date().toISOString(),
+      payload: eventPayload,
+      data: {
+        members: db.members,
+        savings: db.savings,
+        loans: db.loans,
+        payments: db.payments,
+        cash: db.cash,
+        approvals: db.approvals,
+        documents: db.documents,
+        shu: db.shu,
+        password_reset_requests: db.passwordResetRequests,
+        locked_user_alerts: db.lockedUserAlerts,
+        users: (db.localUsers || []).map(u => ({
+          id: u.id,
+          memberNo: u.memberNo,
+          fullName: u.fullName,
+          email: u.email,
+          role: normalizeRole(u.role),
+          status: u.status
+        }))
+      }
+    };
+    const sep = sheetsConfig.url.includes('?') ? '&' : '?';
+    const targetUrl = sheetsConfig.secret
+      ? `${sheetsConfig.url}${sep}secret=${encodeURIComponent(sheetsConfig.secret)}`
+      : sheetsConfig.url;
+
+    await fetch(targetUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    sheetsConfig.lastSync = new Date().toLocaleString('id-ID');
+    return true;
+  } catch (_) {
+    return false;
   }
+}
+
+function triggerAutoSheetSync(actionName = 'sync_all', eventPayload = null) {
+  if (sheetsConfig.autoSync && sheetsConfig.url) {
+    if (eventPayload) {
+      syncEventToGoogleSheets(actionName, eventPayload);
+    } else {
+      syncAllToGoogleSheets(true, actionName);
+    }
+  }
+}
+
+let _realtimeChannel = null;
+let _crossRolePollTimer = null;
+
+function startCrossRoleRealtimeSync() {
+  if (_crossRolePollTimer) clearInterval(_crossRolePollTimer);
+  _crossRolePollTimer = setInterval(() => {
+    if (currentUser && sb && !usingDemo && !document.hidden) {
+      loadProfileAndData(true);
+    }
+  }, 15000);
+
+  if (!sb || usingDemo || _realtimeChannel) return;
+  try {
+    _realtimeChannel = sb.channel('kbi-cross-role-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'password_reset_requests' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'approvals' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'savings' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'loans' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'loan_payments' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cash_transactions' }, () => loadProfileAndData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => loadProfileAndData(true))
+      .subscribe();
+  } catch (_) {}
 }
 
 async function loadProfileAndData(forceRefresh = false) {
   if (!sb || usingDemo) return;
   try {
-    const [mRes, sRes, lRes, pRes, cRes, aRes, profRes] = await Promise.all([
+    const [mRes, sRes, lRes, pRes, cRes, aRes, profRes, fpRes, notifRes] = await Promise.all([
       sb.from('members').select('*').order('created_at', { ascending: false }),
       sb.from('savings').select('*').order('created_at', { ascending: false }),
       sb.from('loans').select('*').order('created_at', { ascending: false }),
       sb.from('loan_payments').select('*').order('created_at', { ascending: false }),
       sb.from('cash_transactions').select('*').order('created_at', { ascending: false }),
       sb.from('approvals').select('*').order('created_at', { ascending: false }),
-      sb.from('profiles').select('*')
+      sb.from('profiles').select('*'),
+      sb.from('password_reset_requests').select('*').order('created_at', { ascending: false }),
+      sb.from('notifications').select('*').order('created_at', { ascending: false })
     ]);
 
     if (!mRes.error && Array.isArray(mRes.data)) {
@@ -1933,6 +2025,42 @@ async function loadProfileAndData(forceRefresh = false) {
         }
       }
     }
+    if (fpRes && !fpRes.error && Array.isArray(fpRes.data)) {
+      const mergedFp = [];
+      const seenFp = new Set();
+      fpRes.data.forEach(r => {
+        const keyFp = String(r.id || '');
+        if (keyFp) seenFp.add(keyFp);
+        mergedFp.push({
+          id: r.id,
+          time: r.created_at ? new Date(r.created_at).toLocaleString('id-ID') : today(),
+          date: r.created_at ? String(r.created_at).slice(0, 10) : today(),
+          identifier: r.identifier || r.member_id || '-',
+          fullName: mapLegacyMemberName(r.full_name || r.identifier || r.member_id || 'Anggota'),
+          role: normalizeRole(r.role || 'Anggota'),
+          note: r.note || r.reason || '-',
+          targetRole: normalizeRole(r.target_role || 'Super Admin'),
+          status: (r.status === 'pending' || !r.status) ? 'Menunggu' : (r.status === 'resolved' ? 'Selesai' : r.status)
+        });
+      });
+      (db.passwordResetRequests || []).forEach(loc => {
+        if (!seenFp.has(String(loc.id))) mergedFp.push(loc);
+      });
+      db.passwordResetRequests = mergedFp;
+    }
+    if (notifRes && !notifRes.error && Array.isArray(notifRes.data)) {
+      db.remoteNotifications = notifRes.data.map(n => ({
+        id: n.id,
+        type: n.type || 'info',
+        title: n.title || 'Notifikasi Sistem',
+        meta: n.message || '',
+        date: n.created_at ? new Date(n.created_at).toLocaleString('id-ID') : today(),
+        targetRole: n.target_role ? normalizeRole(n.target_role) : 'ALL',
+        recipientName: n.recipient_name || '',
+        refId: n.ref_id || '',
+        status: n.status || 'unread'
+      }));
+    }
     await syncAdminUsersFromEdge();
     normalizeLoadedRecords();
     saveLocal();
@@ -1961,6 +2089,7 @@ function showAppForUser(userObj) {
   if (!allowed.includes(page)) page = allowed[0] || 'dashboard';
   updateLangSwitchUI();
   updateNotifDot();
+  startCrossRoleRealtimeSync();
   render();
 }
 
@@ -2146,15 +2275,31 @@ window._handleLoginCore = async function(e) {
         if (sb && !usingDemo && identRaw.includes('@')) {
           try { await withTimeout(sb.from('profiles').update({ status: 'Nonaktif' }).ilike('email', key), 2500); } catch (_) {}
         }
-        db.lockedUserAlerts.unshift({
+        const lockObj = {
           id: 'lock-' + Date.now(),
           identifier: identRaw,
           fullName: localMatch ? localMatch.fullName : identRaw,
           role: localMatch ? localMatch.role : 'Anggota',
           time: new Date().toLocaleString('id-ID'),
           resolved: false
-        });
+        };
+        db.lockedUserAlerts.unshift(lockObj);
         saveLocal();
+        if (sb && !usingDemo) {
+          try {
+            await sb.from('notifications').insert({
+              id: lockObj.id,
+              type: 'account_locked',
+              title: 'Akun Terkunci (3x Salah Sandi): ' + lockObj.fullName,
+              message: `Email/ID: ${lockObj.identifier} (${lockObj.role}) otomatis dinonaktifkan.`,
+              target_role: 'Super Admin',
+              sender_name: lockObj.fullName,
+              status: 'unread',
+              created_at: new Date().toISOString()
+            });
+          } catch (_) {}
+        }
+        try { await syncEventToGoogleSheets('account_locked', lockObj); } catch (_) {}
         showErr('Akun dinonaktifkan otomatis karena 3 kali salah memasukkan password. Notifikasi telah dikirim ke Super Admin.');
       } else {
         saveLocal();
@@ -2183,56 +2328,140 @@ function openForgotPasswordModal() {
   `);
 }
 
-function submitForgotPassword() {
+async function submitForgotPassword() {
   const ident = (document.getElementById('fpIdentifier')?.value || '').trim();
   const note = (document.getElementById('fpNote')?.value || '').trim();
   if (!ident) return toast('Masukkan Email atau ID Anggota.');
-  const found = db.localUsers.find(u => (u.email || '').toLowerCase() === ident.toLowerCase() || (u.memberNo || '').toLowerCase() === ident.toLowerCase());
-  db.passwordResetRequests.unshift({
+  const found = (db.localUsers || []).find(u =>
+    (u.email || '').toLowerCase() === ident.toLowerCase() ||
+    (u.memberNo || '').toLowerCase() === ident.toLowerCase() ||
+    (u.fullName || '').toLowerCase() === ident.toLowerCase()
+  );
+  const reqObj = {
     id: 'fpr-' + Date.now(),
-    time: today(),
+    time: new Date().toISOString(),
+    date: today(),
     identifier: ident,
     fullName: found ? found.fullName : ident,
+    role: found ? normalizeRole(found.role) : 'Anggota',
     note: note || '-',
+    targetRole: 'Super Admin',
     status: 'Menunggu'
-  });
+  };
+  db.passwordResetRequests = Array.isArray(db.passwordResetRequests) ? db.passwordResetRequests : [];
+  db.passwordResetRequests.unshift(reqObj);
   saveLocal();
+
+  if (sb && !usingDemo) {
+    try {
+      await sb.from('password_reset_requests').insert({
+        id: reqObj.id,
+        identifier: reqObj.identifier,
+        member_id: found ? (found.memberNo || ident) : ident,
+        full_name: reqObj.fullName,
+        role: reqObj.role,
+        note: reqObj.note,
+        target_role: 'Super Admin',
+        status: 'Menunggu',
+        created_at: reqObj.time
+      });
+    } catch (_) {}
+    try {
+      await sb.from('notifications').insert({
+        id: 'notif-' + reqObj.id,
+        type: 'password_reset',
+        title: 'Permintaan Reset Sandi: ' + reqObj.fullName,
+        message: `Akun: ${reqObj.identifier} (${reqObj.role}) • Catatan: ${reqObj.note}`,
+        target_role: 'Super Admin',
+        sender_name: reqObj.fullName,
+        ref_id: reqObj.id,
+        status: 'unread',
+        created_at: reqObj.time
+      });
+    } catch (_) {}
+  }
+
+  try {
+    await syncEventToGoogleSheets('password_reset', reqObj);
+  } catch (_) {}
+
+  updateNotifDot();
   closeModal();
-  toast('Permintaan reset password telah dikirim ke Super Admin.');
+  toast('Permintaan reset password terkirim ke Supabase, Google Sheets & Notifikasi Super Admin.');
 }
 
 function getSystemNotifications() {
+  const u = getActiveUser();
+  const role = normalizeRole(u.role);
   const list = [];
-  (db.lockedUserAlerts || []).filter(a => !a.resolved).forEach(a => {
-    list.push({
-      id: a.id,
-      title: `Akun Terkunci (3x Salah Sandi): ${a.fullName}`,
-      meta: `Email/ID: ${a.identifier} (${a.role}) otomatis dinonaktifkan.`,
-      date: a.time,
-      actionLabel: appLang === 'en' ? 'Reactivate' : 'Aktifkan Kembali',
-      actionFn: `reactivateLockedAccount('${a.identifier.replace(/'/g, "\\'")}', '${a.id}')`
+
+  if (role === 'Super Admin' || role === 'Admin') {
+    (db.lockedUserAlerts || []).filter(a => !a.resolved).forEach(a => {
+      list.push({
+        id: a.id,
+        title: `Akun Terkunci (3x Salah Sandi): ${a.fullName}`,
+        meta: `Email/ID: ${a.identifier} (${a.role}) otomatis dinonaktifkan.`,
+        date: a.time,
+        actionLabel: role === 'Super Admin' ? (appLang === 'en' ? 'Reactivate' : 'Aktifkan Kembali') : '',
+        actionFn: role === 'Super Admin' ? `reactivateLockedAccount('${String(a.identifier || '').replace(/'/g, "\\'")}', '${a.id}')` : ''
+      });
     });
-  });
-  (db.passwordResetRequests || []).filter(r => r.status === 'Menunggu').forEach(r => {
-    list.push({
-      id: r.id,
-      title: `Permintaan Reset Sandi: ${r.fullName}`,
-      meta: `Akun: ${r.identifier} • Catatan: ${r.note}`,
-      date: r.time,
-      actionLabel: appLang === 'en' ? 'Open Settings' : 'Buka Pengaturan',
-      actionFn: `closeModal();go('settings')`
+
+    (db.passwordResetRequests || []).filter(r => r.status === 'Menunggu' || r.status === 'pending').forEach(r => {
+      list.push({
+        id: r.id,
+        title: `Permintaan Reset Sandi: ${r.fullName}`,
+        meta: `Akun: ${r.identifier} (${r.role || 'Anggota'}) • Catatan: ${r.note}`,
+        date: r.time || r.date,
+        actionLabel: role === 'Super Admin' ? (appLang === 'en' ? 'Reset Password' : 'Reset Sandi') : '',
+        actionFn: role === 'Super Admin' ? `closeModal();go('settings')` : ''
+      });
     });
+  }
+
+  (db.approvals || []).forEach(ap => {
+    if (ap.status === 'Menunggu') {
+      if (role === 'Ketua' || role === 'Super Admin' || role === 'Admin' ||
+          (role === 'Bendahara' && ap.category === 'Keuangan') ||
+          (role === 'Sekretaris' && (ap.category === 'Dokumen' || ap.category === 'Administrasi')) ||
+          (role === 'Anggota' && normKey(ap.applicant) === normKey(u.fullName))) {
+        list.push({
+          id: ap.id,
+          title: `Menunggu Approval: ${ap.type}`,
+          meta: `${ap.applicant} mengajukan ${ap.amount ? money(ap.amount) : ''} — ${ap.note}`,
+          date: ap.date,
+          actionLabel: role === 'Ketua' ? (appLang === 'en' ? 'Review Approval' : 'Tinjau Approval') : '',
+          actionFn: role === 'Ketua' ? `closeModal();go('approvals')` : ''
+        });
+      }
+    } else if (role === 'Anggota' && normKey(ap.applicant) === normKey(u.fullName)) {
+      list.push({
+        id: ap.id + '-' + ap.status,
+        title: `Status Pengajuan (${ap.status}): ${ap.type}`,
+        meta: `${ap.note}${ap.decidedBy ? ' • Oleh: ' + ap.decidedBy : ''}`,
+        date: ap.date,
+        actionLabel: appLang === 'en' ? 'View' : 'Lihat',
+        actionFn: `closeModal();go('approvals')`
+      });
+    }
   });
-  (db.approvals || []).filter(ap => ap.status === 'Menunggu').forEach(ap => {
-    list.push({
-      id: ap.id,
-      title: `Menunggu Approval: ${ap.type}`,
-      meta: `${ap.applicant} mengajukan ${money(ap.amount)} — ${ap.note}`,
-      date: ap.date,
-      actionLabel: appLang === 'en' ? 'Review Approval' : 'Tinjau Approval',
-      actionFn: `closeModal();go('approvals')`
-    });
+
+  (db.remoteNotifications || []).forEach(rn => {
+    if (list.some(x => x.id === rn.id || (rn.refId && x.id === rn.refId))) return;
+    const matchRole = rn.targetRole === 'ALL' || rn.targetRole === role || (role === 'Super Admin' && rn.targetRole === 'Admin');
+    const matchUser = rn.recipientName && normKey(rn.recipientName) === normKey(u.fullName);
+    if (matchRole || matchUser) {
+      list.push({
+        id: rn.id,
+        title: rn.title,
+        meta: rn.meta,
+        date: rn.date,
+        actionLabel: '',
+        actionFn: ''
+      });
+    }
   });
+
   return list;
 }
 
@@ -2257,7 +2486,7 @@ function openNotificationCenter() {
         <div class="notif-card-meta">${it.meta}</div>
         <div class="notif-card-date">${it.date}</div>
       </div>
-      ${it.actionLabel && (isSuperAdmin() || canApprove()) ? `<button type="button" class="tiny" onclick="${it.actionFn}">${it.actionLabel}</button>` : ''}
+      ${it.actionLabel && it.actionFn ? `<button type="button" class="tiny" onclick="${it.actionFn}">${it.actionLabel}</button>` : ''}
     </div>
   `).join('') : `<div class="empty">${appLang === 'en' ? 'No new notifications at the moment.' : 'Belum ada notifikasi baru saat ini.'}</div>`;
 
@@ -4158,6 +4387,19 @@ async function decideApproval(id, decision) {
   saveLocal();
   if (sb && !usingDemo) {
     try { await sb.from('approvals').update({ status: decision, decided_by: ap.decidedBy }).eq('id', id); } catch (_) {}
+    try {
+      await sb.from('notifications').insert({
+        id: 'notif-ap-' + Date.now(),
+        type: 'approval_decision',
+        title: `Keputusan Ketua (${decision}): ${ap.type}`,
+        message: `${ap.applicant} • ${ap.note} (Oleh: ${ap.decidedBy})`,
+        target_role: 'ALL',
+        recipient_name: ap.applicant,
+        ref_id: ap.id,
+        status: 'unread',
+        created_at: new Date().toISOString()
+      });
+    } catch (_) {}
   }
   pushRecordToEdgeSheets('UPDATE', 'approvals', ap);
   writeAudit(`Approval ${decision}`, `${ap.type} - ${ap.applicant} (${money(ap.amount)}) oleh ${ap.decidedBy}`);
@@ -4540,6 +4782,15 @@ async function confirmResetUserPassword(userId) {
       r.status = 'Selesai';
     }
   });
+  if (sb && !usingDemo) {
+    try {
+      const identKeys = [u.email, u.memberNo].filter(Boolean);
+      for (const ik of identKeys) {
+        await sb.from('password_reset_requests').update({ status: 'Selesai', resolved_at: new Date().toISOString() }).ilike('identifier', ik);
+      }
+    } catch (_) {}
+  }
+  triggerAutoSheetSync('password_reset_resolved', { identifier: u.email || u.memberNo, fullName: u.fullName, status: 'Selesai' });
   saveLocal();
   writeAudit('Reset Sandi Pengguna', `Reset sandi akun ${u.fullName} (${u.email || u.memberNo})`);
   closeModal();
@@ -4925,7 +5176,13 @@ renderBrandLogos();
 setupShortcutIcons();
 initSupabaseClient();
 updateLangSwitchUI();
-if (!usingDemo) loadProfileAndData(false);
+try {
+  const savedSess = JSON.parse(sessionStorage.getItem('kbi_active_session') || 'null');
+  if (savedSess && savedSess.email) {
+    showAppForUser(savedSess);
+  }
+} catch (_) {}
+if (!usingDemo) loadProfileAndData(true);
 </script>
 </body>
 </html>
